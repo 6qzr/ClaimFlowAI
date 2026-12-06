@@ -1,0 +1,38 @@
+# Secrets and local environment (public repository: never commit these)
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+secrets/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Runtime data
+uploads/
+*.log
