@@ -55,3 +55,26 @@ The AI service SHALL call the API with its own service credential, limited to th
 #### Scenario: Copilot reads within the officer's scope
 - **WHEN** the copilot looks up a claim for a supervisor
 - **THEN** it returns only data that supervisor is allowed to see
+
+### Requirement: Separate entry points for customers and staff
+The web app's landing page SHALL be the customer chat, where identification and OTP verification happen as chat steps. Staff SHALL sign in on a separate staff login page that is not part of the customer chat, and each staff role SHALL land on its own dashboard: supervisor, department officer, administrator or management viewer. (Trainer requirement, 7 Dec; Assignment 5)
+
+#### Scenario: Visitor opens the app
+- **WHEN** a visitor opens the web app's root address
+- **THEN** the chat starts and asks them to identify with mobile number and licence, or with a policy number
+
+#### Scenario: Officer signs in
+- **WHEN** a department officer signs in on the staff login page
+- **THEN** they land on the department officer dashboard for their department
+
+#### Scenario: Customer opens a staff address
+- **WHEN** a customer session opens a staff dashboard address
+- **THEN** the staff login page is shown and no staff data is returned
+
+#### Scenario: API does not answer
+- **WHEN** the customer sends a chat message and the API does not answer
+- **THEN** the message is marked as not sent and the typed text is kept for resending
+
+#### Scenario: Arabic or mixed text
+- **WHEN** the customer types Arabic or mixed Arabic and English text in the chat
+- **THEN** the text is accepted and shown as typed

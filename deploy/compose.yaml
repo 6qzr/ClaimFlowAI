@@ -53,5 +53,12 @@ services:
         condition: service_healthy
     # Health check: defined in src/ai/Dockerfile (/health/ready).
 
+  web:
+    build:
+      context: ../src/web
+    ports:
+      - "${WEB_PORT:-4200}:8080"
+    # Health check: defined in src/web/Dockerfile (nginx /health).
+
 volumes:
   pgdata:
