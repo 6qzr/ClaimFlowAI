@@ -1,0 +1,60 @@
+# Design
+
+## Context
+
+The repository has specs and docs but no code yet. Each module owner starts real work on Day 6, so these conventions must exist as code, contracts and mocks by Day 5. The constraints come from the project context: .NET owns business data and decisions, Python owns AI data, and the AI must never decide.
+
+## Goals / Non-Goals
+
+**Goals:** one lifecycle, one error format, one tracing scheme and one role model that every module reuses; a running skeleton of all services by Day 5.
+
+**Non-Goals:** module features, routing rules, real identity providers, and publishing images to Docker Hub.
+
+## Decisions
+
+**D1: Transitions are a table in the API, not spread through module code.** A single policy table maps (from, to, role) to allowed or denied, and every module calls it. The alternative, a check in each endpoint, drifts between modules.
+
+**D2: The error body follows RFC 9457 (problem details).** It adds the fields `code` and `correlationId`. ASP.NET Core and FastAPI can both produce it, and clients handle a single format.
+
+**D3: Headers.** `X-Correlation-ID` is a UUID. `Idempotency-Key` is client-generated, and the API stores key, request hash and response for 24 hours in `idempotency_record`. If the same key arrives with a different body, the API returns `409 idempotency_conflict`.
+
+**D4: Events go through a transactional outbox.** The API writes the state change and an `outbox_event` row in one transaction, and a background dispatcher posts it to n8n. This guarantees at-least-once delivery, and consumers deduplicate by `eventId`, as the platform-operations spec requires. Posting directly to n8n would lose events when n8n is down.
+
+**D5: Tokens.** The API issues signed JWTs carrying `role`, `scope` (customer ID or policy ID), `department` and the session expiry. T1 issues customer tokens and T4 issues personnel tokens, both through one shared token service. The AI service uses a client-credential token with the `ai-service` role.
+
+**D6: Timeouts.** Registry calls time out after 5 s, AI extraction requests after 30 s, and LLM calls through LiteLLM after 60 s. Retries use exponential backoff (0.5 s, 1 s, 2 s) and only cover timeouts and 5xx responses.
+
+**D7: Customer-visible status map.** Draft → "Draft"; Documents pending → "Documents needed"; Received, Supervisor review and Departmental processing → "In review"; Awaiting information → "Action needed"; Resolved → "Decision made"; Closed → "Closed".
+
+### Data ownership
+
+| Entity | Service | Schema | Migration owner |
+|---|---|---|---|
+| `claim`, `claim_component` | API | business | Shared: any change needs approval from T2, T3 and T4 |
+| `claim_audit_entry` | API | business | Shared (written through the D1 policy) |
+| `outbox_event`, `processed_event` | API | business | Shared |
+| `idempotency_record` | API | business | Shared |
+| Module tables | API or AI | per module | Module owner |
+
+### Published contracts
+
+| Contract | File | Mock until Day 20 |
+|---|---|---|
+| Error body, standard headers, `/health/live` and `/health/ready` | `contracts/openapi/common.yaml` | Shared Prism mock |
+| Event envelope | `contracts/events/envelope.schema.json` | Sample events in `contracts/samples/events/` |
+| Status values and transitions | `contracts/openapi/common.yaml` (enums) | Static fixture `contracts/samples/lifecycle.json` |
+
+### ASSUMED rules used
+
+BR-WF-06 (master resolution), BR-ROLE (roles), BR-ID-01/02 (customer scopes), BR-NOT-02 (deduplicated delivery).
+
+## Risks / Trade-offs
+
+- **Shared tables become a bottleneck.** Mitigation: they stay small, and modules keep their own data in their own tables, linked by `claim_id`.
+- **At-least-once delivery means duplicates.** This is accepted: the deduplication rule makes it safe.
+- **The prototype's tokens are not production grade.** This is accepted for a training prototype, and the limitation will be documented.
+
+## Open Questions
+
+1. (PO) Are the customer-visible labels in D7 acceptable?
+2. (Team, Day 5) Who holds the token-signing key setup: T1 or the Week 1 release coordinator (T4)?
