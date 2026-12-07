@@ -43,7 +43,8 @@ Seed data:
 - Settings: `escalation.unassigned_working_days`=1, `escalation.review_working_days`=2 (BR-WF-04);
   `info_request.max_days`=14, `info_request.reminder_day`=7 (BR-WF-05);
   `notification.max_retries`=3 (BR-NOT-02); `upload.max_file_mb`=10,
-  `upload.max_files_per_claim`=25 (BR-DOC-02).
+  `upload.max_files_per_claim`=25, `upload.allowed_types`=pdf,jpeg,png (BR-DOC-02);
+  `calendar.working_days`=sun,mon,tue,wed,thu (BR-WF-04).
 
 ## Types and constraints
 
@@ -74,7 +75,7 @@ Day 5 ([#28](https://github.com/6qzr/ClaimFlowAI/issues/28)).
 | `GET /routing-rules` | T4 | Where each component goes |
 | `POST /notifications` | n8n | Create from an event; a repeat returns the existing one |
 | `GET /notifications` | customer | Own inbox only |
-| `GET /metrics/{volume,outstanding,aging,workload}` | management viewer, administrator | Dashboard numbers |
+| `GET /metrics/{volume,outstanding,aging,workload}` | management viewer | Dashboard numbers (BR-ROLE) |
 
 ## Notifications
 
@@ -96,6 +97,8 @@ Events use the shared envelope: `eventId`, `type`, `occurredAt`, `correlationId`
 | `claim.status_changed` | T4 | Notify with the customer label (design D7) |
 | `claim.closed` | T4 | Notify the customer |
 | `component.routed` | T4 | Run the department assignment workflow |
+| `claim.escalated` | To agree (question 7) | Run the escalation workflow (BR-WF-04) |
+| `claim.info_reminder_due` | To agree (question 7) | Remind the customer on day 7 (BR-WF-05) |
 
 T5 needs `reporterId` and `claimReference` in each customer-facing `payload`.
 
