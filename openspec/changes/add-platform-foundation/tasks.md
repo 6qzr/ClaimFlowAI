@@ -6,7 +6,7 @@ Shared work, coordinated by the Week 1 architecture (T2), integration (T3) and r
 
 - [x] 1.1 [infra] Create `src/api` (.NET 10 solution, one module folder per T1–T5) with health endpoints
 - [x] 1.2 [infra] Create `src/ai` (FastAPI, Python 3.12, one package per T1–T5) with health endpoints
-- [ ] 1.3 [infra] Create `src/web`: Angular shell with the customer chat landing (shared chat frame for T1–T3 steps), a separate staff login, and one dashboard area per staff role (D8)
+- [x] 1.3 [infra] Create `src/web`: Angular shell with the customer chat landing (shared chat frame for T1–T3 steps), a separate staff login, and one dashboard area per staff role (D8)
 - [ ] 1.4 [infra] Add `deploy/compose.yaml`: Postgres 16 + pgvector, API, AI, web, LiteLLM, n8n, all with health checks
 - [ ] 1.5 [infra] Add CI: build and test API, AI and web, then `openspec validate --strict`
 - [ ] 1.6 [docs] Verify: `docker compose up` shows every service healthy (screenshot) and CI is green on a PR
