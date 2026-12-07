@@ -71,12 +71,17 @@ Day 5 ([#28](https://github.com/6qzr/ClaimFlowAI/issues/28)).
 |---|---|---|
 | `GET`, `POST`, `PUT /departments`, `/users`, `/products`, `/categories` | administrator | Manage and deactivate records |
 | `GET`, `PUT /document-rules`, `/routing-rules`, `/settings` | administrator | Manage rules |
-| `GET /categories` | T2 | Active categories |
-| `GET /document-rules?categories=` | T3 | Combined checklist rules |
-| `GET /routing-rules` | T4 | Where each component goes |
+| `GET /categories` | T2 module | Active categories |
+| `GET /document-rules?categories=` | T3 module | Combined checklist rules |
+| `GET /routing-rules` | T4 module | Where each component goes |
 | `POST /notifications` | n8n | Create from an event; a repeat returns the existing one |
 | `GET /notifications` | customer | Own inbox only |
 | `GET /metrics/{volume,outstanding,aging,workload}` | management viewer | Dashboard numbers (BR-ROLE) |
+
+The T2, T3 and T4 modules read categories and rules through T5's published module contract.
+Whether that is an in-process interface or these endpoints is decided at the Day 5 sign-off
+(foundation open question 4, #64), because no role allows one module to call another's
+endpoints.
 
 ## Notifications
 
@@ -203,7 +208,7 @@ Notification out:
    assignments come through T4's contract.
 
 9. (T4, T2) n8n calls the API, but the access-roles spec has no role for it. Which service
-   identity does it use?
+   identity does it use? Recorded as foundation open question 3 (#64).
 
 Assignment rule BR-WF-02 (fewest open claims) is fixed behaviour for now, not configurable data.
 The assignment asks for configurable assignment rules, so confirm that with the PO.
