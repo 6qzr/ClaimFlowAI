@@ -1,0 +1,25 @@
+# LiteLLM: the single gateway for every model call (chat, vision, embeddings).
+# Services call these aliases, never a provider model name, so models change in one place.
+# The provider models come from .env (LLM_*_MODEL); the team chooses them.
+model_list:
+  - model_name: claimflow-chat
+    litellm_params:
+      model: os.environ/LLM_CHAT_MODEL
+      api_key: os.environ/OPENAI_API_KEY
+      timeout: 60
+  - model_name: claimflow-vision
+    litellm_params:
+      model: os.environ/LLM_VISION_MODEL
+      api_key: os.environ/OPENAI_API_KEY
+      timeout: 60
+  - model_name: claimflow-embedding
+    litellm_params:
+      model: os.environ/LLM_EMBEDDING_MODEL
+      api_key: os.environ/OPENAI_API_KEY
+      timeout: 60
+
+litellm_settings:
+  # Never write prompts or answers to the logs (customer data).
+  turn_off_message_logging: true
+  # Retries for timeouts and 5xx only, as in design D6.
+  num_retries: 3
