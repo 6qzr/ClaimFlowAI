@@ -69,3 +69,4 @@ BR-WF-06 (master resolution), BR-ROLE (roles), BR-ID-01/02 (customer scopes), BR
 
 1. Does the senior supervisor get a dashboard of their own, or use the supervisor dashboard with all queues? Not decided; D8 does not specify one.
 2. UI look and components: component library, colours and layout. The team agrees them as the "shared UI conventions" at the Day 5 sign-off. Until then the shell uses minimal placeholder styling.
+3. Which service identity does n8n use to call the API, for example to create a notification (`POST /api/admin/notifications`)? The access-roles spec defines only the AI service identity, so n8n would have no allowed role. Raised by T5 in #61; to decide at the Day 5 sign-off together with task 2.7 (tokens).
