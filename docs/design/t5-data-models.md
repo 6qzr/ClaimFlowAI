@@ -36,7 +36,8 @@ Seed data:
 - Departments (BR-WF-03): vehicle assessment, third-party review, special investigation,
   roadside service, general review.
 - Products (BR-COV-01): basic, standard, comprehensive, premium.
-- Categories: own damage, third-party damage, windscreen, fire, theft, flood, roadside, other.
+- Category codes (same as T2's design, #62): `own_vehicle_damage`, `third_party_damage`,
+  `windscreen`, `fire`, `theft`, `flood`, `roadside_assistance`, `other_uncertain`.
 - Document rules: BR-DOC-01; damage photographs 2 to 10 (BR-DOC-02).
 - Routing: BR-WF-03, with flags `suspicious_evidence` and `policy_verification_pending`.
 - Settings: `escalation.unassigned_working_days`=1, `escalation.review_working_days`=2 (BR-WF-04);
@@ -146,8 +147,9 @@ Notification out:
 5. (T1, PO) Who manages coverage schedules and policy versions? Not modelled here.
 6. (T4) Is `staff_user` T5's table, with T4's sign-in reading it through an API?
 7. (T4) Who applies routing and escalation rules, and who detects an overdue claim?
-8. (T2) May T5 read the `business` claim tables for metrics? How does it get each supervisor's
-   assignments, which are T4's?
+8. (Day 5 sign-off) Metrics data. T2's proposal: T5 reads the claim tables through the shared
+   `business` context (task 2.4), read-only, without mapping them in `admin`. Supervisor
+   assignments come through T4's contract.
 
 Assignment rule BR-WF-02 (fewest open claims) is fixed behaviour for now, not configurable data.
 The assignment asks for configurable assignment rules, so confirm that with the PO.
