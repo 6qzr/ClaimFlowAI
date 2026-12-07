@@ -1,9 +1,8 @@
 # Local environment (Docker Compose)
 
 `compose.yaml` here defines the ClaimFlow services; the `compose.yaml` at the repository root
-includes it and loads `.env`, so every command runs from the root without extra flags. The
-file grows with `add-platform-foundation` task 1.4: PostgreSQL and the API now, then the AI
-service, the web app, LiteLLM and n8n.
+includes it and loads `.env`, so every command runs from the root without extra flags. It holds
+every service of `add-platform-foundation` task 1.4, each with a health check.
 
 | Service | Image or build | Host port | Healthy when |
 |---|---|---|---|
@@ -11,6 +10,16 @@ service, the web app, LiteLLM and n8n.
 | `api` | `src/api/Dockerfile` | `API_PORT` (5080) | `/health/ready` returns 200 (it can reach PostgreSQL) |
 | `ai` | `src/ai/Dockerfile` | `AI_PORT` (8000) | `/health/ready` returns 200 (it can reach PostgreSQL) |
 | `web` | `src/web/Dockerfile` | `WEB_PORT` (4200) | nginx answers `/health` |
+| `litellm` | LiteLLM 1.112.2 (pinned digest) | `LITELLM_PORT` (4000) | `/health/liveliness` answers (no model call) |
+| `n8n` | `docker.n8n.io/n8nio/n8n:3.4.4` | `N8N_PORT` (5678) | `/healthz` answers |
+
+**LiteLLM** exposes three aliases from `litellm/config.yaml`: `claimflow-chat`,
+`claimflow-vision` and `claimflow-embedding`. Services call only these names, with
+`LITELLM_MASTER_KEY` as the bearer key. The provider models behind them (`LLM_*_MODEL` in
+`.env`) are not chosen yet, and real calls need a real `OPENAI_API_KEY`.
+
+**n8n** keeps its data in the `n8n_data` volume. The first visit to http://localhost:5678 asks
+you to create a local owner account. Workflows are exported to `n8n/` (T5).
 
 ## Run (from the repository root)
 
