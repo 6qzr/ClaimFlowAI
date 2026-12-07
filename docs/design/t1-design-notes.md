@@ -41,6 +41,10 @@ Consumers: T2 (verified context, policy by date), T3 (IDs), T4 (policy search)
 | OtpChallenge | One OTP code sent to a mobile | Id, Mobile, HashedCode, Method (A / B), CustomerId or PolicyId, ExpiresAt, Attempts, IsUsed, CreatedAt |
 | VerifiedSession | A logged-in customer and what they may see | Id, Method (A / B), CustomerId (Option A), PolicyId (Option B), LastActivityAt, ExpiresAt, VerificationStatus (Verified / Pending), Flags |
 
+Decision: CoverageItem belongs to Product, because every policy with the same product has the same coverage, so we store it once instead of copying it into every policy.
+
+
+
 ## 3. Endpoints
 
 | Method | Route | Input | Output | Who uses it |
