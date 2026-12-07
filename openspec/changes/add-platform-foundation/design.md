@@ -26,6 +26,8 @@ The repository has specs and docs but no code yet. Each module owner starts real
 
 **D7: Customer-visible status map** (accepted by the PO). Draft → "Draft"; Documents pending → "Documents needed"; Received, Supervisor review and Departmental processing → "In review"; Awaiting information → "Action needed"; Resolved → "Decision made"; Closed → "Closed".
 
+**D8: Web entry points** (trainer requirement; details decided 7 Dec). The Angular shell owns the customer chat frame at `/`: the message list, the input box, quick-reply buttons, and hand-off from one step to the next. T1 (identification, OTP, policy), T2 (incident) and T3 (documents, submission) each register their own chat steps, so no module edits another's code. Staff use `/staff/login`, then land on their role's dashboard: supervisor and department officer (T4), administrator and management viewer (T5).
+
 ### Data ownership
 
 | Entity | Service | Schema | Migration owner |
@@ -43,6 +45,7 @@ The repository has specs and docs but no code yet. Each module owner starts real
 | Error body, standard headers, `/health/live` and `/health/ready` | `contracts/openapi/common.yaml` | Shared Prism mock |
 | Event envelope | `contracts/events/envelope.schema.json` | Sample events in `contracts/samples/events/` |
 | Status values and transitions | `contracts/openapi/common.yaml` (enums) | Static fixture `contracts/samples/lifecycle.json` |
+| Chat step hand-off (D8) | `src/web` shell interface | A demo step in the shell |
 
 ### ASSUMED rules used
 
@@ -58,3 +61,9 @@ BR-WF-06 (master resolution), BR-ROLE (roles), BR-ID-01/02 (customer scopes), BR
 
 1. (PO, 7 Dec) The customer-visible labels in D7 are accepted.
 2. (Team lead, 7 Dec) T4 sets up the token-signing key. Rule applied: give the work to the owner whose module needs it, and if that is unclear, to whoever has the least load. See D5.
+3. (Trainer and T2, 7 Dec) Customers start in a chat that also handles identification and OTP; staff use a separate login and role dashboards. See D8.
+
+## Open Questions
+
+1. Does the senior supervisor get a dashboard of their own, or use the supervisor dashboard with all queues? Not decided; D8 does not specify one.
+2. UI look and components: component library, colours and layout. The team agrees them as the "shared UI conventions" at the Day 5 sign-off. Until then the shell uses minimal placeholder styling.

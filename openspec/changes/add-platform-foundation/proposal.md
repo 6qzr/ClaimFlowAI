@@ -10,7 +10,7 @@ Five trainees will build their modules in parallel from Day 6. Unless they first
 
 - Define the **claim lifecycle**: the master claim states, the allowed transitions, per-component status, and an append-only audit trail. Only humans make the decisions.
 - Define **platform operations** shared by the .NET API and the FastAPI service: correlation IDs, a standard error format, idempotency for repeatable requests and events, bounded timeouts and retries, health checks, persistence that survives an AI outage, and secret-free logging.
-- Define **access roles**: the role set, server-side enforcement of each role's data scope, and a read-only service identity for the AI service.
+- Define **access roles**: the role set, server-side enforcement of each role's data scope, and a read-only service identity for the AI service. Also the web entry points: customers start in a chat, and staff sign in separately and land on their role's dashboard.
 
 ## Capabilities
 
@@ -31,6 +31,7 @@ None. This is the first change.
 | Error body, `X-Correlation-ID` and `Idempotency-Key` headers | Shared | All services and the web app |
 | Event envelope (event ID, type, time, correlation ID, claim ID, version, payload) | Shared | T3, T4, T5, n8n |
 | Role and scope claims in the session token | Shared (issued by T1 for customers, by T4 for personnel) | All modules |
+| Chat step hand-off in the web shell | Shared | T1, T2, T3 |
 
 It consumes `docs/product/assumed-business-rules.md` (BR-WF-06, BR-ROLE, BR-ID-01, BR-ID-02, BR-NOT-02).
 

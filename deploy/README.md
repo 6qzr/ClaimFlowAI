@@ -10,6 +10,7 @@ service, the web app, LiteLLM and n8n.
 | `postgres` | `pgvector/pgvector:pg16` | `POSTGRES_PORT` (5432) | `pg_isready` succeeds |
 | `api` | `src/api/Dockerfile` | `API_PORT` (5080) | `/health/ready` returns 200 (it can reach PostgreSQL) |
 | `ai` | `src/ai/Dockerfile` | `AI_PORT` (8000) | `/health/ready` returns 200 (it can reach PostgreSQL) |
+| `web` | `src/web/Dockerfile` | `WEB_PORT` (4200) | nginx answers `/health` |
 
 ## Run (from the repository root)
 
