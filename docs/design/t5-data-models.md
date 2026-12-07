@@ -44,7 +44,8 @@ Seed data:
   `info_request.max_days`=14, `info_request.reminder_day`=7 (BR-WF-05);
   `notification.max_retries`=3 (BR-NOT-02); `upload.max_file_mb`=10,
   `upload.max_files_per_claim`=25, `upload.allowed_types`=pdf,jpeg,png (BR-DOC-02);
-  `calendar.working_days`=sun,mon,tue,wed,thu (BR-WF-04).
+  `calendar.working_days`=sun,mon,tue,wed,thu (BR-WF-04);
+  `classification.min_confidence`=0.6 (BR-INC-08, proposed by T2 in #62).
 
 ## Types and constraints
 
