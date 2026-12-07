@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ClaimFlow.SharedKernel\ClaimFlow.SharedKernel.csproj" />
+    <ProjectReference Include="..\Modules\ClaimFlow.Modules.Identity\ClaimFlow.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Modules\ClaimFlow.Modules.Incidents\ClaimFlow.Modules.Incidents.csproj" />
+    <ProjectReference Include="..\Modules\ClaimFlow.Modules.Documents\ClaimFlow.Modules.Documents.csproj" />
+    <ProjectReference Include="..\Modules\ClaimFlow.Modules.Personnel\ClaimFlow.Modules.Personnel.csproj" />
+    <ProjectReference Include="..\Modules\ClaimFlow.Modules.Administration\ClaimFlow.Modules.Administration.csproj" />
+  </ItemGroup>
+
+</Project>
