@@ -4,7 +4,7 @@ Shared work, coordinated by the Week 1 architecture (T2), integration (T3) and r
 
 ## 1. Days 2-3: Repository and service skeletons
 
-- [ ] 1.1 [infra] Create `src/api` (.NET 10 solution, one module folder per T1–T5) with health endpoints
+- [x] 1.1 [infra] Create `src/api` (.NET 10 solution, one module folder per T1–T5) with health endpoints
 - [ ] 1.2 [infra] Create `src/ai` (FastAPI, Python 3.12, one package per T1–T5) with health endpoints
 - [ ] 1.3 [infra] Create `src/web` (Angular shell with customer, personnel and admin areas and shared layout)
 - [ ] 1.4 [infra] Add `deploy/compose.yaml`: Postgres 16 + pgvector, API, AI, web, LiteLLM, n8n, all with health checks

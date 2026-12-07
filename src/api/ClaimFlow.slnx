@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClaimFlow.Api/ClaimFlow.Api.csproj" />
+    <Project Path="src/ClaimFlow.SharedKernel/ClaimFlow.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/ClaimFlow.Modules.Administration/ClaimFlow.Modules.Administration.csproj" />
+    <Project Path="src/Modules/ClaimFlow.Modules.Documents/ClaimFlow.Modules.Documents.csproj" />
+    <Project Path="src/Modules/ClaimFlow.Modules.Identity/ClaimFlow.Modules.Identity.csproj" />
+    <Project Path="src/Modules/ClaimFlow.Modules.Incidents/ClaimFlow.Modules.Incidents.csproj" />
+    <Project Path="src/Modules/ClaimFlow.Modules.Personnel/ClaimFlow.Modules.Personnel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClaimFlow.Api.Tests/ClaimFlow.Api.Tests.csproj" />
+  </Folder>
+</Solution>
