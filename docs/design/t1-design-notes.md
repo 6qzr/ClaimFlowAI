@@ -30,8 +30,16 @@ Consumers: T2 (verified context, policy by date), T3 (IDs), T4 (policy search)
 
 | Table | Purpose | Main fields |
 |---|---|---|
-| Customer | A real person | Id, FullName, CivilId, Mobile |
-| | | |
+| Customer | A real person who can log in | Id, FullName, CivilId, Mobile, LicenceNumber, LicenceExpiry |
+| Company | A company that owns vehicles | Id, Name, RegistrationNumber |
+| Vehicle | A car | Id, PlateNumber, Make, Model, Year, RegistrationExpiry |
+| VehicleParty | Links a person or company to a vehicle with a role (one row per link) | Id, VehicleId, CustomerId (or null), CompanyId (or null), Role (Owner / AuthorizedDriver) |
+| Product | Basic, Standard, Comprehensive, Premium | Id, Code, Name |
+| Policy | The insurance contract (number stays the same) | Id, PolicyNumber, ProductId, VehicleId, PolicyholderCustomerId (or null), PolicyholderCompanyId (or null) |
+| PolicyVersion | One period of a policy with its own dates and value | Id, PolicyId, VersionNumber, StartDate, EndDate, Status, InsuredValue |
+| CoverageItem | What a product covers: limit, excess | Id, ProductId, Component, IsCovered, Limit, Excess |
+| OtpChallenge | One OTP code sent to a mobile | Id, Mobile, HashedCode, Method (A / B), CustomerId or PolicyId, ExpiresAt, Attempts, IsUsed, CreatedAt |
+| VerifiedSession | A logged-in customer and what they may see | Id, Method (A / B), CustomerId (Option A), PolicyId (Option B), LastActivityAt, ExpiresAt, VerificationStatus (Verified / Pending), Flags |
 
 ## 3. Endpoints
 
