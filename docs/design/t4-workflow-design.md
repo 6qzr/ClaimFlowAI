@@ -1,23 +1,14 @@
 
 # T4 Design Notes: Personnel Workflow
 
-Issue [#11]
+Issue [#11](https://github.com/6qzr/ClaimFlowAI/issues/11).
 Owner: T4. Counterparts: T2, T3 and T5.
-Sprint 1, Week 1, Day 2.
-
-Input for the proposed `add-personnel-workflow` OpenSpec change.
+Sprint 1, Week 1, Day 2. Input for the proposed `add-personnel-workflow` OpenSpec change.
 The design follows the platform foundation, claim-lifecycle specification and T5 data models.
 
 ## 1. Scope
 
-- Supervisor assignment and review.
-- Component-level department routing.
-- Human decisions and closure.
-- Additional information requests.
-- Reassignment and escalation.
-- Shared transition audit and operational action history.
-
-AI copilot implementation and notification delivery are outside this task.
+Supervisor assignment and review, component-level department routing, human decisions and closure, additional information requests, reassignment, escalation, shared transition audit and operational action history. AI copilot implementation and notification delivery are outside this task.
 
 ## 2. Data Ownership
 
@@ -33,13 +24,7 @@ AI copilot implementation and notification delivery are outside this task.
 | `component_decision` | API | `personnel` | T4 |
 | `information_request` | API | `personnel` | T4 |
 
-Following foundation D9, T4 owns its EF Core context, `personnel` schema and migration history. Table and column names use snake_case.
-
-Shared tables are accessed through the shared business context. Changes to `claim` and `claim_component` require approval from T2, T3 and T4.
-
-Personnel migrations must not depend on Administration migrations. References to T5-owned entities are stored as plain values and validated through authorized T5 APIs, without database foreign keys to the `admin` schema.
-
-Foreign keys to shared business tables are permitted because the shared context migrates first.
+Following foundation D9, T4 owns its EF Core context, `personnel` schema and migration history. Table and column names use snake_case. Shared tables are accessed through the shared business context. Changes to `claim` and `claim_component` require approval from T2, T3 and T4. Personnel migrations must not depend on Administration migrations. References to T5-owned entities are stored as plain values and validated through T5's published module contract, without database foreign keys to the `admin` schema. Foreign keys to shared business tables are permitted because the shared context migrates first.
 
 ## 3. Workflow Tables
 
@@ -59,19 +44,7 @@ Stores supervisor and department assignments.
 | `assigned_at` | timestamptz | required |
 | `completed_at` | timestamptz | nullable |
 
-Supervisor assignments are claim-level and have no component ID.
-
-Department assignments require a non-null component ID and department code.
-
-Assignment statuses are local work-item states: `pending`, `active`, `completed`, `cancelled`. They are not claim or component lifecycle statuses.
-
-Staff and department references are validated through T5's authorized APIs:
-- `GET /api/admin/users`
-- `GET /api/admin/routing-rules`
-
-Invalid or inactive references must be rejected. If validation is unavailable, the assignment is deferred without losing the received claim.
-
-The referenced component must belong to the specified claim.
+Supervisor assignments are claim-level and have no component ID. Department assignments require a non-null component ID and department code. Assignment statuses are local work-item states: `pending`, `active`, `completed`, `cancelled`. They are not claim or component lifecycle statuses. Staff and department references are validated through T5's published module contract; the mechanism is decided at the Day 5 sign-off. Invalid or inactive references must be rejected. If validation is unavailable, the assignment is deferred without losing the received claim. The referenced component must belong to the specified claim.
 
 ### workflow_action
 
@@ -83,20 +56,14 @@ Records operational actions that are not lifecycle transitions.
 | `claim_id` | uuid | FK to business.claim, required |
 | `assignment_id` | uuid | FK to personnel.claim_assignment, nullable |
 | `actor_id` | uuid | Plain actor reference, nullable for system actions |
-| `actor_role` | text | required |
+| `actor_role` | text | Required; `system` for system actions |
 | `action` | text | assign, reassign or escalate |
 | `reason` | text | required |
 | `details` | jsonb | Assignment change details |
 | `correlation_id` | uuid | required |
 | `created_at` | timestamptz | required |
 
-The claim ID is required. The assignment ID is nullable because BR-WF-04 permits escalation of unassigned claims.
-
-When an assignment ID is present, it must belong to the specified claim.
-
-System-generated escalation actions may have no actor ID. Human actor identity comes from the authenticated session.
-
-This table records non-transition operations only. All claim and component transitions use `business.claim_audit_entry`.
+The claim ID is required. The assignment ID is nullable because BR-WF-04 permits escalation of unassigned claims. When an assignment ID is present, it must belong to the specified claim. System-generated escalation actions use a null actor ID and `actor_role = system`. Human actor identity and role come from the authenticated session. This table records non-transition operations only. All claim and component transitions use `business.claim_audit_entry`.
 
 ### component_decision
 
@@ -112,15 +79,7 @@ Stores human business decisions, not lifecycle transition history.
 | `reason` | text | required |
 | `decided_at` | timestamptz | required |
 
-Only authorized humans can record decisions.
-
-The assignment must refer to the specified component.
-
-Decision values must follow the shared enum definitions in `contracts/openapi/common.yaml` when published. No independent decision enum will be introduced.
-
-A unique index on `component_id` prevents duplicate or conflicting final decisions.
-
-The component transition is recorded in the shared audit trail.
+Only authorized humans can record decisions. The assignment must refer to the specified component. Decision values must follow the shared enum definitions in `contracts/openapi/common.yaml` when published. No independent decision enum will be introduced. A unique index on `component_id` prevents duplicate or conflicting final decisions. The component transition is recorded in the shared audit trail.
 
 ### information_request
 
@@ -138,9 +97,7 @@ Stores requests for additional customer information.
 | `due_at` | timestamptz | required |
 | `responded_at` | timestamptz | nullable |
 
-The previous review state is retained for resumption and follows the shared lifecycle values.
-
-Expiry and reminders follow BR-WF-05.
+The previous review state is retained for resumption and follows the shared lifecycle values. Expiry and reminders follow BR-WF-05.
 
 ### Database Constraints
 
@@ -161,15 +118,7 @@ CREATE UNIQUE INDEX ux_component_decision
 ON personnel.component_decision (component_id);
 ```
 
-These constraints prevent multiple active assignments and duplicate final decisions, including concurrent requests.
-
-Department assignments must have a non-null component ID and department code. Supervisor assignments must have a null component ID. These requirements will be enforced through database check constraints.
-
-Workflow transactions must serialize lifecycle updates for the same claim, using a shared claim-row lock or an agreed concurrency mechanism, so concurrent component decisions cannot produce inconsistent master claim states.
-
-A uniqueness violation must roll back the transaction and return a structured conflict response.
-
-These SQL statements describe the proposed design. Actual migrations will follow the approved OpenSpec change.
+These constraints prevent multiple active assignments and duplicate final decisions, including concurrent requests. Department assignments must have a non-null component ID and department code. Supervisor assignments must have a null component ID. These requirements will be enforced through database check constraints. Workflow transactions must serialize lifecycle updates for the same claim, using a shared claim-row lock or an agreed concurrency mechanism, so concurrent component decisions cannot produce inconsistent master claim states. A uniqueness violation must roll back the transaction and return a structured conflict response. These SQL statements describe the proposed design. Actual migrations will follow the approved OpenSpec change.
 
 ## 4. Entity Relationship Diagram
 
@@ -186,9 +135,7 @@ erDiagram
     CLAIM ||--o{ CLAIM_AUDIT_ENTRY : tracks
 ```
 
-Staff and department references are logical relationships validated through T5 APIs, not database foreign keys.
-
-The personnel schema has no migration dependency on the admin schema.
+Staff and department references are logical relationships validated through T5's published module contract, not database foreign keys. The personnel schema has no migration dependency on the admin schema.
 
 ## 5. Master Claim Lifecycle
 
@@ -222,15 +169,7 @@ stateDiagram-v2
 | Departmental processing | Resolved | Authorized human completing the last open component |
 | Resolved | Closed | Authorized human |
 
-All transitions use the shared transition policy (foundation D1).
-
-Unsupported transitions return `invalid_transition`.
-
-Resolved requires every component to be Approved, Rejected or Closed.
-
-The last authorized human component action triggers master resolution within the same transaction. The master resolution audit entry identifies that human, not System.
-
-Reassignment and escalation do not automatically change lifecycle states.
+All transitions use the shared transition policy (foundation D1). Unsupported transitions return `invalid_transition`. Resolved requires every component to be Approved, Rejected or Closed. The last authorized human component action triggers master resolution within the same transaction. The master resolution audit entry identifies that human, not System. Reassignment and escalation do not automatically change lifecycle states.
 
 ## 6. Component Lifecycle
 
@@ -253,11 +192,7 @@ stateDiagram-v2
     Closed --> [*]
 ```
 
-No additional lifecycle statuses are introduced.
-
-Shared enum serialization follows `contracts/openapi/common.yaml`.
-
-Direct rejection by a department officer remains subject to product-owner confirmation.
+No additional lifecycle statuses are introduced. Shared enum serialization follows `contracts/openapi/common.yaml`. Direct rejection by a department officer remains subject to product-owner confirmation.
 
 ## 7. Roles and Authorization
 
@@ -271,29 +206,11 @@ Direct rejection by a department officer remains subject to product-owner confir
 | Customer | Track authorized claims and respond to information requests |
 | AI service / Copilot | Read-only authorized claim and policy access |
 
-Authorization is enforced by the API using the shared access-roles specification.
-
-Actor identity and role come from the authenticated session.
-
-Staff references must be validated through T5's authorized user API.
-
-The AI cannot approve, reject, resolve or close claims or components.
-
-Customers receive simplified status history only, following foundation D7.
+Authorization is enforced by the API using the shared access-roles specification. Actor identity and role come from the authenticated session. Staff and department references are validated through T5's published module contract; the mechanism is decided at the Day 5 sign-off. The AI cannot approve, reject, resolve or close claims or components. Customers receive simplified status history only, following foundation D7.
 
 ## 8. Audit, Transactions and Idempotency
 
-Every claim or component transition uses `business.claim_audit_entry`.
-
-The shared audit records actor, role, timestamp, previous status, new status, reason and correlation ID. Audit entries are append-only.
-
-`personnel.workflow_action` records only non-transition assignment operations.
-
-A successful workflow operation saves applicable state changes, audit records, assignment or decision changes and outbox events atomically.
-
-Concurrency protection uses the database constraints defined in Section 3 and shared lifecycle concurrency control.
-
-Following foundation D3:
+Every claim or component transition uses `business.claim_audit_entry`. The shared audit records actor, role, timestamp, previous status, new status, reason and correlation ID. Audit entries are append-only. `personnel.workflow_action` records only non-transition assignment operations. A successful workflow operation saves applicable state changes, audit records, assignment or decision changes and outbox events atomically. Concurrency protection uses the database constraints defined in Section 3 and shared lifecycle concurrency control. Following foundation D3:
 
 - `Idempotency-Key` is a client-generated HTTP header.
 - `X-Correlation-ID` carries a UUID.
@@ -301,11 +218,7 @@ Following foundation D3:
 - Reusing a key with a different body returns `409 idempotency_conflict`.
 - System-generated actions do not require client idempotency keys.
 
-Following foundation D4, events use `business.outbox_event`.
-
-Consumers deduplicate using event IDs and `business.processed_event`.
-
-No additional idempotency or outbox tables are introduced.
+Following foundation D4, events use `business.outbox_event`. Consumers deduplicate using event IDs and `business.processed_event`. No additional idempotency or outbox tables are introduced.
 
 ## 9. Integration Contracts
 
@@ -315,21 +228,11 @@ No additional idempotency or outbox tables are introduced.
 | Personnel queue and review API | T4 | Personnel UI |
 | Workflow transition API | T4 | Personnel UI |
 | Customer status API | T4 | Customer UI |
-| Staff validation API | T5 | T4 |
-| Routing rules API | T5 | T4 |
+| Staff validation module contract | T5 | T4 |
+| Routing rules module contract | T5 | T4 |
 | Workflow events | T4 | T5 |
 
-Published API contract: `contracts/openapi/personnel.yaml`.
-
-Event contracts: `contracts/events/`.
-
-Use the shared envelope from `contracts/events/envelope.schema.json`.
-
-T4 consumes T5's `GET /api/admin/users` and `GET /api/admin/routing-rules` contracts for staff validation and department routing. Required service permissions and response shapes must be agreed with T5.
-
-Mocks until Day 20: synthetic received claims, staff fixtures, routing fixtures, sample workflow events and mock API responses.
-
-Final endpoint and payload shapes are agreed at Day 5.
+Published API contract: `contracts/openapi/personnel.yaml`. Event contracts: `contracts/events/`. Use the shared envelope from `contracts/events/envelope.schema.json`. Staff and department references are validated through T5's published module contract; the mechanism is decided at the Day 5 sign-off (foundation PR #64). T4 does not assume permission to call admin HTTP endpoints. Mocks until Day 20: synthetic received claims, staff fixtures, routing fixtures, sample workflow events and mock API responses. Final endpoint and payload shapes are agreed at Day 5.
 
 ### Events
 
@@ -343,33 +246,15 @@ Use the event names proposed in T5's design (#61), subject to counterpart agreem
 | `claim.closed` | T4 | T5 |
 | `component.routed` | T4 | T5 |
 
-Customer-facing event payloads include `reporterId` and `claimReference`.
-
-Status notifications use customer-visible labels from foundation D7.
-
-T5 handles notification delivery.
+Customer-facing event payloads include `reporterId` and `claimReference`. Status notifications use customer-visible labels from foundation D7. T5 handles notification delivery.
 
 ## 10. Business Rules
 
-Reference `docs/product/assumed-business-rules.md` instead of duplicating rule values.
-
-- BR-WF-01: Submission idempotency.
-- BR-WF-02: Supervisor assignment.
-- BR-WF-03: Department routing.
-- BR-WF-04: Escalation.
-- BR-WF-05: Information request deadlines.
-- BR-WF-06: Master claim resolution.
-- BR-ROLE: Role permissions.
-- BR-NOT-01/02: Notifications and deduplication.
-- BR-COV-03/06: Uncertain or uncovered components.
-- BR-POL-03: Missing applicable policy.
-- BR-ID-05: Registry verification warnings.
+Reference `docs/product/assumed-business-rules.md` instead of duplicating rule values. Applicable rules: BR-WF-01 through BR-WF-06 (submission, assignment, routing, escalation, information requests and resolution); BR-ROLE (permissions); BR-NOT-01/02 (notifications); BR-COV-03/06, BR-POL-03 and BR-ID-05 (coverage and verification warnings).
 
 ## 11. Sample Input and Output
 
-Illustrative forwarding request; final route and enum serialization are agreed on Day 5.
-
-Headers:
+Illustrative forwarding request; final route and enum serialization are agreed on Day 5. Headers:
 
 ```http
 Idempotency-Key: forward-demo-001
@@ -400,9 +285,7 @@ Expected output:
 }
 ```
 
-Expected outbox events: `component.routed` and `claim.status_changed` when the master status changes.
-
-All sample records are synthetic.
+Expected outbox events: `component.routed` and `claim.status_changed` when the master status changes. All sample records are synthetic.
 
 ## 12. Acceptance Scenarios
 
@@ -411,7 +294,7 @@ All sample records are synthetic.
 - **WHEN** an authorized supervisor forwards a component **THEN** it enters In department and receives a valid department assignment.
 - **WHEN** staff or department validation fails **THEN** no invalid assignment is created.
 - **WHEN** T5 validation is unavailable **THEN** assignment is deferred and the claim remains persisted.
-- **WHEN** an unassigned claim exceeds the escalation threshold **THEN** an escalation action records its claim ID and a null assignment ID.
+- **WHEN** an unassigned claim exceeds the escalation threshold **THEN** an escalation action records its claim ID, a null assignment ID and, for system actions, actor role `system`.
 - **WHEN** concurrent requests create active supervisor assignments for the same claim **THEN** the database permits only one.
 - **WHEN** concurrent requests create active department assignments for the same component **THEN** the database permits only one.
 - **WHEN** concurrent requests attempt conflicting final component decisions **THEN** the unique index prevents duplication.
@@ -438,12 +321,4 @@ All sample records are synthetic.
 
 ## 14. Verification and Handoff
 
-Design aligned with foundation D1, D3, D4, D7 and D9, the shared claim-lifecycle specification, T5 data models (#61), and architecture review feedback.
-
-Cross-module database migration dependencies on the admin schema are removed.
-
-Database uniqueness constraints are documented for implementation.
-
-Requires architecture approval and counterpart confirmation before implementation.
-
-No C# implementation, executable migrations or database tests are introduced by this document.
+Design reviewed against foundation D1, D3, D4, D7 and D9, claim-lifecycle, T5 design (#61) and architecture feedback. Implementation, migrations and tests follow OpenSpec approval.
