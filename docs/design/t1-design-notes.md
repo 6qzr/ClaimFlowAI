@@ -78,4 +78,24 @@ All routes start with `/api/identity`. After login, every request sends the sess
 
 ## 4. States
 
+**OTP challenge**
+Pending → Verified (correct code)
+Pending → Expired (after 5 minutes)
+Pending → Cancelled (3 wrong attempts)
+Locked: 3 codes requested for the same identifier within 15 minutes, for 15 minutes (BR-ID-03)
+
+**Session**
+Active → Expired (30 minutes without activity, BR-ID-04)
+
+**Verification status (on the session)**
+Verified: registry checks passed
+Flagged: expired licence, expired registration or a discrepancy; the customer continues
+Pending: a registry was unavailable; the customer continues (BR-ID-05)
+
 ## 5. Questions for team / trainer
+
+1. Where does the customer see the simulated OTP: inside the chat, or a separate "dev SMS inbox"?
+2. Company vehicles: does the authorized driver log in with Option A using their own mobile and licence?
+3. Do the registry mocks run as a separate service, or inside the API?
+4. Token: which fields do T2, T3 and T4 need from the customer token? (agree with T4, who sets up the signing key)
+5. Option B: should the reporter give their name when they start a claim, since we don't know who they are?
