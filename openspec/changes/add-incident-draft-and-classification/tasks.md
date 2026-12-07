@@ -8,7 +8,7 @@ All tasks belong to T2. Days follow the three-sprint plan and the board issues.
 - [ ] 1.2 [api] Map the draft endpoints in `IncidentsModule` returning fixed sample data (Day 3, #15)
 - [ ] 1.3 [web] Add the T2 chat step and the manual form skeleton with mock data (Day 4, #20)
 - [ ] 1.4 [docs] Write `contracts/openapi/incidents.yaml`, `contracts/openapi/incident-ai.yaml` and the sample payloads; start the Prism mock (Day 5, #25)
-- [ ] 1.5 [docs] Agree category codes with T5 and the policy-by-date shape with T1 (open questions 1 and 2)
+- [ ] 1.5 [docs] Agree the policy-by-date shape with T1 (open question 1); category codes agreed with T5 on 7 Dec
 - [ ] 1.6 [docs] Verify: the migration runs in Compose, the mock answers the draft summary, and T3 and T4 approve the contract (API example and log)
 
 ## 2. Days 6-10: Draft journey with mock AI

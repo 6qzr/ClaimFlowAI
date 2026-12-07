@@ -94,10 +94,10 @@ BR-INC-01 to BR-INC-08, BR-COV-02, BR-COV-03, BR-COV-06, BR-POL-02, BR-POL-03.
 2. (T2, 7 Dec) Leaving the draft needs a confirmed date, a location, a description and one component (BR-INC-06).
 3. (T2, 7 Dec) Facts and components lock in Documents pending (BR-INC-07).
 4. (T2, 7 Dec) Suggestions under 0.6 are not offered; Other / uncertain is (BR-INC-08).
+5. (T2 and T5, 7 Dec) Category codes are `own_vehicle_damage`, `third_party_damage`, `windscreen`, `fire`, `theft`, `flood`, `roadside_assistance`, `other_uncertain`. T5's data-model notes (#61) use the same list.
 
 ## Open Questions
 
-1. (T5) Category codes: this design uses `own_vehicle_damage`, `third_party_damage`, `windscreen`, `fire`, `theft`, `flood`, `roadside_assistance`, `other_uncertain`; PR #61 proposes shorter names. Agree one list before Day 5.
-2. (T1) Does the policy-by-date lookup return the product and its covered components, or does T2 read coverage from T5's configuration?
-3. (T4) May supervisors read the customer's chat messages, or only the summary?
-4. (PO) Confirm the 0.6 threshold and the ±2-day duplicate window.
+1. (T1) Does the policy-by-date lookup return the product and its covered components, or does T2 read coverage from T5's configuration?
+2. (T4) May supervisors read the customer's chat messages, or only the summary?
+3. (PO) Confirm the 0.6 threshold and the ±2-day duplicate window.
