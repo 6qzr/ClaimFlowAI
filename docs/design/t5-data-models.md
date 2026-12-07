@@ -45,6 +45,37 @@ Seed data:
   `notification.max_retries`=3 (BR-NOT-02); `upload.max_file_mb`=10,
   `upload.max_files_per_claim`=25 (BR-DOC-02).
 
+## Types and constraints
+
+Types: codes, names and text are `text`; ids are `uuid`, except `recipient_id`, which takes T1's
+customer ID type; times are `timestamptz`; counts are `int`; flags are `boolean`.
+
+| Table | Constraint | Reason |
+|---|---|---|
+| `department`, `product`, `claim_category`, `document_type` | `code` is lowercase snake_case and never changes | Other modules store it |
+| `staff_user` | `department_code` is set if and only if `role` is `department-officer` | access-roles: officers belong to one department |
+| `document_rule` | foreign keys to category and document type; `0 < min_files <= max_files` | Rejects an impossible checklist |
+| `routing_rule` | exactly one of `category_code` and `flag`; each unique when set | One destination per category or flag |
+| `setting` | the API accepts only seeded keys and checks each value's type and range | A typo cannot create a silent setting |
+| `notification` | unique (`event_id`, `recipient_id`); index (`recipient_id`, `created_at`) | Deduplication and fast inbox reads |
+| `delivery_attempt` | unique (`notification_id`, `attempt_no`) | A retry is recorded once |
+
+## Endpoints
+
+All under `/api/admin`. Errors use the shared problem format. Final shapes are published on
+Day 5 ([#28](https://github.com/6qzr/ClaimFlowAI/issues/28)).
+
+| Method and path | Who | Purpose |
+|---|---|---|
+| `GET`, `POST`, `PUT /departments`, `/users`, `/products`, `/categories` | administrator | Manage and deactivate records |
+| `GET`, `PUT /document-rules`, `/routing-rules`, `/settings` | administrator | Manage rules |
+| `GET /categories` | T2 | Active categories |
+| `GET /document-rules?categories=` | T3 | Combined checklist rules |
+| `GET /routing-rules` | T4 | Where each component goes |
+| `POST /notifications` | n8n | Create from an event; a repeat returns the existing one |
+| `GET /notifications` | customer | Own inbox only |
+| `GET /metrics/{volume,outstanding,aging,workload}` | management viewer, administrator | Dashboard numbers |
+
 ## Notifications
 
 | Table | Columns |
@@ -137,6 +168,22 @@ Notification out:
 }
 ```
 
+`GET /api/admin/metrics/outstanding` (synthetic numbers):
+
+```json
+{
+  "generatedAt": "2026-12-20T10:00:00+04:00",
+  "claimsByState": [
+    { "state": "Supervisor review", "count": 4 },
+    { "state": "Departmental processing", "count": 7 }
+  ],
+  "componentsByDepartment": [
+    { "department": "vehicle_assessment", "count": 6 },
+    { "department": "special_investigation", "count": 2 }
+  ]
+}
+```
+
 ## Open questions
 
 1. (PO) Windscreen needs "a damage photograph" (BR-DOC-01) but damage photographs need at least
@@ -150,6 +197,9 @@ Notification out:
 8. (Day 5 sign-off) Metrics data. T2's proposal: T5 reads the claim tables through the shared
    `business` context (task 2.4), read-only, without mapping them in `admin`. Supervisor
    assignments come through T4's contract.
+
+9. (T4, T2) n8n calls the API, but the access-roles spec has no role for it. Which service
+   identity does it use?
 
 Assignment rule BR-WF-02 (fewest open claims) is fixed behaviour for now, not configurable data.
 The assignment asks for configurable assignment rules, so confirm that with the PO.
