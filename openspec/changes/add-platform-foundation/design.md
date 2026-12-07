@@ -28,6 +28,8 @@ The repository has specs and docs but no code yet. Each module owner starts real
 
 **D8: Web entry points** (trainer requirement; details decided 7 Dec). The Angular shell owns the customer chat frame at `/`: the message list, the input box, quick-reply buttons, and hand-off from one step to the next. T1 (identification, OTP, policy), T2 (incident) and T3 (documents, submission) each register their own chat steps, so no module edits another's code. Staff use `/staff/login`, then land on their role's dashboard: supervisor and department officer (T4), administrator and management viewer (T5).
 
+**D9: One database context and one schema per API module** (7 Dec). Each module has its own EF Core context, derived from `ModuleDbContext` in the shared kernel, on the one PostgreSQL database. The schema is named after the module's route prefix (`identity`, `incidents`, `documents`, `personnel`, `admin`), and the module keeps its own `__ef_migrations_history` table inside that schema, so owners add migrations without touching anyone else's. Tables and columns are snake_case. The API applies pending migrations at startup when `Database:MigrateOnStartup` is true (Compose sets it). The shared tables of task 2.4 get their own `business` context. A single context for all modules would put every owner's migrations in one history and cause merge conflicts each week.
+
 ### Data ownership
 
 | Entity | Service | Schema | Migration owner |

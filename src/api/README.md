@@ -11,8 +11,32 @@ under `/api/{prefix}`:
 | `ClaimFlow.Modules.Personnel` | T4 | `/api/personnel` |
 | `ClaimFlow.Modules.Administration` | T5 | `/api/admin` |
 
-`ClaimFlow.SharedKernel` holds the module contract (`IModule`) and, later, the shared
-conventions from `add-platform-foundation`.
+`ClaimFlow.SharedKernel` holds the module contract (`IModule`), the module database pattern
+and, later, the shared conventions from `add-platform-foundation`.
+
+## Adding tables to your module (design D9)
+
+Each module has its own database context and its own PostgreSQL schema, named after its route
+prefix. `Incidents` (T2) is the worked example.
+
+1. Create `Persistence/<Module>DbContext.cs` deriving from `ModuleDbContext`, with
+   `SchemaName` set to your prefix (see `IncidentsDbContext`).
+2. Register it in your module's `RegisterServices`:
+   `services.AddModuleDbContext<YourDbContext>(configuration, YourDbContext.SchemaName);`
+3. Add `DbSet<T>` properties, and one `IEntityTypeConfiguration<T>` class per entity in the same
+   project. They are picked up automatically. Names become snake_case.
+4. From `src/api`, restore the tool once, then add a migration:
+
+   ```
+   dotnet tool restore
+   dotnet ef migrations add <Name> --project src/Modules/<YourModuleProject> --startup-project src/ClaimFlow.Api --context <YourDbContext> --output-dir Persistence/Migrations
+   ```
+
+5. Run `docker compose up -d --build api` from the repository root. The API applies your
+   migration at startup and logs `Schema <prefix> is up to date`.
+
+Never edit another module's context or migrations. The shared tables (`claim`, audit, outbox,
+idempotency) live in the `business` schema and change only with T2, T3 and T4's approval.
 
 ## Run (from `src/api`)
 
