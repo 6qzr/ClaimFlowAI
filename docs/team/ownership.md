@@ -1,0 +1,78 @@
+# Team ownership
+
+Source: Three-Sprint Plan and Trainee Assignment, section 7. Each trainee owns one vertical
+slice end to end: Angular screens, C# endpoints and persistence, and Python AI.
+
+## Work packages
+
+| Trainee | Name / GitHub | Module | OpenSpec change | Capabilities |
+|---|---|---|---|---|
+| T1 | _tbd_ | Identity, vehicle and policy retrieval; RAG | `add-identity-and-policy-retrieval` | customer-identity, policy-retrieval, registry-integration, policy-assistant |
+| T2 | @6qzr | Incident conversation, classification and draft | `add-incident-draft-and-classification` | incident-draft, incident-extraction, claim-classification |
+| T3 | _tbd_ | Document intelligence, completeness and claim receipt | `add-document-checklist-and-receipt` | document-checklist, document-intelligence, claim-submission |
+| T4 | _tbd_ | Personnel tracker, approvals, department workflow, MCP copilot | `add-personnel-workflow` | personnel-workflow, personnel-copilot |
+| T5 | _tbd_ | Administration, configuration, n8n, reporting, notifications | `add-admin-rules-and-events` | platform-configuration, workflow-notifications, management-reporting |
+| All | — | Shared foundation | `add-platform-foundation` | claim-lifecycle, platform-operations, access-roles |
+
+## Dependency contracts
+
+Each contract is published by **Day 5 (Thu 10 Dec 2026)** with a mock and sample payloads. A
+working real endpoint is due by **Day 20 (Thu 31 Dec 2026)**.
+
+| Interface owner | Consumers | Contract |
+|---|---|---|
+| T1: identity and policy | T2, T3, T4 | Verified session scope; reporter, vehicle and policy IDs; policy lookup by incident date; cited policy search |
+| T2: incident draft | T3, T4 | Draft ID, confirmed facts, selected components, policy version, uncertainties, status, provenance |
+| T3: documents and receipt | T4, T5 | Checklist, document results, permitted evidence URLs; idempotent claim-received event with reference and status |
+| T4: personnel workflow | T5, T1 (customer UI) | Supervisor and department queues, component status, authorized transitions with reason, actor and event |
+| T5: rules and events | T1–T4 | Products, categories, document and routing rules; notification event schema, delivery status, metrics |
+
+## Integration pairs
+
+| Owner | Works most closely with |
+|---|---|
+| T1 | T2 for verified context; T4 for policy tools |
+| T2 | T1 for policy selection; T3 for confirmed components |
+| T3 | T2 for the draft; T4 for received claims |
+| T4 | T3 for intake; T5 for workflow events |
+| T5 | T1–T4 for rules, events and metrics |
+
+## Weekly role rotation
+
+Everyone keeps their own module while holding a role.
+
+| Week | Dates | Team lead | Architecture | Integration | Release | Backlog |
+|---|---|---|---|---|---|---|
+| 1 | 6–10 Dec | T1 | T2 | T3 | T4 | T5 |
+| 2 | 13–17 Dec | T2 | T3 | T4 | T5 | T1 |
+| 3 | 20–24 Dec | T3 | T4 | T5 | T1 | T2 |
+| 4 | 27–31 Dec | T4 | T5 | T1 | T2 | T3 |
+| 5 | 3–7 Jan | T5 | T1 | T2 | T3 | T4 |
+| 6 | 10–14 Jan | T1 | T3 | T4 | T5 | T2 |
+
+## Milestones
+
+| Day | Date | Gate |
+|---|---|---|
+| 5 | Thu 10 Dec | Scope and fictional rules approved; contracts, schema ownership, UI conventions and repo setup signed; .NET and Python skeletons run |
+| 10 | Thu 17 Dec | Five modules run independently with mock AI and neighbouring mocks |
+| 15 | Thu 24 Dec | Each module demonstrates real configured AI through LiteLLM |
+| 20 | Thu 31 Dec | Interfaces frozen, images published, handoffs signed |
+| 25 | Thu 7 Jan | Integrated release candidate; QA runs the happy path and critical exception paths |
+| 30 | Thu 14 Jan | Clean-machine deploy from published images; final demo; individual defence |
+
+## QA acceptance scenarios by owner
+
+| Scenario | Owner(s) |
+|---|---|
+| Identity + OTP, policy-only session | T1 |
+| Multiple vehicles and historical policy | T1 / T2 |
+| English/Arabic, draft resume, corrections, multi-component | T2 |
+| Checklist, invalid/valid uploads, verification pending | T3 / T5 |
+| Claim receipt and supervisor queue | T3 / T4 / T5 |
+| Return, forward, department decision, closure | T4 / T5 |
+| LLM/registry outage, prompt injection, unauthorized access | T1–T4 |
+| Duplicate webhook, dashboard, clean deployment | T5 / team |
+
+Defect severity: **P0** stop release · **P1** fix before release · **P2** fix if capacity
+allows · **P3** backlog. QA retests every fixed P0 and P1.
