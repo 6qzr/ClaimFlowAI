@@ -19,12 +19,12 @@ Shared work, coordinated by the Week 1 architecture (T2), integration (T3) and r
 - [ ] 2.4 [api] Shared tables migration: claim, component, audit, outbox, processed_event, idempotency
 - [ ] 2.5 [api] Transition policy table (D1) with audit writing and the human-only rule
 - [ ] 2.6 [api] Outbox dispatcher with retry, and event deduplication
-- [ ] 2.7 [api] Token service, role and scope authorization handlers, and the ai-service client credential
+- [ ] 2.7 [api] Token service, role and scope authorization handlers, and the ai-service client credential (signing-key setup: T4)
 - [ ] 2.8 [docs] Verify: API examples for `invalid_transition`, a repeated idempotency key, a denied AI-service write and an out-of-scope "not found"
 
 ## 3. Days 4-5: Contracts and sign-off
 
 - [ ] 3.1 [docs] Write `contracts/openapi/common.yaml` and `contracts/events/envelope.schema.json`
 - [ ] 3.2 [docs] Add sample events and `contracts/samples/lifecycle.json`; start a Prism mock
-- [ ] 3.3 [docs] Resolve the design open questions with the PO and team
+- [x] 3.3 [docs] Resolve the design open questions with the PO and team (done 7 Dec, see design.md)
 - [ ] 3.4 [docs] Verify: T1–T5 approve this change's PR (the Day 5 sign-off)

@@ -20,11 +20,11 @@ The repository has specs and docs but no code yet. Each module owner starts real
 
 **D4: Events go through a transactional outbox.** The API writes the state change and an `outbox_event` row in one transaction, and a background dispatcher posts it to n8n. This guarantees at-least-once delivery, and consumers deduplicate by `eventId`, as the platform-operations spec requires. Posting directly to n8n would lose events when n8n is down.
 
-**D5: Tokens.** The API issues signed JWTs carrying `role`, `scope` (customer ID or policy ID), `department` and the session expiry. T1 issues customer tokens and T4 issues personnel tokens, both through one shared token service. The AI service uses a client-credential token with the `ai-service` role.
+**D5: Tokens.** The API issues signed JWTs carrying `role`, `scope` (customer ID or policy ID), `department` and the session expiry. T1 issues customer tokens and T4 issues personnel tokens, both through one shared token service. The AI service uses a client-credential token with the `ai-service` role. **T4 sets up the signing key**: its configuration through `.env`, its rotation note, and the dev key for Compose. T4 is the first consumer (personnel authentication on Day 3) and is the Week 1 release coordinator, while T1 carries the team-lead role that week.
 
 **D6: Timeouts.** Registry calls time out after 5 s, AI extraction requests after 30 s, and LLM calls through LiteLLM after 60 s. Retries use exponential backoff (0.5 s, 1 s, 2 s) and only cover timeouts and 5xx responses.
 
-**D7: Customer-visible status map.** Draft → "Draft"; Documents pending → "Documents needed"; Received, Supervisor review and Departmental processing → "In review"; Awaiting information → "Action needed"; Resolved → "Decision made"; Closed → "Closed".
+**D7: Customer-visible status map** (accepted by the PO). Draft → "Draft"; Documents pending → "Documents needed"; Received, Supervisor review and Departmental processing → "In review"; Awaiting information → "Action needed"; Resolved → "Decision made"; Closed → "Closed".
 
 ### Data ownership
 
@@ -54,7 +54,7 @@ BR-WF-06 (master resolution), BR-ROLE (roles), BR-ID-01/02 (customer scopes), BR
 - **At-least-once delivery means duplicates.** This is accepted: the deduplication rule makes it safe.
 - **The prototype's tokens are not production grade.** This is accepted for a training prototype, and the limitation will be documented.
 
-## Open Questions
+## Resolved Questions
 
-1. (PO) Are the customer-visible labels in D7 acceptable?
-2. (Team, Day 5) Who holds the token-signing key setup: T1 or the Week 1 release coordinator (T4)?
+1. (PO, 7 Dec) The customer-visible labels in D7 are accepted.
+2. (Team lead, 7 Dec) T4 sets up the token-signing key. Rule applied: give the work to the owner whose module needs it, and if that is unclear, to whoever has the least load. See D5.
