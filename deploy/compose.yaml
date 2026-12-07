@@ -28,6 +28,8 @@ services:
       context: ../src/api
     environment:
       ConnectionStrings__ClaimFlow: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      # Apply every module's pending EF Core migrations when the API starts (design D9).
+      Database__MigrateOnStartup: "true"
     ports:
       - "${API_PORT:-5080}:8080"
     depends_on:

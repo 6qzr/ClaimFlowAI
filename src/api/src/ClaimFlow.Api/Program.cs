@@ -5,6 +5,7 @@ using ClaimFlow.Modules.Identity;
 using ClaimFlow.Modules.Incidents;
 using ClaimFlow.Modules.Personnel;
 using ClaimFlow.SharedKernel.Modules;
+using ClaimFlow.SharedKernel.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,10 @@ builder.Services.AddModules(builder.Configuration,
 builder.Services.AddPlatformHealthChecks(builder.Configuration);
 
 var app = builder.Build();
+
+// Compose sets Database__MigrateOnStartup=true; each module migrates only its own schema (D9).
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+    await app.Services.MigrateModuleDatabasesAsync();
 
 app.MapPlatformHealthChecks();
 app.MapModules();
