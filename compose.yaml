@@ -1,0 +1,7 @@
+# Entry point, so plain `docker compose ...` works from the repository root.
+# The services live in deploy/compose.yaml; values come from .env (copy .env.example).
+name: claimflow
+
+include:
+  - path: deploy/compose.yaml
+    env_file: .env
