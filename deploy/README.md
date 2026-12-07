@@ -9,6 +9,7 @@ service, the web app, LiteLLM and n8n.
 |---|---|---|---|
 | `postgres` | `pgvector/pgvector:pg16` | `POSTGRES_PORT` (5432) | `pg_isready` succeeds |
 | `api` | `src/api/Dockerfile` | `API_PORT` (5080) | `/health/ready` returns 200 (it can reach PostgreSQL) |
+| `ai` | `src/ai/Dockerfile` | `AI_PORT` (8000) | `/health/ready` returns 200 (it can reach PostgreSQL) |
 
 ## Run (from the repository root)
 
@@ -18,7 +19,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-`ps` shows both services as `(healthy)` after about 20 seconds. Then
+`ps` shows every service as `(healthy)` after about 20 seconds. Then
 `curl.exe http://localhost:5080/health/ready` returns `{"status":"Healthy",...}` with the
 `database` check `Healthy`.
 
