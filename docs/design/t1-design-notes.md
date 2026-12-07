@@ -47,8 +47,34 @@ Decision: CoverageItem belongs to Product, because every policy with the same pr
 
 ## 3. Endpoints
 
-| Method | Route | Input | Output | Who uses it |
+All routes start with `/api/identity`. After login, every request sends the session token; the customer never sends their own ID.
+
+| # | Method | Route | Purpose | Input | Output | Who uses it |
+|---|---|---|---|---|---|---|
+| 1 | POST | /verification/start | Start login (Option A or B) and send OTP | Method A: mobile + licence number. Method B: policy number | Challenge ID, masked mobile (e.g. ****1234), expiry time. Or the generic error | Customer chat |
+| 2 | POST | /verification/confirm | Check the OTP and create the session | Challenge ID + 6-digit code | Token, session type (A full / B policy-only), expiry time. Or the generic error | Customer chat |
+| 3 | GET | /session | Who is logged in and what they may see | Token | Method (A/B), CustomerId or PolicyId, verification status (verified / pending), flags (expired licence, discrepancy) | T2, T3, T4 |
+| 4 | GET | /vehicles | Vehicles this session may see | Token | List of vehicles: Id, plate, make, model, role (owner / driver). Option B: only the vehicle on that policy | Customer chat, T2 |
+| 5 | GET | /policies | Policies this session may see | Token | List of policies: Id, number, product, status. Option B: only that one policy | Customer chat |
+| 6 | GET | /policies/{policyId} | One policy with its current version and coverage | Token + policyId | Policy details, current version (dates, insured value), coverage items (limit, excess). "Not found" if outside scope | Customer chat |
+| 7 | GET | /policies/{policyId}/version?date= | The policy version active on the incident date | Token + policyId + incident date | Version number, start/end date, insured value. If none: flag "no active policy on incident date" | T2 |
+| 8 | GET | /policies/{policyId}/documents | Download the policy schedule and terms | Token + policyId | PDF file. "Not found" if outside scope | Customer chat |
+
+### Registry mocks (fake government APIs, in `src/mocks/`)
+
+| # | Method | Route | Input | Output | Who uses it |
+|---|---|---|---|---|---|
+| 9 | GET | /civil/{civilId} | Civil ID | Name, status (valid / not found). If down: error, and we mark verification "pending" | My Identity module |
+| 10 | GET | /licences/{licenceNumber} | Licence number | Holder name, valid / expired, expiry date. If down: error, and we mark "pending" | My Identity module |
+| 11 | GET | /vehicles/{plateNumber} | Plate number | Registered owner, registration valid / expired, expiry date. If down: error, and we mark "pending" | My Identity module |
+
+### AI (Python, Week 3)
+
+| # | Method | Route | Purpose | Who uses it |
 |---|---|---|---|---|
+| 12 | POST | /ai/policy-assistant/ask | Answer a policy question with citations | Customer chat, T4 copilot |
+
+
 
 ## 4. States
 
