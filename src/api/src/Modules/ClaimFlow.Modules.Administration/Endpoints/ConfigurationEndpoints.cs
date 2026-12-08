@@ -134,8 +134,10 @@ internal static class ConfigurationEndpoints
             if (!Rules.IsSettingValue(key, request.Value)) return Invalid("value", "Wrong type or out of range.");
             if (key is Rules.ReminderDay or Rules.MaxDays)
             {
-                var other = await db.Settings.FindAsync(key == Rules.ReminderDay ? Rules.MaxDays : Rules.ReminderDay);
-                if (!Rules.IsReminderInTime(key, request.Value!, other!.Value))
+                var pairedKey = key == Rules.ReminderDay ? Rules.MaxDays : Rules.ReminderDay;
+                if (await db.Settings.FindAsync(pairedKey) is not { } other)
+                    return Conflict("missing_setting", $"The setting {pairedKey} is missing.");
+                if (!Rules.IsReminderInTime(key, request.Value!, other.Value))
                     return Invalid("value", "The reminder day cannot be after the last day for information.");
             }
 
