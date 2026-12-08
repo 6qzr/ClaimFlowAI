@@ -48,7 +48,8 @@ internal static class Seed
     ];
 
     // BR-DOC-01 and BR-DOC-02. "other_uncertain" has none: the supervisor defines its checklist.
-    // Open questions for the PO: the windscreen photo minimum (1 here) and non-photo maximums (1 here).
+    // Open questions for the PO: the windscreen photo minimum (2 here, per BR-DOC-02; BR-DOC-01
+    // says "photograph") and non-photo maximums (1 here).
     public static readonly DocumentRule[] DocumentRules =
     [
         .. Rules("own_vehicle_damage", "incident_or_police_report", "driving_licence", "vehicle_registration"),
@@ -56,7 +57,7 @@ internal static class Seed
         .. Rules("third_party_damage", "incident_or_police_report", "driving_licence", "vehicle_registration"),
         Photos("third_party_damage", 2),
         .. Rules("windscreen", "vehicle_registration", "repair_estimate"),
-        Photos("windscreen", 1),
+        Photos("windscreen", 2),
         .. Rules("fire", "incident_report", "vehicle_registration"),
         Photos("fire", 2),
         .. Rules("theft", "police_report", "vehicle_registration"),
@@ -78,6 +79,7 @@ internal static class Seed
         Route(8, "other_uncertain", null, "general_review"),
         Route(9, null, "suspicious_evidence", "special_investigation"),
         Route(10, null, "policy_verification_pending", "general_review"),
+        Route(11, null, "inconsistent_evidence", "special_investigation"),
     ];
 
     public static readonly Setting[] Settings =

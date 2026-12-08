@@ -44,8 +44,8 @@ internal sealed class DocumentRuleConfiguration : IEntityTypeConfiguration<Docum
         builder.ToTable("document_rule", t => t.HasCheckConstraint(
             "ck_document_rule_files", "min_files > 0 AND min_files <= max_files"));
         builder.HasKey(x => new { x.CategoryCode, x.DocumentTypeCode });
-        builder.HasOne<ClaimCategory>().WithMany().HasForeignKey(x => x.CategoryCode);
-        builder.HasOne<DocumentType>().WithMany().HasForeignKey(x => x.DocumentTypeCode);
+        builder.HasOne<ClaimCategory>().WithMany().HasForeignKey(x => x.CategoryCode).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<DocumentType>().WithMany().HasForeignKey(x => x.DocumentTypeCode).OnDelete(DeleteBehavior.Restrict);
         builder.HasData(Seed.DocumentRules);
     }
 }
@@ -60,7 +60,7 @@ internal sealed class RoutingRuleConfiguration : IEntityTypeConfiguration<Routin
         builder.HasIndex(x => x.CategoryCode).IsUnique();
         builder.HasIndex(x => x.Flag).IsUnique();
         builder.HasOne<ClaimCategory>().WithMany().HasForeignKey(x => x.CategoryCode);
-        builder.HasOne<Department>().WithMany().HasForeignKey(x => x.DepartmentCode);
+        builder.HasOne<Department>().WithMany().HasForeignKey(x => x.DepartmentCode).OnDelete(DeleteBehavior.Restrict);
         builder.HasData(Seed.RoutingRules);
     }
 }
@@ -107,8 +107,12 @@ internal sealed class DeliveryAttemptConfiguration : IEntityTypeConfiguration<De
 {
     public void Configure(EntityTypeBuilder<DeliveryAttempt> builder)
     {
-        builder.ToTable("delivery_attempt");
+        builder.ToTable("delivery_attempt", t =>
+        {
+            t.HasCheckConstraint("ck_delivery_attempt_attempt_no", "attempt_no >= 1");
+            t.HasCheckConstraint("ck_delivery_attempt_outcome", "outcome IN ('delivered', 'failed')");
+        });
         builder.HasIndex(x => new { x.NotificationId, x.AttemptNo }).IsUnique();
-        builder.HasOne<Notification>().WithMany().HasForeignKey(x => x.NotificationId);
+        builder.HasOne<Notification>().WithMany().HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Restrict);
     }
 }

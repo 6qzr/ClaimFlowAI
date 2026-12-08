@@ -39,7 +39,8 @@ Seed data:
 - Category codes (same as T2's design, #62): `own_vehicle_damage`, `third_party_damage`,
   `windscreen`, `fire`, `theft`, `flood`, `roadside_assistance`, `other_uncertain`.
 - Document rules: BR-DOC-01; damage photographs 2 to 10 (BR-DOC-02).
-- Routing: BR-WF-03, with flags `suspicious_evidence` and `policy_verification_pending`.
+- Routing: BR-WF-03, with flags `suspicious_evidence`, `inconsistent_evidence` and
+  `policy_verification_pending`.
 - Settings: `escalation.unassigned_working_days`=1, `escalation.review_working_days`=2 (BR-WF-04);
   `info_request.max_days`=14, `info_request.reminder_day`=7 (BR-WF-05);
   `notification.max_retries`=3 (BR-NOT-02); `upload.max_file_mb`=10,
@@ -90,6 +91,7 @@ endpoints.
 | `notification` (the in-app inbox) | `id` PK, `event_id`, `event_type`, `claim_id`, `recipient_id`, `title`, `body`, `status` (pending, delivered, failed), `created_at`, `read_at` |
 | `delivery_attempt` (the delivery log) | `id` PK, `notification_id`, `attempt_no`, `outcome`, `error_code`, `attempted_at` |
 
+- `delivery_attempt.outcome` is `delivered` or `failed`; `attempt_no` starts at 1.
 - Unique (`event_id`, `recipient_id`) makes a repeated event create nothing (BR-NOT-02).
 - One first attempt plus up to 3 retries with backoff, then `failed`.
 
@@ -141,7 +143,7 @@ ai_unavailable), `model`, `created_at`. The AI receives only `metrics`.
 ```json
 {
   "documents": [
-    { "type": "damage_photo", "minFiles": 1, "maxFiles": 10 },
+    { "type": "damage_photo", "minFiles": 2, "maxFiles": 10 },
     { "type": "police_report", "minFiles": 1, "maxFiles": 1 },
     { "type": "repair_estimate", "minFiles": 1, "maxFiles": 1 },
     { "type": "vehicle_registration", "minFiles": 1, "maxFiles": 1 }
@@ -149,7 +151,8 @@ ai_unavailable), `model`, `created_at`. The AI receives only `metrics`.
 }
 ```
 
-The windscreen photo minimum and the single-file maximums are placeholders (questions 1 and 2).
+The windscreen photo minimum follows BR-DOC-02 pending question 1; the single-file maximums are
+placeholders (question 2).
 
 Event in:
 

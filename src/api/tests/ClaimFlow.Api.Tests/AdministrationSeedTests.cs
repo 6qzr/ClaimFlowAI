@@ -20,6 +20,16 @@ public sealed class AdministrationSeedTests(WebApplicationFactory<Program> facto
     }
 
     [Fact]
+    public void Deleting_a_row_never_deletes_others()
+    {
+        using var scope = factory.Services.CreateScope();
+        var model = scope.ServiceProvider.GetRequiredService<AdministrationDbContext>().Model;
+
+        Assert.All(model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()),
+            key => Assert.NotEqual(DeleteBehavior.Cascade, key.DeleteBehavior));
+    }
+
+    [Fact]
     public void Every_category_has_one_destination_and_all_but_other_have_documents()
     {
         var categories = Seeded<ClaimCategory>().Select(c => (string)c["Code"]!).ToList();
