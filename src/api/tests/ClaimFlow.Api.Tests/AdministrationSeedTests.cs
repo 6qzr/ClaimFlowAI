@@ -25,8 +25,11 @@ public sealed class AdministrationSeedTests(WebApplicationFactory<Program> facto
         using var scope = factory.Services.CreateScope();
         var model = scope.ServiceProvider.GetRequiredService<AdministrationDbContext>().Model;
 
-        Assert.All(model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()),
-            key => Assert.NotEqual(DeleteBehavior.Cascade, key.DeleteBehavior));
+        // Only T5's tables: the shared claim tables are mapped here but owned elsewhere.
+        var keys = model.GetEntityTypes().Where(e => e.GetSchema() == AdministrationDbContext.SchemaName)
+            .SelectMany(e => e.GetForeignKeys());
+
+        Assert.All(keys, key => Assert.NotEqual(DeleteBehavior.Cascade, key.DeleteBehavior));
     }
 
     [Fact]
