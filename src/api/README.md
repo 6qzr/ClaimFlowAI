@@ -67,6 +67,30 @@ foreign key but no `CREATE TABLE` for `claim`. Things the database enforces for 
 - `Version` maps to PostgreSQL's `xmin`, so a stale update throws
   `DbUpdateConcurrencyException`.
 
+## Issuing and checking tokens (task 2.7, part a)
+
+`ClaimFlow.SharedKernel/Auth` holds the one shared token service of design D5. Your module asks it
+for a token; the API checks every incoming `Authorization: Bearer <token>` header with the same key.
+
+```csharp
+// T1 after a successful OTP, T4 at staff sign-in. Inject TokenService.
+var token = tokens.Issue(new TokenRequest(
+    Subject: staffId, Role: Roles.DepartmentOfficer, Lifetime: sessionLength, Department: "vehicle_assessment"));
+// token.Token goes back to the client, token.ExpiresAt tells it when to sign in again.
+```
+
+- The roles are the constants in `Roles`. A token carries exactly one.
+- Customer roles must carry a `Scope` (customer ID, or policy ID for policy-only); other roles have none.
+  Only department officers carry a `Department` (a department code). Anything else throws.
+- You choose the lifetime from your own business rules; the service does not invent one.
+- Inside an endpoint, read the caller with `user.FindFirst(TokenClaims.Scope)`, `user.IsInRole(...)`.
+- In tests, resolve `TokenService` from `factory.Services` and send its token as a bearer header.
+
+Outside Development the API refuses to start if `Jwt:SigningKey` is missing, still `replace-me`, not
+Base64 or shorter than 32 bytes. In Development (tests, `dotnet run`) a missing key is replaced by a
+random one, so tokens stop working when the API restarts. Endpoints are not protected yet: role
+policies and the "not found" scope rule come in part b.
+
 ## Run (from `src/api`)
 
 ```
