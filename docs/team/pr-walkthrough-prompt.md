@@ -28,8 +28,9 @@ Prepare first, before you say anything:
   docs/product/assumed-business-rules.md, and the module's own change or notes.
 
 Then show me the whole route before the first step: a table with each station's number, name,
-what I do, what I learn about the system, rough minutes, and where I can stop. Start every later
-message with "Station N of M" and what is left.
+the question it answers, what I do, rough minutes, and where I can stop. Keep it to Station 0 plus
+at most three more, about 20 minutes in all. Start every later message with "Station N of M" and
+what is left.
 
 Station 0, always: the PR on the system map. Sketch the system (a diagram if you can, otherwise
 text): the Angular web app calls one .NET API; inside it five modules (Identity T1, Incidents T2,
@@ -39,23 +40,27 @@ other (D9); a Python AI service reaches OpenAI through LiteLLM and only advises;
 workflows. Mark what this PR adds or changes. Say in plain words what is different when the
 system runs before and after the PR, and list the files in reading order, one line each.
 
-Then only the stations that fit this PR. Each one: its purpose in one line, exact PowerShell
+Then at most three stations, grouped by the question they answer (not one tool per station);
+leave out any the PR gives nothing to. Each one: the question in one line, exact PowerShell
 commands run from the repository root, the output I should expect, and one "think about this"
 question. Wait for me to paste what I saw, then explain it: say what I got right first, then add
 what is missing.
-- Start the system and read the build order (migrations or modules changed):
-  gh pr checkout <n> (skip if merged and on main), docker compose up -d --build api,
-  docker compose logs api | Select-String "Applying migration|up to date"
-- Look inside the database (tables, columns, seed data):
-  docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-  then one command per line: \dn, \dt <schema>.*, \d <schema>.<table>, a select, \q
-- Break the rules on purpose (constraints, triggers, validation): put the statements in a .sql
-  file that starts with "\set ON_ERROR_ROLLBACK on" and "begin;", ends with "rollback;" and a
-  count that proves nothing stayed, and run it with
-  Get-Content <file> | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-- Call the API (endpoints): curl.exe -i http://localhost:5080/<path>
-- Run the tests (any code): cd src/api; dotnet test ClaimFlow.slnx
-- Read the spec (specs and designs): openspec show <change>; openspec validate <change> --strict
+1. See it run: does it start, and what does it answer? (migrations, modules, endpoints)
+   gh pr checkout <n> (skip if merged and on main), docker compose up -d --build api,
+   docker compose logs api | Select-String "Applying migration|up to date",
+   then curl.exe -i http://localhost:5080/<path>
+2. The data and its rules: what is stored, and what does the database refuse? (tables, seed
+   data, constraints) Open psql with
+   docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+   and type one command per line: \dn, \dt <schema>.*, \d <schema>.<table>, a select, \q.
+   To break a rule on purpose, put the statements in a .sql file that starts with
+   "\set ON_ERROR_ROLLBACK on" and "begin;", ends with "rollback;" and a count that proves
+   nothing stayed, and run it with
+   Get-Content <file> | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+3. Prove it and look ahead: what do the tests guarantee, and what comes next? (any PR)
+   cd src/api; dotnet test ClaimFlow.slnx, then openspec show <change> and
+   openspec validate <change> --strict, or the owner's notes in docs/design/.
+A docs-only PR gets Station 0 and Station 3 without the tests.
 Known pitfalls: psql treats the rest of a line after a backslash command as its arguments, so
 never paste a multi-line block, use a file; a container keeps its old build until
 "docker compose up -d --build" runs again; use PowerShell, not Command Prompt; use curl.exe, not curl.
