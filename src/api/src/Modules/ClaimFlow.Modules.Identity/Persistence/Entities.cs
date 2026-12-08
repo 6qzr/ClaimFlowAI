@@ -75,3 +75,32 @@ public sealed class PolicyVersionDriver
     public Guid PolicyVersionId { get; set; }
     public Guid CustomerId { get; set; }
 }
+
+/// <summary>One OTP code. Only its hash is stored; it expires after 5 minutes and allows 3 attempts (BR-ID-03).</summary>
+public sealed class OtpChallenge
+{
+    public Guid Id { get; set; }
+    public required string Method { get; set; }
+    public Guid? CustomerId { get; set; }
+    public Guid? PolicyId { get; set; }
+    public required string Mobile { get; set; }
+    public required string CodeHash { get; set; }
+    public required string Status { get; set; }
+    public int Attempts { get; set; }
+    public required DateTimeOffset CreatedAt { get; set; }
+    public required DateTimeOffset ExpiresAt { get; set; }
+}
+
+/// <summary>A logged-in customer and what they may see; expires after 30 minutes without activity (BR-ID-04).</summary>
+public sealed class VerifiedSession
+{
+    public Guid Id { get; set; }
+    public required string Role { get; set; }
+    public Guid? CustomerId { get; set; }
+    public Guid? PolicyId { get; set; }
+    public required DateTimeOffset CreatedAt { get; set; }
+    public required DateTimeOffset LastActivityAt { get; set; }
+    public required DateTimeOffset ExpiresAt { get; set; }
+    public required string VerificationStatus { get; set; }
+    public string? Flags { get; set; }
+}
