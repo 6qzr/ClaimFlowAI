@@ -1,4 +1,6 @@
+using ClaimFlow.Modules.Identity.Persistence;
 using ClaimFlow.SharedKernel.Modules;
+using ClaimFlow.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +16,7 @@ public sealed class IdentityModule : IModule
 
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
-        // T1 registers this module's services here once its OpenSpec change is approved.
+        services.AddModuleDbContext<IdentityDbContext>(configuration, IdentityDbContext.SchemaName);
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
