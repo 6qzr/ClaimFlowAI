@@ -110,5 +110,6 @@ Never commit actual signing keys or local `.env` files.
 The shared token service, token validation and role authorization
 depend on the remaining foundation task 2.7 implementation.
 
-The configuration name and key encoding must be agreed with
-the shared token service owner.
+The shared token service uses Jwt:SigningKey with a
+Base64-encoded key of at least 32 bytes for HS256,
+as agreed during architecture review.
