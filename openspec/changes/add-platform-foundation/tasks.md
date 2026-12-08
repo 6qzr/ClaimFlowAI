@@ -16,7 +16,7 @@ Shared work, coordinated by the Week 1 architecture (T2), integration (T3) and r
 - [ ] 2.1 [api] Correlation-ID middleware, RFC 9457 error handler and log masking
 - [ ] 2.2 [ai] The same three conventions in FastAPI
 - [ ] 2.3 [api] Idempotency filter backed by `idempotency_record`
-- [ ] 2.4 [api] Shared tables migration: claim, component, audit, outbox, processed_event, idempotency
+- [x] 2.4 [api] Shared tables migration: claim, component, audit, outbox, processed_event, idempotency
 - [ ] 2.5 [api] Transition policy table (D1) with audit writing and the human-only rule
 - [ ] 2.6 [api] Outbox dispatcher with retry, and event deduplication
 - [ ] 2.7 [api] Token service, role and scope authorization handlers, and the ai-service client credential (signing-key setup: T4)

@@ -1,4 +1,7 @@
+using ClaimFlow.Modules.Personnel.Endpoints;
+using ClaimFlow.Modules.Personnel.Persistence;
 using ClaimFlow.SharedKernel.Modules;
+using ClaimFlow.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,11 +17,12 @@ public sealed class PersonnelModule : IModule
 
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
-        // T4 registers this module's services here once its OpenSpec change is approved.
+        services.AddModuleDbContext<PersonnelDbContext>(
+            configuration, PersonnelDbContext.SchemaName);
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
-        // T4 maps endpoints here; routes are already prefixed with /api/personnel.
+        endpoints.MapQueueEndpoints();
     }
 }
