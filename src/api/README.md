@@ -79,3 +79,36 @@ dotnet run --project src/ClaimFlow.Api
   is configured through `ConnectionStrings__ClaimFlow`. Docker Compose sets it in task 1.4.
 
 Stop the server with `Ctrl+C`.
+
+## JWT Signing Key (Foundation D5)
+
+The JWT signing key is supplied through environment configuration.
+
+### Local Development
+
+1. Copy `.env.example` to `.env` if it does not exist.
+2. Generate a cryptographically random 32-byte key and encode it in Base64.
+3. Set `JWT_SIGNING_KEY` in the local `.env` file.
+4. Docker Compose passes the value to the API as `Jwt__SigningKey`.
+
+Never commit actual signing keys or local `.env` files.
+
+### Key Rotation
+
+1. Generate a new cryptographically random signing key.
+2. Replace `JWT_SIGNING_KEY` in the local `.env` file.
+3. Recreate the API container using:
+
+   `docker compose up -d --force-recreate api`
+
+4. Once token authentication is implemented, users must sign in
+   again because tokens signed with the previous key will no
+   longer be valid if only the new key is accepted.
+
+### Limitations
+
+The shared token service, token validation and role authorization
+depend on the remaining foundation task 2.7 implementation.
+
+The configuration name and key encoding must be agreed with
+the shared token service owner.
