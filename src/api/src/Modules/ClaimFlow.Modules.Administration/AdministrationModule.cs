@@ -1,4 +1,6 @@
+using ClaimFlow.Modules.Administration.Persistence;
 using ClaimFlow.SharedKernel.Modules;
+using ClaimFlow.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +16,7 @@ public sealed class AdministrationModule : IModule
 
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
-        // T5 registers this module's services here once its OpenSpec change is approved.
+        services.AddModuleDbContext<AdministrationDbContext>(configuration, AdministrationDbContext.SchemaName);
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
