@@ -47,6 +47,10 @@ internal static class ConfigurationEndpoints
             if (string.IsNullOrWhiteSpace(request.Name)) return Invalid("name", "Name is required.");
             if (await db.Set<T>().FindAsync(code) is not { } item) return Results.NotFound();
 
+            // BR-WF-03: claims must not be routed to a department that is switched off.
+            if (item is Department && !request.IsActive && await db.RoutingRules.AnyAsync(r => r.DepartmentCode == code))
+                return Conflict("in_use", "Routing rules still send claims to this department.");
+
             (item.Name, item.IsActive) = (request.Name, request.IsActive);
             await db.SaveChangesAsync();
             return Results.Ok(item);
@@ -62,8 +66,8 @@ internal static class ConfigurationEndpoints
 
     private static async Task<IResult> SaveUser(Guid? id, UserRequest request, Db db)
     {
-        if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.DisplayName))
-            return Invalid("username", "Username and display name are required.");
+        if (string.IsNullOrWhiteSpace(request.Username)) return Invalid("username", "Username is required.");
+        if (string.IsNullOrWhiteSpace(request.DisplayName)) return Invalid("displayName", "Display name is required.");
         if (!Rules.IsStaffAssignment(request.Role, request.DepartmentCode))
             return Invalid("role", "Unknown role, or the department does not match the role.");
         if (request.DepartmentCode is not null && !await IsActiveDepartment(db, request.DepartmentCode))
@@ -128,6 +132,12 @@ internal static class ConfigurationEndpoints
         {
             if (await db.Settings.FindAsync(key) is not { } setting) return Results.NotFound();
             if (!Rules.IsSettingValue(key, request.Value)) return Invalid("value", "Wrong type or out of range.");
+            if (key is Rules.ReminderDay or Rules.MaxDays)
+            {
+                var other = await db.Settings.FindAsync(key == Rules.ReminderDay ? Rules.MaxDays : Rules.ReminderDay);
+                if (!Rules.IsReminderInTime(key, request.Value!, other!.Value))
+                    return Invalid("value", "The reminder day cannot be after the last day for information.");
+            }
 
             (setting.Value, setting.UpdatedAt) = (request.Value!, DateTimeOffset.UtcNow);
             await db.SaveChangesAsync();
@@ -142,7 +152,9 @@ internal static class ConfigurationEndpoints
         new Dictionary<string, string[]> { [field] = [message] },
         extensions: new Dictionary<string, object?> { ["code"] = "validation_failed" });
 
-    private static IResult Duplicate(string field) => Results.Problem(
-        statusCode: StatusCodes.Status409Conflict, title: $"That {field} already exists.",
-        extensions: new Dictionary<string, object?> { ["code"] = "duplicate" });
+    private static IResult Duplicate(string field) => Conflict("duplicate", $"That {field} already exists.");
+
+    private static IResult Conflict(string code, string title) => Results.Problem(
+        statusCode: StatusCodes.Status409Conflict, title: title,
+        extensions: new Dictionary<string, object?> { ["code"] = code });
 }

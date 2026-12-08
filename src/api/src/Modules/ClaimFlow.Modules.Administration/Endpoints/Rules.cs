@@ -9,6 +9,9 @@ public sealed record ChecklistItem(string Type, int MinFiles, int MaxFiles);
 /// <summary>Validation and checklist logic, kept apart from the endpoints so it is testable without a database.</summary>
 public static partial class Rules
 {
+    public const string ReminderDay = "info_request.reminder_day";
+    public const string MaxDays = "info_request.max_days";
+
     private static readonly string[] Roles =
         ["supervisor", "senior-supervisor", "department-officer", "administrator", "management-viewer"];
 
@@ -37,6 +40,13 @@ public static partial class Rules
             double.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var d) && d is >= 0 and <= 1,
         _ => false,
     };
+
+    /// <summary>BR-WF-05: changing either value must not put the reminder after the deadline.</summary>
+    public static bool IsReminderInTime(string key, string value, string other)
+    {
+        var (reminder, max) = key == ReminderDay ? (value, other) : (other, value);
+        return int.Parse(reminder, CultureInfo.InvariantCulture) <= int.Parse(max, CultureInfo.InvariantCulture);
+    }
 
     /// <summary>One checklist for several categories: a shared document is asked for once.</summary>
     public static ChecklistItem[] Combine(IEnumerable<DocumentRule> rules) =>

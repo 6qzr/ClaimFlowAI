@@ -26,6 +26,14 @@ public sealed class AdministrationRulesTests
     public void Settings_accept_only_known_keys_and_valid_values(string key, string value, bool valid) =>
         Assert.Equal(valid, Rules.IsSettingValue(key, value));
 
+    [Theory]
+    [InlineData(Rules.ReminderDay, "7", "14", true)]
+    [InlineData(Rules.ReminderDay, "20", "14", false)]
+    [InlineData(Rules.MaxDays, "5", "7", false)]
+    [InlineData(Rules.MaxDays, "7", "7", true)]
+    public void The_reminder_is_never_after_the_deadline(string key, string value, string other, bool valid) =>
+        Assert.Equal(valid, Rules.IsReminderInTime(key, value, other));
+
     [Fact]
     public void A_document_shared_by_two_categories_is_asked_for_once()
     {
