@@ -37,11 +37,11 @@ Tables and columns use snake_case in the `identity` schema (foundation D9).
 | customer | A real person who can log in | id, full_name, civil_id, mobile, licence_number, licence_expiry | unique civil_id; unique licence_number |
 | company | A company that owns vehicles or holds policies | id, name, registration_number, mobile | unique registration_number |
 | vehicle | A car | id, plate_number, make, model, year, registration_expiry | unique plate_number |
-| vehicle_owner | The registered owner of a vehicle (a person or a company) | id, vehicle_id, customer_id (or null), company_id (or null) | exactly one of customer_id or company_id; unique (vehicle_id, customer_id, company_id) |
+| vehicle_owner | The registered owner of a vehicle (a person or a company) | id, vehicle_id, customer_id (or null), company_id (or null) | exactly one of customer_id or company_id; unique NULLS NOT DISTINCT (vehicle_id, customer_id, company_id) |
 | policy | The insurance contract (the number never changes) | id, policy_number, policyholder_customer_id (or null), policyholder_company_id (or null) | unique policy_number; exactly one policyholder |
-| policy_version | One period of a policy | id, policy_id, version_number, start_date, end_date, status, product_code, vehicle_id, insured_value | unique (policy_id, version_number); no overlapping dates per policy (PostgreSQL exclusion constraint) |
+| policy_version | One period of a policy | id, policy_id, version_number, start_date, end_date, status, product_code, vehicle_id, insured_value | unique (policy_id, version_number); no overlapping dates per policy: exclusion constraint on (policy_id WITH =, daterange(start_date, end_date, '[]') WITH &&), which needs the `btree_gist` extension; both dates are included, so the next version starts the day after |
 | policy_version_driver | An authorized driver named on one version | id, policy_version_id, customer_id | unique (policy_version_id, customer_id) |
-| otp_challenge | One OTP code | id, method (A / B), customer_id (or null), policy_id (or null), mobile, code_hash, status, attempts, created_at, expires_at | index (mobile, created_at) for the "3 codes in 15 minutes" check |
+| otp_challenge | One OTP code | id, method (A / B), customer_id (or null), policy_id (or null), mobile, code_hash, status, attempts, created_at, expires_at | exactly one of customer_id or policy_id; index (mobile, created_at) for the "3 codes in 15 minutes" check |
 | verified_session | A logged-in customer and what they may see | id, role, customer_id (or null), policy_id (or null), created_at, last_activity_at, expires_at, verification_status, flags | exactly one of customer_id or policy_id |
 
 **Product:** owned by T5 (`admin.product`, #61). I store `product_code`, T5's code, with no database foreign key: under D9, Identity migrates before Administration, so a foreign key would fail on a fresh database.
