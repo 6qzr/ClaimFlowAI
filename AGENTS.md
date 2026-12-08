@@ -43,6 +43,9 @@ one GitHub issue on the [project board](https://github.com/users/6qzr/projects/3
 - Each PR has one peer approval and green CI, and is squash-merged.
 - **No AI attribution.** No `Co-Authored-By` trailers for AI tools and no "generated with"
   footers. Record AI help in your AI usage log instead.
+- **Understand every PR you open or approve.** Have your agent walk you through it station by
+  station: `/pr-walkthrough <n>` in Claude Code, or the prompt in
+  [`docs/team/pr-walkthrough-prompt.md`](docs/team/pr-walkthrough-prompt.md) for any other agent.
 
 ## Definition of Ready
 
