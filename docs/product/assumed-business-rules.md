@@ -84,7 +84,8 @@ company), authorized driver, and reporter (the verified person reporting the cla
 ## 4. Incidents and drafts (BR-INC)
 
 **BR-INC-01:** A draft is saved after every meaningful interaction and **expires after 30 days
-without activity**.
+without activity**. An expired draft is deleted with its messages and its Draft claim; nothing
+was submitted, so nothing is kept (decided by T2, 7 Dec).
 
 **BR-INC-02:** Relative dates and times ("yesterday evening") are resolved in Asia/Muscat
 against the session date, then **confirmed by the customer**.
@@ -97,6 +98,17 @@ not duplicated across components.
 **BR-INC-05:** **Possible duplicate**: the same vehicle has an open draft or claim with an
 incident date within **±2 days**, or a semantically similar description. Show an alert and let
 the customer continue.
+
+**BR-INC-06:** To leave the draft, the customer must have confirmed the **incident date**, given a
+**location** and a **short description**, and confirmed **at least one component**. Every other
+fact may stay "unknown" (decided by T2, 7 Dec).
+
+**BR-INC-07:** Once the claim moves to Documents pending, its incident facts and components are
+**locked**. Later corrections go through the supervisor (decided by T2, 7 Dec).
+
+**BR-INC-08:** An AI component suggestion with confidence **below 0.6** is not offered. The
+customer is offered "Other / uncertain" instead (BR-COV-03). The threshold is a configurable
+setting (decided by T2, 7 Dec).
 
 ## 5. Documents (BR-DOC)
 
