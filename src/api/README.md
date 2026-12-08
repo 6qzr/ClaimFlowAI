@@ -91,6 +91,20 @@ Base64 or shorter than 32 bytes. In Development (tests, `dotnet run`) a missing 
 random one, so tokens stop working when the API restarts. Endpoints are not protected yet: role
 policies and the "not found" scope rule come in part b.
 
+## Trying the incident draft endpoints (T2 task 1.2)
+
+Until task 2.1 stores real drafts, every `/api/incidents/drafts` endpoint answers with one fixed
+sample draft, `6f1c2b9e-0000-4000-8000-0000000000c1` (synthetic data from the T2 design). Any
+other draft ID returns `404`. With Compose running, from PowerShell:
+
+```
+curl.exe http://localhost:5080/api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1
+curl.exe -X POST http://localhost:5080/api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1/confirm
+```
+
+The first returns the summary; the second returns `409` with code `incident_incomplete` and the
+missing items. Shapes are in `Endpoints/DraftContracts.cs` of the Incidents module.
+
 ## Run (from `src/api`)
 
 ```
