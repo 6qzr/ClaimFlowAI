@@ -1,3 +1,7 @@
 # Normalize line endings so Windows, macOS and Linux teammates produce identical diffs
 * text=auto eol=lf
 *.{png,jpg,jpeg,pdf,docx} binary
+
+# AI usage logs only ever gain rows at the end, so two PRs adding a row would always conflict.
+# Union keeps both sides' lines; check the row order after a merge.
+docs/ai-usage-log/*.md merge=union
