@@ -4,10 +4,14 @@ using ClaimFlow.Modules.Documents;
 using ClaimFlow.Modules.Identity;
 using ClaimFlow.Modules.Incidents;
 using ClaimFlow.Modules.Personnel;
+using ClaimFlow.SharedKernel.Business;
 using ClaimFlow.SharedKernel.Modules;
 using ClaimFlow.SharedKernel.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// The shared business tables migrate first: module tables have foreign keys to them (D9).
+builder.Services.AddBusinessDatabase(builder.Configuration);
 
 builder.Services.AddModules(builder.Configuration,
     new IdentityModule(),        // T1

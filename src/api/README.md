@@ -38,6 +38,35 @@ prefix. `Incidents` (T2) is the worked example.
 Never edit another module's context or migrations. The shared tables (`claim`, audit, outbox,
 idempotency) live in the `business` schema and change only with T2, T3 and T4's approval.
 
+## Referencing the shared claim tables (task 2.4)
+
+`BusinessDbContext` (in `SharedKernel/Business`) owns six tables in the `business` schema:
+`claim`, `claim_component`, `claim_audit_entry`, `outbox_event`, `processed_event` and
+`idempotency_record`. `Program.cs` registers it before the modules, so it migrates first and
+your foreign keys to `business.claim` always have a table to point at.
+
+To link one of your entities to a claim, call `UseSharedClaimTables()` in your context:
+
+```csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    base.OnModelCreating(modelBuilder);
+    modelBuilder.UseSharedClaimTables(); // maps claim and claim_component, never migrates them
+}
+```
+
+Then configure the relationship as usual, for example
+`entity.HasOne<Claim>().WithMany().HasForeignKey(e => e.ClaimId)`. Your migration gets the
+foreign key but no `CREATE TABLE` for `claim`. Things the database enforces for you:
+
+- `status` and `awaiting_from` accept only the enum names, and `awaiting_from` is set exactly
+  when the status is `AwaitingInformation`.
+- `reference` must look like `AMN-2026-000123` and is unique.
+- `claim_audit_entry` is append-only: a trigger rejects every UPDATE and DELETE, and a claim
+  with audit entries cannot be deleted.
+- `Version` maps to PostgreSQL's `xmin`, so a stale update throws
+  `DbUpdateConcurrencyException`.
+
 ## Run (from `src/api`)
 
 ```
