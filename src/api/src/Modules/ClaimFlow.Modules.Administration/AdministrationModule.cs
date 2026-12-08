@@ -1,3 +1,4 @@
+using ClaimFlow.Modules.Administration.Endpoints;
 using ClaimFlow.Modules.Administration.Persistence;
 using ClaimFlow.SharedKernel.Modules;
 using ClaimFlow.SharedKernel.Persistence;
@@ -21,6 +22,6 @@ public sealed class AdministrationModule : IModule
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
-        // T5 maps endpoints here; routes are already prefixed with /api/admin.
+        endpoints.MapConfiguration();
     }
 }
