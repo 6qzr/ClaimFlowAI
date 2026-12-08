@@ -1,4 +1,3 @@
-
 # T4 Design Notes: Personnel Workflow
 
 Issue [#11](https://github.com/6qzr/ClaimFlowAI/issues/11).
