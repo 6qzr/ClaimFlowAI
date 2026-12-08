@@ -4,6 +4,7 @@ using ClaimFlow.Modules.Documents;
 using ClaimFlow.Modules.Identity;
 using ClaimFlow.Modules.Incidents;
 using ClaimFlow.Modules.Personnel;
+using ClaimFlow.SharedKernel.Auth;
 using ClaimFlow.SharedKernel.Business;
 using ClaimFlow.SharedKernel.Modules;
 using ClaimFlow.SharedKernel.Persistence;
@@ -22,11 +23,17 @@ builder.Services.AddModules(builder.Configuration,
 
 builder.Services.AddPlatformHealthChecks(builder.Configuration);
 
+// One shared token service and a bearer-token check on every request (task 2.7, D5).
+builder.Services.AddPlatformAuthentication(builder.Configuration, builder.Environment);
+
 var app = builder.Build();
 
 // Compose sets Database__MigrateOnStartup=true; each module migrates only its own schema (D9).
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await app.Services.MigrateModuleDatabasesAsync();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapPlatformHealthChecks();
 app.MapModules();
