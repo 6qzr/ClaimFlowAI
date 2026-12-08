@@ -138,7 +138,7 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                         principalSchema: "admin",
                         principalTable: "department",
                         principalColumn: "code",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -186,14 +186,14 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                         principalSchema: "admin",
                         principalTable: "claim_category",
                         principalColumn: "code",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "fk_document_rule_document_type_document_type_code",
                         column: x => x.document_type_code,
                         principalSchema: "admin",
                         principalTable: "document_type",
                         principalColumn: "code",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -211,13 +211,15 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_delivery_attempt", x => x.id);
+                    table.CheckConstraint("ck_delivery_attempt_attempt_no", "attempt_no >= 1");
+                    table.CheckConstraint("ck_delivery_attempt_outcome", "outcome IN ('delivered', 'failed')");
                     table.ForeignKey(
                         name: "fk_delivery_attempt_notifications_notification_id",
                         column: x => x.notification_id,
                         principalSchema: "admin",
                         principalTable: "notification",
                         principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.InsertData(
@@ -319,7 +321,7 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                     { "third_party_damage", "driving_licence", 1, 1 },
                     { "third_party_damage", "incident_or_police_report", 1, 1 },
                     { "third_party_damage", "vehicle_registration", 1, 1 },
-                    { "windscreen", "damage_photo", 10, 1 },
+                    { "windscreen", "damage_photo", 10, 2 },
                     { "windscreen", "repair_estimate", 1, 1 },
                     { "windscreen", "vehicle_registration", 1, 1 }
                 });
@@ -339,7 +341,8 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                     { new Guid("00000007-0000-0000-0000-000000000000"), "roadside_assistance", "roadside_service", null },
                     { new Guid("00000008-0000-0000-0000-000000000000"), "other_uncertain", "general_review", null },
                     { new Guid("00000009-0000-0000-0000-000000000000"), null, "special_investigation", "suspicious_evidence" },
-                    { new Guid("0000000a-0000-0000-0000-000000000000"), null, "general_review", "policy_verification_pending" }
+                    { new Guid("0000000a-0000-0000-0000-000000000000"), null, "general_review", "policy_verification_pending" },
+                    { new Guid("0000000b-0000-0000-0000-000000000000"), null, "special_investigation", "inconsistent_evidence" }
                 });
 
             migrationBuilder.CreateIndex(

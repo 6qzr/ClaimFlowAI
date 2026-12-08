@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ClaimFlow.Modules.Administration.Persistence.Migrations
 {
     [DbContext(typeof(AdministrationDbContext))]
-    [Migration("20261208051742_InitialSchema")]
+    [Migration("20261208060001_InitialSchema")]
     partial class InitialSchema
     {
         /// <inheritdoc />
@@ -135,7 +135,12 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_delivery_attempt_notification_id_attempt_no");
 
-                    b.ToTable("delivery_attempt", "admin");
+                    b.ToTable("delivery_attempt", "admin", t =>
+                        {
+                            t.HasCheckConstraint("ck_delivery_attempt_attempt_no", "attempt_no >= 1");
+
+                            t.HasCheckConstraint("ck_delivery_attempt_outcome", "outcome IN ('delivered', 'failed')");
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Modules.Administration.Persistence.Department", b =>
@@ -299,7 +304,7 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                             CategoryCode = "windscreen",
                             DocumentTypeCode = "damage_photo",
                             MaxFiles = 10,
-                            MinFiles = 1
+                            MinFiles = 2
                         },
                         new
                         {
@@ -648,6 +653,12 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                             Id = new Guid("0000000a-0000-0000-0000-000000000000"),
                             DepartmentCode = "general_review",
                             Flag = "policy_verification_pending"
+                        },
+                        new
+                        {
+                            Id = new Guid("0000000b-0000-0000-0000-000000000000"),
+                            DepartmentCode = "special_investigation",
+                            Flag = "inconsistent_evidence"
                         });
                 });
 
@@ -781,7 +792,7 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                     b.HasOne("ClaimFlow.Modules.Administration.Persistence.Notification", null)
                         .WithMany()
                         .HasForeignKey("NotificationId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_delivery_attempt_notifications_notification_id");
                 });
@@ -791,14 +802,14 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                     b.HasOne("ClaimFlow.Modules.Administration.Persistence.ClaimCategory", null)
                         .WithMany()
                         .HasForeignKey("CategoryCode")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_document_rule_claim_category_category_code");
 
                     b.HasOne("ClaimFlow.Modules.Administration.Persistence.DocumentType", null)
                         .WithMany()
                         .HasForeignKey("DocumentTypeCode")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_document_rule_document_type_document_type_code");
                 });
@@ -813,7 +824,7 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                     b.HasOne("ClaimFlow.Modules.Administration.Persistence.Department", null)
                         .WithMany()
                         .HasForeignKey("DepartmentCode")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_routing_rule_department_department_code");
                 });
