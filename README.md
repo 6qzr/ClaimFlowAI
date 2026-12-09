@@ -81,3 +81,23 @@ AI usage log.
 
 The first AI-built attempt (Days 1 to 4) is kept for comparison in the tag `ai-baseline-9dec` and the
 branch `ai/first-attempt`.
+
+## Personnel API
+
+The Personnel API provides the initial skeleton
+for staff authentication and claim queues.
+
+| Method | Endpoint | Status |
+|---|---|---|
+| GET | /api/personnel/queue | 501 |
+| POST | /api/personnel/login | 501 |
+
+Both endpoints are placeholders.
+
+Staff authentication, authorization and database
+integration will be implemented after the required
+contracts are agreed.
+
+### Personnel Tests
+
+    dotnet test Backend/ClaimFlow.slnx --filter "FullyQualifiedName~PersonnelTests"

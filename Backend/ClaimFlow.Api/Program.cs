@@ -1,5 +1,6 @@
 using ClaimFlow.Api;
 using Microsoft.EntityFrameworkCore;
+using ClaimFlow.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,7 +14,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<ClaimFlowContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("ClaimFlow")));
 builder.Services.AddHealthChecks().AddDbContextCheck<ClaimFlowContext>();
-
+builder.Services.AddScoped<PersonnelService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
