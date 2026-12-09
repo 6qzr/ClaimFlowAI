@@ -23,7 +23,7 @@ public sealed class Company
 }
 
 /// <summary>
-/// A car. Its registration expiry is checked againts the registry (BR-ID-05).
+/// A car. Its registration expiry is checked against the registry (BR-ID-05).
 /// </summary>
 public sealed class Vehicle
 {
