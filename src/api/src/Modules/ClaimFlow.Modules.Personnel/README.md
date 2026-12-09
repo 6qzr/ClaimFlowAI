@@ -53,3 +53,58 @@ Personnel sign-in and authorized queue retrieval
 will follow the shared foundation dependencies.
 
 No customer data is exposed by the current skeleton.
+
+
+## Personnel Authentication - Token Integration
+
+Personnel authentication reuses the shared TokenService
+introduced in foundation task 2.7a (PR #74).
+
+### Implemented
+
+- Login response DTO.
+- Internal PersonnelTokenService.
+- Dependency injection registration.
+- Token issuance for verified personnel.
+- Automated token integration tests.
+
+### Supported Roles
+
+- supervisor
+- senior-supervisor
+- department-officer
+
+Department officers require a verified department code.
+Other personnel roles must not include a department code.
+
+### Security
+The token subject is the T5 StaffUser.Id, represented
+as a Guid and serialized as a string in the JWT.
+
+The login request contract is deferred until the Day 5
+sign-off resolves foundation open question 4.
+
+Staff identity, role and department must come from verified
+staff information, not from client-provided role values.
+
+The internal token service must only be called after
+successful staff credential validation.
+
+### Verification
+
+From src/api:
+
+    dotnet build ClaimFlow.slnx
+    dotnet test ClaimFlow.slnx
+    dotnet test ClaimFlow.slnx --filter "FullyQualifiedName~PersonnelAuthTests"
+
+### Pending Dependencies
+
+- T5 staff credential validation contract.
+- Final session lifetime rules.
+- Public staff sign-in endpoint.
+- Foundation task 2.7b role and scope authorization.
+- Authorized queue data retrieval.
+
+The queue endpoint remains a safe HTTP 501 placeholder.
+

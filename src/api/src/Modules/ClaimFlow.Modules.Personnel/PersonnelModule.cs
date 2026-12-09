@@ -1,5 +1,6 @@
 using ClaimFlow.Modules.Personnel.Endpoints;
 using ClaimFlow.Modules.Personnel.Persistence;
+using ClaimFlow.Modules.Personnel.Services;
 using ClaimFlow.SharedKernel.Modules;
 using ClaimFlow.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Routing;
@@ -19,6 +20,8 @@ public sealed class PersonnelModule : IModule
     {
         services.AddModuleDbContext<PersonnelDbContext>(
             configuration, PersonnelDbContext.SchemaName);
+
+        services.AddSingleton<PersonnelTokenService>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
