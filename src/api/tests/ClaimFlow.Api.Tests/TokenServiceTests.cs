@@ -32,6 +32,7 @@ public sealed class TokenServiceTests(WebApplicationFactory<Program> factory)
         using var production = factory.WithWebHostBuilder(host =>
         {
             host.UseEnvironment("Production");
+            host.UseSetting("Documents:StoragePath", Path.GetTempPath()); // only the key is wrong here
             if (key is not null) host.UseSetting("Jwt:SigningKey", key);
         });
 

@@ -31,6 +31,10 @@ services:
       # Apply every module's pending EF Core migrations when the API starts (design D9).
       Database__MigrateOnStartup: "true"
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+      # Uploaded documents: a private volume, never served directly (T3 design D2).
+      Documents__StoragePath: /data/documents
+    volumes:
+      - documents:/data/documents
     ports:
       - "${API_PORT:-5080}:8080"
     depends_on:
@@ -107,3 +111,4 @@ services:
 volumes:
   pgdata:
   n8n_data:
+  documents:
