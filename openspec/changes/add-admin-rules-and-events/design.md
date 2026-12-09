@@ -38,7 +38,7 @@ T5 holds the rules the other modules read and the messages customers receive. Th
 | Endpoint | Role |
 |---|---|
 | Configuration reads and writes under `/api/admin` | Administrator |
-| Category, rule and routing reads by T2, T3, T4 | Their module (open question 3 on how) |
+| Category, rule and routing reads by T2, T3, T4 | Their module (open question 8 on how) |
 | `GET /notifications` | Customer, own messages only |
 | `POST /notifications` | Automation identity (open question 6) |
 | `GET /metrics/*` | Management viewer |
@@ -75,3 +75,4 @@ BR-DOC-01, BR-DOC-02, BR-WF-03, BR-WF-04, BR-WF-05, BR-NOT-01, BR-NOT-02 and BR-
 5. (PO) Does a rule change affect claims already in progress?
 6. (T4, T2) Which service identity does n8n use? Foundation open question 3 (#64).
 7. (T4) Read contract for open assignments by department and supervisor (`personnel.claim_assignment`), so the department filter and workload can be counted without reading T4's schema. Needed before the Day 5 sign-off.
+8. (T2, T3, T4) Do modules read categories and rules through an in-process interface or these endpoints? No role lets one module call another's endpoints. Foundation open question 4 (#64), to settle at the Day 5 sign-off.

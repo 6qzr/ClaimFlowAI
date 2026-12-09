@@ -21,8 +21,8 @@ The system SHALL let an administrator create, change and switch off departments,
 - **WHEN** a customer or a supervisor tries to change a rule
 - **THEN** the request is denied and nothing changes
 
-### Requirement: Administrator-only endpoints
-The system SHALL allow only an administrator to read or change configuration through `/api/admin`, except the customer inbox, which belongs to the customer. (Assignment 5: Management and administration; BR-ROLE; QA: Unauthorized access)
+### Requirement: Administrator-only configuration endpoints
+The system SHALL allow only an administrator to read or change the configuration endpoints under `/api/admin`: departments, users, products, categories, document rules, routing rules and settings. The notification and metrics endpoints have their own roles. (Assignment 5: Management and administration; BR-ROLE; QA: Unauthorized access)
 
 #### Scenario: Customer reads configuration
 - **WHEN** a customer requests the list of staff users
