@@ -66,6 +66,9 @@ dotnet tool install --global dotnet-ef --version 10.*
 `cd Backend/ClaimFlow.Api; dotnet ef migrations add <Name>; dotnet ef database update`.
 Pull `main` first: two migrations made in parallel conflict in the model snapshot. If that
 happens, delete your migration, pull, and add it again.
+Tables and columns are snake_case in the database (`EFCore.NamingConventions`, set in
+`Program.cs`): the C# class `IncidentFact` with `ClaimId` becomes `incident_facts.claim_id`, so
+psql needs no quotes. Write C# names as usual; never rename columns by hand.
 
 **Stop:** press Ctrl+C in terminals 2 to 4, then `docker compose down` (add `-v` to also delete
 the database).
