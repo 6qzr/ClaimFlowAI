@@ -25,14 +25,14 @@ public static class HealthCheckSetup
         {
             Predicate = _ => false,
             ResponseWriter = WriteJsonAsync,
-        });
+        }).AllowAnonymous(); // Docker and CI call these without a token
 
         // Readiness reports every dependency by name, and answers 503 when any of them is unhealthy.
         endpoints.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains(ReadyTag),
             ResponseWriter = WriteJsonAsync,
-        });
+        }).AllowAnonymous(); // Docker and CI call these without a token
 
         return endpoints;
     }

@@ -64,6 +64,7 @@ BR-WF-06 (master resolution), BR-ROLE (roles), BR-ID-01/02 (customer scopes), BR
 1. (PO, 7 Dec) The customer-visible labels in D7 are accepted.
 2. (Team lead, 7 Dec) T4 sets up the token-signing key. Rule applied: give the work to the owner whose module needs it, and if that is unclear, to whoever has the least load. See D5.
 3. (Trainer and T2, 7 Dec) Customers start in a chat that also handles identification and OTP; staff use a separate login and role dashboards. See D8.
+4. (T2 as architecture coordinator, 9 Dec) Default deny: every API endpoint needs a valid token unless it calls `AllowAnonymous()` (health checks, sign-in and OTP steps). The shared kernel defines one named policy per role group; each owner puts the policy on their own route group, so no module edits another's endpoints. Customer records are read through one shared scope filter, and a missing or out-of-scope record answers `404` with code `not_found`. Task 2.7b.
 
 ## Open Questions
 

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ClaimFlow.SharedKernel.Auth;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace ClaimFlow.Api.Tests;
@@ -10,7 +11,7 @@ public sealed class IncidentsEndpointTests(WebApplicationFactory<Program> factor
     : IClassFixture<WebApplicationFactory<Program>>
 {
     private const string Sample = "/api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1";
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.CreateClientAs(Roles.CustomerFull);
 
     [Fact]
     public async Task Starting_a_draft_points_to_it()
@@ -39,6 +40,7 @@ public sealed class IncidentsEndpointTests(WebApplicationFactory<Program> factor
         var response = await _client.GetAsync($"/api/incidents/drafts/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("not_found", await Code(response));
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using ClaimFlow.SharedKernel.Auth;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -7,13 +8,13 @@ namespace ClaimFlow.Modules.Incidents.Endpoints;
 
 // Task 1.2 (#15): every draft endpoint of the design, answering with one fixed sample draft.
 // Nothing is stored yet (task 2.1). Input checks and error codes are already the real ones.
-// shortcut: no session-scope check yet. Task 2.1 adds it once the role policies (foundation
-// task 2.7b) exist; until then any other draft ID simply answers 404, as the spec wants.
+// Only customer tokens reach these endpoints (foundation task 2.7b). Task 2.1 stores drafts and reads
+// them through ClaimScope.VisibleTo, so another customer's draft answers "not found" like a missing one.
 internal static partial class DraftEndpoints
 {
     public static void MapDraftEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var drafts = endpoints.MapGroup("/drafts");
+        var drafts = endpoints.MapGroup("/drafts").RequireAuthorization(Policies.Customer);
 
         drafts.MapPost("/", (StartDraftRequest request) =>
             request.VehicleId is null || request.PolicyId is null
@@ -25,27 +26,27 @@ internal static partial class DraftEndpoints
             Results.Ok(new[] { new OpenDraft(SampleDraft.Id, "Draft", SampleDraft.LastActivityAt) }));
 
         drafts.MapGet("/{id:guid}", (Guid id) =>
-            id == SampleDraft.Id ? Results.Ok(SampleDraft.Summary()) : Results.NotFound());
+            id == SampleDraft.Id ? Results.Ok(SampleDraft.Summary()) : ClaimScope.NotFound());
 
         drafts.MapPost("/{id:guid}/messages", (Guid id, MessageRequest request) =>
-            id != SampleDraft.Id ? Results.NotFound()
+            id != SampleDraft.Id ? ClaimScope.NotFound()
             : string.IsNullOrWhiteSpace(request.Text) ? Invalid("text", "Write what happened.")
             : Results.Ok(SampleDraft.Turn()));
 
         // A customer correction is stored as written, confirmed, with source customer (BR-INC-03).
         drafts.MapPut("/{id:guid}/facts/{name}", (Guid id, string name, FactRequest request) =>
-            id != SampleDraft.Id ? Results.NotFound()
+            id != SampleDraft.Id ? ClaimScope.NotFound()
             : !SnakeCase().IsMatch(name) ? Invalid("name", "Use lowercase letters, digits and underscores.")
             : string.IsNullOrWhiteSpace(request.Value) ? Invalid("value", "The value is required.")
             : Results.Ok(new FactDto(name, request.Value, "confirmed", "customer", null, null)));
 
         drafts.MapPost("/{id:guid}/classification", (Guid id) =>
-            id == SampleDraft.Id ? Results.Ok(SampleDraft.Suggestions) : Results.NotFound());
+            id == SampleDraft.Id ? Results.Ok(SampleDraft.Suggestions) : ClaimScope.NotFound());
 
         // Only configured categories, each at most once (BR-INC-04).
         drafts.MapPut("/{id:guid}/components", (Guid id, ComponentsRequest request) =>
         {
-            if (id != SampleDraft.Id) return Results.NotFound();
+            if (id != SampleDraft.Id) return ClaimScope.NotFound();
             if (request.Categories is null) return Invalid("categories", "The list of categories is required.");
 
             var unknown = request.Categories.Where(c => !SampleDraft.Categories.Contains(c)).ToList();
@@ -56,7 +57,7 @@ internal static partial class DraftEndpoints
 
         // The sample draft is not complete yet, so confirming it shows the BR-INC-06 refusal.
         drafts.MapPost("/{id:guid}/confirm", (Guid id) =>
-            id != SampleDraft.Id ? Results.NotFound()
+            id != SampleDraft.Id ? ClaimScope.NotFound()
             : Problem(StatusCodes.Status409Conflict, "incident_incomplete",
                 "The report needs more before documents.", SampleDraft.MissingToConfirm));
     }

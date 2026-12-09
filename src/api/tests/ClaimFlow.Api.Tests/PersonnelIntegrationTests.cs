@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using ClaimFlow.Modules.Personnel.Persistence;
+using ClaimFlow.SharedKernel.Auth;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +28,7 @@ public sealed class PersonnelIntegrationTests(
     [Fact]
     public async Task Queue_endpoint_returns_safe_placeholder()
     {
-        using var client = factory.CreateClient();
+        using var client = factory.CreateClientAs(Roles.Supervisor);
 
         var response = await client.GetAsync(
             "/api/personnel/queue");
@@ -48,7 +49,7 @@ public sealed class PersonnelIntegrationTests(
     [Fact]
     public async Task Queue_placeholder_does_not_expose_claim_data()
     {
-        using var client = factory.CreateClient();
+        using var client = factory.CreateClientAs(Roles.Supervisor);
 
         var response = await client.GetAsync(
             "/api/personnel/queue");
