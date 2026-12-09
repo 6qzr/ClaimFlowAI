@@ -84,26 +84,51 @@ var token = tokens.Issue(new TokenRequest(
   Only department officers carry a `Department` (a department code). Anything else throws.
 - You choose the lifetime from your own business rules; the service does not invent one.
 - Inside an endpoint, read the caller with `user.FindFirst(TokenClaims.Scope)`, `user.IsInRole(...)`.
-- In tests, resolve `TokenService` from `factory.Services` and send its token as a bearer header.
+- In tests, `factory.CreateClientAs(Roles.Supervisor)` (`TestTokens.cs`) gives a client that sends
+  a token for that role; customer tokens get a fixed synthetic scope.
 
 Outside Development the API refuses to start if `Jwt:SigningKey` is missing, still `replace-me`, not
 Base64 or shorter than 32 bytes. In Development (tests, `dotnet run`) a missing key is replaced by a
-random one, so tokens stop working when the API restarts. Endpoints are not protected yet: role
-policies and the "not found" scope rule come in part b.
+random one, so tokens stop working when the API restarts.
+
+## Protecting endpoints (task 2.7, part b)
+
+Every endpoint needs a valid token (default deny): a request without one gets `401`. Only
+`.AllowAnonymous()` opts out; today that is the health checks, and later the sign-in and OTP steps.
+On top of that, put the policy of the roles that may call your endpoints on your route group:
+
+```csharp
+var queue = endpoints.MapGroup("/queue").RequireAuthorization(Policies.Supervisor);
+```
+
+| Policy | Roles |
+|---|---|
+| `Policies.Customer` | customer-full, customer-policy-only (with a scope) |
+| `Policies.Supervisor` | supervisor, senior-supervisor |
+| `Policies.DepartmentOfficer` | department-officer (with a department) |
+| `Policies.Administrator` | administrator |
+| `Policies.ManagementViewer` | management-viewer: put it on GET endpoints only |
+| `Policies.AiService` | ai-service |
+
+A token with another role gets `403`. A policy checks the role only; the record check is yours. For
+customers, read claims through `db.Claims.VisibleTo(user)` (`ClaimScope`): customer-full sees its
+customer's claims, customer-policy-only only its policy's. Answer a missing or out-of-scope record
+with `ClaimScope.NotFound()` (`404`, code `not_found`), so a guessed ID reveals nothing.
 
 ## Trying the incident draft endpoints (T2 task 1.2)
 
 Until task 2.1 stores real drafts, every `/api/incidents/drafts` endpoint answers with one fixed
 sample draft, `6f1c2b9e-0000-4000-8000-0000000000c1` (synthetic data from the T2 design). Any
-other draft ID returns `404`. With Compose running, from PowerShell:
+other draft ID returns `404`. The endpoints need a customer token (part b), and nothing issues one
+until T1's OTP step exists, so `IncidentsEndpointTests` shows these calls with a token. With Compose
+running, a call without a token shows the refusal:
 
 ```
-curl.exe http://localhost:5080/api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1
-curl.exe -X POST http://localhost:5080/api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1/confirm
+curl.exe -i http://localhost:5080/api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1
 ```
 
-The first returns the summary; the second returns `409` with code `incident_incomplete` and the
-missing items. Shapes are in `Endpoints/DraftContracts.cs` of the Incidents module.
+It returns `401`. With a customer token the same call returns the summary, and `POST .../confirm`
+returns `409` with code `incident_incomplete`. Shapes are in `Endpoints/DraftContracts.cs`.
 
 ## Run (from `src/api`)
 

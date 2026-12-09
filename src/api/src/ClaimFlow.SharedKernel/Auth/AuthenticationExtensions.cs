@@ -10,7 +10,8 @@ namespace ClaimFlow.SharedKernel.Auth;
 public static class AuthenticationExtensions
 {
     /// <summary>
-    /// Registers the token service and checks a bearer token on every request (foundation task 2.7, D5).
+    /// Registers the token service, checks a bearer token on every request and adds the role policies of
+    /// <see cref="Policies"/> (foundation task 2.7, D5).
     /// Outside Development the API refuses to start without a valid <c>Jwt:SigningKey</c>. In Development
     /// (tests, <c>dotnet run</c>) a missing key is replaced by a random one, so tokens last until restart.
     /// </summary>
@@ -38,7 +39,8 @@ public static class AuthenticationExtensions
                 bearer.MapInboundClaims = false; // keep "role", "scope" and "department" as they are
                 bearer.TokenValidationParameters = TokenService.ValidationParameters(jwt.Value);
             });
-        services.AddAuthorization();
+        // Default deny: an endpoint without a policy still needs a valid token (task 2.7b).
+        services.AddAuthorizationBuilder().AddPlatformPolicies();
         return services;
     }
 }
