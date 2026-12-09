@@ -1,0 +1,5 @@
+@ClaimFlow.Api_HostAddress = http://localhost:5062
+
+GET {{ClaimFlow.Api_HostAddress}}/health
+
+###

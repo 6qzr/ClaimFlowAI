@@ -1,0 +1,32 @@
+using ClaimFlow.Api;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+
+builder.Services.AddControllers();
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddOpenApi();
+
+// PostgreSQL from docker compose; the connection string is a user secret (see README).
+builder.Services.AddDbContext<ClaimFlowContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("ClaimFlow")));
+builder.Services.AddHealthChecks().AddDbContextCheck<ClaimFlowContext>();
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+app.MapHealthChecks("/health");
+
+app.Run();
