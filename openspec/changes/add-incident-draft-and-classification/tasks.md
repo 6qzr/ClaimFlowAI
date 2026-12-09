@@ -4,8 +4,8 @@ All tasks belong to T2. Days follow the three-sprint plan and the board issues.
 
 ## 1. Days 3-5: Entities, skeletons and contracts
 
-- [ ] 1.1 [api] Add `incident_draft`, `incident_fact`, `incident_message` and `component_suggestion` to `IncidentsDbContext` with their first migration (Day 3, #15)
-- [ ] 1.2 [api] Map the draft endpoints in `IncidentsModule` returning fixed sample data (Day 3, #15)
+- [x] 1.1 [api] Add `incident_draft`, `incident_fact`, `incident_message` and `component_suggestion` to `IncidentsDbContext` with their first migration (Day 3, #15)
+- [x] 1.2 [api] Map the draft endpoints in `IncidentsModule` returning fixed sample data (Day 3, #15)
 - [ ] 1.3 [web] Add the T2 chat step and the manual form skeleton with mock data (Day 4, #20)
 - [ ] 1.4 [docs] Write `contracts/openapi/incidents.yaml`, `contracts/openapi/incident-ai.yaml` and the sample payloads; start the Prism mock (Day 5, #25)
 - [ ] 1.5 [docs] Agree the policy-by-date shape with T1 (open question 1); category codes agreed with T5 on 7 Dec

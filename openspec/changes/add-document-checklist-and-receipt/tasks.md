@@ -4,8 +4,8 @@ All tasks belong to T3. While T3 is away in Week 1, T2 covers tasks 1.1 and 1.2 
 
 ## 1. Days 2-5: Entities, storage and contracts
 
-- [ ] 1.1 [api] Add the five `documents` tables to a `DocumentsDbContext` with their first migration, after the shared business tables (foundation task 2.4) (Day 3, #16)
-- [ ] 1.2 [api] `IDocumentStorage` with the private-volume implementation, content-type sniffing and checksum (Day 3, #16)
+- [x] 1.1 [api] Add the five `documents` tables to a `DocumentsDbContext` with their first migration, after the shared business tables (foundation task 2.4) (Day 3, #16)
+- [x] 1.2 [api] `IDocumentStorage` with the private-volume implementation, content-type sniffing and checksum (Day 3, #16)
 - [ ] 1.3 [web] T3 chat step: checklist and upload UI with mock results (Day 4, #21)
 - [ ] 1.4 [docs] Write `contracts/openapi/documents.yaml`, `contracts/openapi/document-ai.yaml`, `contracts/events/claim.received.schema.json` and the samples; start the Prism mock (Day 5, #26)
 - [ ] 1.5 [docs] T3 reviews this change and answers open question 8; agree open question 6 with T1
