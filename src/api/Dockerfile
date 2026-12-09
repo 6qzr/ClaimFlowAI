@@ -23,6 +23,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .
+# The documents volume mounts here; the non-root user must own it to write uploads.
+RUN mkdir -p /data/documents && chown "$APP_UID" /data/documents
 # The image's built-in non-root user; the API listens on 8080.
 USER $APP_UID
 EXPOSE 8080

@@ -1,3 +1,4 @@
+using ClaimFlow.SharedKernel.Business;
 using ClaimFlow.SharedKernel.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,14 @@ public sealed class AdministrationDbContext(DbContextOptions<AdministrationDbCon
     public const string SchemaName = "admin";
 
     protected override string Schema => SchemaName;
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.UseSharedClaimTables(); // maps claim and claim_component, never migrates them
+        modelBuilder.Entity<Notification>().HasOne<Claim>().WithMany()
+            .HasForeignKey(x => x.ClaimId).OnDelete(DeleteBehavior.Restrict);
+    }
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Product> Products => Set<Product>();

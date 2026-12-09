@@ -67,6 +67,44 @@ foreign key but no `CREATE TABLE` for `claim`. Things the database enforces for 
 - `Version` maps to PostgreSQL's `xmin`, so a stale update throws
   `DbUpdateConcurrencyException`.
 
+## Issuing and checking tokens (task 2.7, part a)
+
+`ClaimFlow.SharedKernel/Auth` holds the one shared token service of design D5. Your module asks it
+for a token; the API checks every incoming `Authorization: Bearer <token>` header with the same key.
+
+```csharp
+// T1 after a successful OTP, T4 at staff sign-in. Inject TokenService.
+var token = tokens.Issue(new TokenRequest(
+    Subject: staffId, Role: Roles.DepartmentOfficer, Lifetime: sessionLength, Department: "vehicle_assessment"));
+// token.Token goes back to the client, token.ExpiresAt tells it when to sign in again.
+```
+
+- The roles are the constants in `Roles`. A token carries exactly one.
+- Customer roles must carry a `Scope` (customer ID, or policy ID for policy-only); other roles have none.
+  Only department officers carry a `Department` (a department code). Anything else throws.
+- You choose the lifetime from your own business rules; the service does not invent one.
+- Inside an endpoint, read the caller with `user.FindFirst(TokenClaims.Scope)`, `user.IsInRole(...)`.
+- In tests, resolve `TokenService` from `factory.Services` and send its token as a bearer header.
+
+Outside Development the API refuses to start if `Jwt:SigningKey` is missing, still `replace-me`, not
+Base64 or shorter than 32 bytes. In Development (tests, `dotnet run`) a missing key is replaced by a
+random one, so tokens stop working when the API restarts. Endpoints are not protected yet: role
+policies and the "not found" scope rule come in part b.
+
+## Trying the incident draft endpoints (T2 task 1.2)
+
+Until task 2.1 stores real drafts, every `/api/incidents/drafts` endpoint answers with one fixed
+sample draft, `6f1c2b9e-0000-4000-8000-0000000000c1` (synthetic data from the T2 design). Any
+other draft ID returns `404`. With Compose running, from PowerShell:
+
+```
+curl.exe http://localhost:5080/api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1
+curl.exe -X POST http://localhost:5080/api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1/confirm
+```
+
+The first returns the summary; the second returns `409` with code `incident_incomplete` and the
+missing items. Shapes are in `Endpoints/DraftContracts.cs` of the Incidents module.
+
 ## Run (from `src/api`)
 
 ```
@@ -79,3 +117,37 @@ dotnet run --project src/ClaimFlow.Api
   is configured through `ConnectionStrings__ClaimFlow`. Docker Compose sets it in task 1.4.
 
 Stop the server with `Ctrl+C`.
+
+## JWT Signing Key (Foundation D5)
+
+The JWT signing key is supplied through environment configuration.
+
+### Local Development
+
+1. Copy `.env.example` to `.env` if it does not exist.
+2. Generate a cryptographically random 32-byte key and encode it in Base64.
+3. Set `JWT_SIGNING_KEY` in the local `.env` file.
+4. Docker Compose passes the value to the API as `Jwt__SigningKey`.
+
+Never commit actual signing keys or local `.env` files.
+
+### Key Rotation
+
+1. Generate a new cryptographically random signing key.
+2. Replace `JWT_SIGNING_KEY` in the local `.env` file.
+3. Recreate the API container using:
+
+   `docker compose up -d --force-recreate api`
+
+4. Once token authentication is implemented, users must sign in
+   again because tokens signed with the previous key will no
+   longer be valid if only the new key is accepted.
+
+### Limitations
+
+The shared token service, token validation and role authorization
+depend on the remaining foundation task 2.7 implementation.
+
+The shared token service uses Jwt:SigningKey with a
+Base64-encoded key of at least 32 bytes for HS256,
+as agreed during architecture review.

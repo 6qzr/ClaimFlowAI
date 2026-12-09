@@ -488,6 +488,9 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_notification");
 
+                    b.HasIndex("ClaimId")
+                        .HasDatabaseName("ix_notification_claim_id");
+
                     b.HasIndex("EventId", "RecipientId")
                         .IsUnique()
                         .HasDatabaseName("ix_notification_event_id_recipient_id");
@@ -784,6 +787,129 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.SharedKernel.Business.Claim", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AwaitingFrom")
+                        .HasColumnType("text")
+                        .HasColumnName("awaiting_from");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("PolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_id");
+
+                    b.Property<string>("Reference")
+                        .HasColumnType("text")
+                        .HasColumnName("reference");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_claim");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_claim_customer_id");
+
+                    b.HasIndex("PolicyId")
+                        .HasDatabaseName("ix_claim_policy_id");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ix_claim_reference");
+
+                    b.ToTable("claim", "business", t =>
+                        {
+                            t.ExcludeFromMigrations();
+
+                            t.HasCheckConstraint("ck_claim_awaiting_from", "(status = 'AwaitingInformation') = (awaiting_from IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_claim_reference", "reference ~ '^AMN-[0-9]{4}-[0-9]{6}$'");
+
+                            t.HasCheckConstraint("ck_claim_status", "status IN ('Draft', 'DocumentsPending', 'Received', 'SupervisorReview', 'DepartmentalProcessing', 'AwaitingInformation', 'Resolved', 'Closed')");
+                        });
+                });
+
+            modelBuilder.Entity("ClaimFlow.SharedKernel.Business.ClaimComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AwaitingFrom")
+                        .HasColumnType("text")
+                        .HasColumnName("awaiting_from");
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("category_code");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_claim_component");
+
+                    b.HasIndex("ClaimId", "CategoryCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_claim_component_claim_id_category_code");
+
+                    b.ToTable("claim_component", "business", t =>
+                        {
+                            t.ExcludeFromMigrations();
+
+                            t.HasCheckConstraint("ck_claim_component_awaiting_from", "(status = 'AwaitingInformation') = (awaiting_from IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_claim_component_status", "status IN ('PendingRouting', 'InDepartment', 'AwaitingInformation', 'Approved', 'Rejected', 'Closed')");
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Modules.Administration.Persistence.DeliveryAttempt", b =>
                 {
                     b.HasOne("ClaimFlow.Modules.Administration.Persistence.Notification", null)
@@ -811,6 +937,16 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                         .HasConstraintName("fk_document_rule_document_type_document_type_code");
                 });
 
+            modelBuilder.Entity("ClaimFlow.Modules.Administration.Persistence.Notification", b =>
+                {
+                    b.HasOne("ClaimFlow.SharedKernel.Business.Claim", null)
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_notification_claim_claim_id");
+                });
+
             modelBuilder.Entity("ClaimFlow.Modules.Administration.Persistence.RoutingRule", b =>
                 {
                     b.HasOne("ClaimFlow.Modules.Administration.Persistence.ClaimCategory", null)
@@ -832,6 +968,21 @@ namespace ClaimFlow.Modules.Administration.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("DepartmentCode")
                         .HasConstraintName("fk_staff_user_department_department_code");
+                });
+
+            modelBuilder.Entity("ClaimFlow.SharedKernel.Business.ClaimComponent", b =>
+                {
+                    b.HasOne("ClaimFlow.SharedKernel.Business.Claim", null)
+                        .WithMany("Components")
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_claim_component_claim_claim_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.SharedKernel.Business.Claim", b =>
+                {
+                    b.Navigation("Components");
                 });
 #pragma warning restore 612, 618
         }

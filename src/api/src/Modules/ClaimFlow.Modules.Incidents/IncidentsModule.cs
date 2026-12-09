@@ -1,3 +1,4 @@
+using ClaimFlow.Modules.Incidents.Endpoints;
 using ClaimFlow.Modules.Incidents.Persistence;
 using ClaimFlow.SharedKernel.Modules;
 using ClaimFlow.SharedKernel.Persistence;
@@ -21,6 +22,6 @@ public sealed class IncidentsModule : IModule
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
-        // T2 maps endpoints here; routes are already prefixed with /api/incidents.
+        endpoints.MapDraftEndpoints(); // /api/incidents/drafts
     }
 }
