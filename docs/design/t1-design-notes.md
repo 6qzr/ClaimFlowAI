@@ -107,6 +107,7 @@ Numbers go in the request body, not the URL, so they are not written to request 
 4. (Team) Where does the customer see the simulated OTP: inside the chat, or a separate "dev SMS inbox"?
 5. (Team) Do the registry mocks run as a separate service, or inside the API?
 6. (PO) Option B: should the reporter give their name when starting a claim?
+7. (PO) The business rules list no policy statuses. `policy_version.status` (active / superseded / lapsed) is display-only, and the incident-date lookup uses the dates. Which statuses should a policy show?
 
 ## Later (OpenSpec change)
 

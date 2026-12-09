@@ -61,6 +61,7 @@ public sealed class PolicyVersion
     public required int VersionNumber { get; set; }
     public required DateOnly StartDate { get; set; }
     public required DateOnly EndDate { get; set; }
+    // Display only: it is not updated when the dates pass. The incident-date lookup uses the dates (review on #77).
     public required string Status { get; set; }
     // T5's product code (admin.product); no foreign key because Identity migrates before Administration (D9).
     public required string ProductCode { get; set; }
