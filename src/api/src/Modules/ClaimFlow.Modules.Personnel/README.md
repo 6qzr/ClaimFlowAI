@@ -18,9 +18,33 @@ Initial personnel queue API and database context skeleton.
 
 GET /api/personnel/queue
 
-The initial endpoint returns HTTP 501 Not Implemented
-until authentication and shared claim data integration
-are available.
+
+The queue endpoint uses the shared supervisor authorization
+policy introduced in foundation task 2.7b.
+
+### Queue Authorization
+
+The endpoint currently represents the supervisor queue
+placeholder, pending final personnel API contracts.
+
+Supported roles:
+
+- Supervisor
+- Senior Supervisor
+
+| Request | HTTP Status |
+|---|---|
+| Missing or invalid token | 401 Unauthorized |
+| Authenticated user with an unsupported role | 403 Forbidden |
+| Supervisor or Senior Supervisor | 501 Not Implemented |
+
+Department officers require separate department-scoped access.
+
+Role authorization does not yet implement claim-level scope
+filtering. Supervisors must eventually see only their own
+queues, while senior supervisors may see all queues.
+
+No real claim data is returned by the current endpoint.
 
 ## Sample Response
 
@@ -103,7 +127,8 @@ From src/api:
 - T5 staff credential validation contract.
 - Final session lifetime rules.
 - Public staff sign-in endpoint.
-- Foundation task 2.7b role and scope authorization.
+- Personnel claim-level scope filtering.
+- Final supervisor and department queue contracts.
 - Authorized queue data retrieval.
 
 The queue endpoint remains a safe HTTP 501 placeholder.

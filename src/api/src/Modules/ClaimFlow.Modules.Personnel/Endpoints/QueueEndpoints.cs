@@ -1,3 +1,4 @@
+using ClaimFlow.SharedKernel.Auth;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -17,6 +18,7 @@ public static class QueueEndpoints
                 extensions: new Dictionary<string, object?>
                 {
                     ["code"] = "personnel_queue_not_ready"
-                }));
+                }))
+            .RequireAuthorization(Policies.Supervisor);
     }
 }
