@@ -7,7 +7,7 @@ Defines the records, rules and settings an administrator manages, and how other 
 ## ADDED Requirements
 
 ### Requirement: Administrator-managed configuration
-The system SHALL let an administrator create, change and switch off departments, staff users, products, claim categories, document rules, routing rules and settings. Records SHALL NOT be deleted, and a change SHALL apply to the next read. (Assignment 5: Management and administration; BR-ROLE)
+The system SHALL let an administrator create, change and switch off departments, staff users, products and claim categories, and change document rules, routing rules and settings. Switched-off records SHALL NOT be deleted, and a change SHALL apply to the next read. (Assignment 5: Management and administration; BR-ROLE)
 
 #### Scenario: Rule change reaches the next lookup
 - **WHEN** an administrator changes the minimum damage photographs of a category from 2 to 3
@@ -20,6 +20,13 @@ The system SHALL let an administrator create, change and switch off departments,
 #### Scenario: Non-administrator denied
 - **WHEN** a customer or a supervisor tries to change a rule
 - **THEN** the request is denied and nothing changes
+
+### Requirement: Administrator-only endpoints
+The system SHALL allow only an administrator to read or change configuration through `/api/admin`, except the customer inbox, which belongs to the customer. (Assignment 5: Management and administration; BR-ROLE; QA: Unauthorized access)
+
+#### Scenario: Customer reads configuration
+- **WHEN** a customer requests the list of staff users
+- **THEN** the request is denied and no user is returned
 
 ### Requirement: Valid values only
 The system SHALL accept only seeded setting keys, and SHALL check each value's type and range before saving. (Assignment 5: Management and administration; BR-WF-04; BR-WF-05; BR-NOT-02)

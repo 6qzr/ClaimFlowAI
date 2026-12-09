@@ -15,13 +15,13 @@ The system SHALL calculate volume, outstanding claims, aging and workload in C# 
 
 #### Scenario: Filter by department
 - **WHEN** the viewer filters outstanding claims by department
-- **THEN** only components routed to that department are counted
+- **THEN** only components assigned to that department, as T4 reports them, are counted
 
-### Requirement: Read-only for managers
-The system SHALL let only a management viewer or an administrator read metrics, and SHALL NOT let the viewer change any record. (Assignment 5: Management and administration; BR-ROLE; QA: Unauthorized access)
+### Requirement: Management viewer only
+The system SHALL let only a management viewer read metrics, and SHALL NOT let the viewer change any record. (Assignment 5: Management and administration; BR-ROLE; QA: Unauthorized access)
 
-#### Scenario: Customer asks for metrics
-- **WHEN** a customer requests a metrics endpoint
+#### Scenario: Administrator or customer asks for metrics
+- **WHEN** an administrator or a customer requests a metrics endpoint
 - **THEN** the request is denied and no numbers are returned
 
 ### Requirement: Summary never adds numbers

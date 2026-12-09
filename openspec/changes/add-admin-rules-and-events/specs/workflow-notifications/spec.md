@@ -31,7 +31,7 @@ The system SHALL record each delivery attempt and, after a failure, retry up to 
 - **WHEN** n8n is unavailable while a claim is received
 - **THEN** the claim is saved, the event waits in the outbox and is delivered when n8n returns
 
-### Requirement: Own inbox only
+### Requirement: Own inbox only (customer role)
 The system SHALL show a customer only their own notifications. (Assignment 5: Management and administration; QA: Unauthorized access)
 
 #### Scenario: Another customer's notification

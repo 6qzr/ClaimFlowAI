@@ -8,7 +8,7 @@ Every other module needs T5's rules before Day 20: T2 needs claim categories and
 
 ## What Changes
 
-- **Configuration:** an administrator manages departments, staff users, products, claim categories, document rules, routing rules and settings. Records are switched off, never deleted. The configuration endpoints already exist (#71); this change adds the screens and the role check.
+- **Configuration:** an administrator manages departments, staff users, products, claim categories, document rules, routing rules and settings. Departments, users, products and categories are switched off, never deleted. The configuration endpoints already exist (#71); this change adds the screens and the role check.
 - **Notifications:** claim events create one message per recipient in a simulated customer inbox, with a delivery log. Delivery is retried up to 3 times. A repeated event creates nothing new. No real SMS or email is sent.
 - **Event stubs:** until T3 and T4 publish real events, T5 raises sample events from a stub so the inbox, the delivery log and the n8n flow can be demonstrated.
 - **Reporting:** a management viewer sees volume, outstanding, aging and workload, counted by C# on request. An AI summary describes those numbers and never adds new ones.
@@ -29,11 +29,13 @@ None. This change uses `claim-lifecycle`, `access-roles` and `platform-operation
 | Contract | Publisher | Consumers |
 |---|---|---|
 | Categories, document rules, routing rules and settings (read) | T5 | T2, T3, T4 |
-| Event envelope and event types | T5 (envelope), T3 and T4 (publishers) | T5 |
+| Event envelope (`contracts/events/envelope.schema.json`) | Foundation (task 3.1) | T3, T4, T5 |
+| Event types and payloads | T3 and T4 (publishers) | T5 |
 | Customer inbox (`GET /api/admin/notifications`) | T5 | T1 chat frame |
 | Metrics (`GET /api/admin/metrics/*`) | T5 | Management dashboard |
 | Report summary (`/api/ops-reporting`) | T5 (Python) | T5 (C#) only |
 | Claim tables, read-only | Shared | T5 |
+| Open assignments by department and supervisor (read) | T4 | T5 (open question 7) |
 
 It consumes BR-WF-03 to BR-WF-05, BR-NOT-01, BR-NOT-02, BR-DOC-01, BR-DOC-02 and BR-ROLE.
 
