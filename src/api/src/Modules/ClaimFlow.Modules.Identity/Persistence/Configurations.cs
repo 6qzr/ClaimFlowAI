@@ -13,6 +13,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.ToTable("customer");
         builder.HasIndex(x => x.CivilId).IsUnique();
         builder.HasIndex(x => x.LicenceNumber).IsUnique();
+        builder.HasData(Seed.Customers);
     }
 }
 
@@ -22,6 +23,7 @@ internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
     {
         builder.ToTable("company");
         builder.HasIndex(x => x.RegistrationNumber).IsUnique();
+        builder.HasData(Seed.Companies);
     }
 }
 
@@ -31,6 +33,7 @@ internal sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
     {
         builder.ToTable("vehicle");
         builder.HasIndex(x => x.PlateNumber).IsUnique();
+        builder.HasData(Seed.Vehicles);
     }
 }
 
@@ -45,6 +48,7 @@ internal sealed class VehicleOwnerConfiguration : IEntityTypeConfiguration<Vehic
         builder.HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasData(Seed.VehicleOwners);
     }
 }
 
@@ -57,6 +61,7 @@ internal sealed class PolicyConfiguration : IEntityTypeConfiguration<Policy>
         builder.HasIndex(x => x.PolicyNumber).IsUnique();
         builder.HasOne<Customer>().WithMany().HasForeignKey(x => x.PolicyholderCustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Company>().WithMany().HasForeignKey(x => x.PolicyholderCompanyId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasData(Seed.Policies);
     }
 }
 
@@ -77,6 +82,7 @@ internal sealed class PolicyVersionConfiguration : IEntityTypeConfiguration<Poli
         // No overlapping dates per policy: an exclusion constraint added by hand in the migration (btree_gist).
         builder.HasOne<Policy>().WithMany().HasForeignKey(x => x.PolicyId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasData(Seed.PolicyVersions);
     }
 }
 
@@ -88,6 +94,7 @@ internal sealed class PolicyVersionDriverConfiguration : IEntityTypeConfiguratio
         builder.HasIndex(x => new { x.PolicyVersionId, x.CustomerId }).IsUnique();
         builder.HasOne<PolicyVersion>().WithMany().HasForeignKey(x => x.PolicyVersionId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasData(Seed.PolicyVersionDrivers);
     }
 }
 

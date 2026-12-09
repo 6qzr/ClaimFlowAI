@@ -53,6 +53,15 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
                         .HasDatabaseName("ix_company_registration_number");
 
                     b.ToTable("company", "identity");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("20000000-0000-0000-0000-000000000001"),
+                            Mobile = "92000001",
+                            Name = "Oman Logistics LLC",
+                            RegistrationNumber = "CR-1000001"
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Modules.Identity.Persistence.Customer", b =>
@@ -98,6 +107,53 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
                         .HasDatabaseName("ix_customer_licence_number");
 
                     b.ToTable("customer", "identity");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000001"),
+                            CivilId = "10000001",
+                            FullName = "Ahmed Al Harthy",
+                            LicenceExpiry = new DateOnly(2029, 5, 31),
+                            LicenceNumber = "L-100001",
+                            Mobile = "91000001"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000002"),
+                            CivilId = "10000002",
+                            FullName = "Salim Al Balushi",
+                            LicenceExpiry = new DateOnly(2026, 6, 30),
+                            LicenceNumber = "L-100002",
+                            Mobile = "91000002"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000003"),
+                            CivilId = "10000003",
+                            FullName = "Fatma Al Hinai",
+                            LicenceExpiry = new DateOnly(2028, 9, 30),
+                            LicenceNumber = "L-100003",
+                            Mobile = "91000003"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000004"),
+                            CivilId = "10000004",
+                            FullName = "Khalid Al Rawahi",
+                            LicenceExpiry = new DateOnly(2027, 11, 30),
+                            LicenceNumber = "L-100004",
+                            Mobile = "91000004"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000005"),
+                            CivilId = "10000005",
+                            FullName = "Maryam Al Lawati",
+                            LicenceExpiry = new DateOnly(2030, 1, 31),
+                            LicenceNumber = "L-100005",
+                            Mobile = "91000005"
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Modules.Identity.Persistence.OtpChallenge", b =>
@@ -208,6 +264,38 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_policy_one_policyholder", "num_nonnulls(policyholder_customer_id, policyholder_company_id) = 1");
                         });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000001"),
+                            PolicyNumber = "AMN-POL-0001",
+                            PolicyholderCustomerId = new Guid("10000000-0000-0000-0000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000002"),
+                            PolicyNumber = "AMN-POL-0002",
+                            PolicyholderCustomerId = new Guid("10000000-0000-0000-0000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000003"),
+                            PolicyNumber = "AMN-POL-0003",
+                            PolicyholderCustomerId = new Guid("10000000-0000-0000-0000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000004"),
+                            PolicyNumber = "AMN-POL-0004",
+                            PolicyholderCompanyId = new Guid("20000000-0000-0000-0000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000005"),
+                            PolicyNumber = "AMN-POL-0005",
+                            PolicyholderCustomerId = new Guid("10000000-0000-0000-0000-000000000005")
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Modules.Identity.Persistence.PolicyVersion", b =>
@@ -272,6 +360,80 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_policy_version_status", "status IN ('active', 'superseded', 'lapsed')");
                         });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000001"),
+                            EndDate = new DateOnly(2026, 5, 31),
+                            InsuredValue = 8000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000001"),
+                            ProductCode = "standard",
+                            StartDate = new DateOnly(2026, 1, 1),
+                            Status = "superseded",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000001"),
+                            VersionNumber = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000002"),
+                            EndDate = new DateOnly(2026, 12, 31),
+                            InsuredValue = 8000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000001"),
+                            ProductCode = "comprehensive",
+                            StartDate = new DateOnly(2026, 6, 1),
+                            Status = "active",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000001"),
+                            VersionNumber = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000003"),
+                            EndDate = new DateOnly(2027, 2, 28),
+                            InsuredValue = 12000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000002"),
+                            ProductCode = "basic",
+                            StartDate = new DateOnly(2026, 3, 1),
+                            Status = "active",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000002"),
+                            VersionNumber = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000004"),
+                            EndDate = new DateOnly(2027, 1, 31),
+                            InsuredValue = 4500m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000003"),
+                            ProductCode = "standard",
+                            StartDate = new DateOnly(2026, 2, 1),
+                            Status = "active",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000003"),
+                            VersionNumber = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000005"),
+                            EndDate = new DateOnly(2027, 3, 31),
+                            InsuredValue = 15000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000004"),
+                            ProductCode = "premium",
+                            StartDate = new DateOnly(2026, 4, 1),
+                            Status = "active",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000004"),
+                            VersionNumber = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000006"),
+                            EndDate = new DateOnly(2025, 12, 31),
+                            InsuredValue = 9000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000005"),
+                            ProductCode = "comprehensive",
+                            StartDate = new DateOnly(2025, 1, 1),
+                            Status = "lapsed",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000005"),
+                            VersionNumber = 1
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Modules.Identity.Persistence.PolicyVersionDriver", b =>
@@ -300,6 +462,20 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
                         .HasDatabaseName("ix_policy_version_driver_policy_version_id_customer_id");
 
                     b.ToTable("policy_version_driver", "identity");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("70000000-0000-0000-0000-000000000001"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000003"),
+                            PolicyVersionId = new Guid("50000000-0000-0000-0000-000000000005")
+                        },
+                        new
+                        {
+                            Id = new Guid("70000000-0000-0000-0000-000000000002"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000004"),
+                            PolicyVersionId = new Guid("50000000-0000-0000-0000-000000000005")
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Modules.Identity.Persistence.Vehicle", b =>
@@ -340,6 +516,53 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
                         .HasDatabaseName("ix_vehicle_plate_number");
 
                     b.ToTable("vehicle", "identity");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000001"),
+                            Make = "Toyota",
+                            Model = "Camry",
+                            PlateNumber = "1234 AB",
+                            RegistrationExpiry = new DateOnly(2027, 3, 31),
+                            Year = 2021
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000002"),
+                            Make = "Nissan",
+                            Model = "Patrol",
+                            PlateNumber = "5678 CD",
+                            RegistrationExpiry = new DateOnly(2027, 1, 15),
+                            Year = 2019
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000003"),
+                            Make = "Hyundai",
+                            Model = "Accent",
+                            PlateNumber = "2468 EF",
+                            RegistrationExpiry = new DateOnly(2026, 9, 30),
+                            Year = 2018
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000004"),
+                            Make = "Toyota",
+                            Model = "Hilux",
+                            PlateNumber = "1357 GH",
+                            RegistrationExpiry = new DateOnly(2027, 6, 30),
+                            Year = 2022
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000005"),
+                            Make = "Kia",
+                            Model = "Sportage",
+                            PlateNumber = "9753 JK",
+                            RegistrationExpiry = new DateOnly(2027, 2, 28),
+                            Year = 2020
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Modules.Identity.Persistence.VehicleOwner", b =>
@@ -379,6 +602,38 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
                     b.ToTable("vehicle_owner", "identity", t =>
                         {
                             t.HasCheckConstraint("ck_vehicle_owner_one_owner", "num_nonnulls(customer_id, company_id) = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000001"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000001"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000002"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000001"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000003"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000002"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000003")
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000004"),
+                            CompanyId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000004")
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000005"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000005"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000005")
                         });
                 });
 
