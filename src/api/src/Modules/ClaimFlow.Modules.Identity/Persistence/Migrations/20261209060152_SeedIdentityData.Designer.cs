@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ClaimFlow.Modules.Identity.Persistence.Migrations
 {
     [DbContext(typeof(IdentityDbContext))]
-    [Migration("20261209053137_SeedIdentityData")]
+    [Migration("20261209060152_SeedIdentityData")]
     partial class SeedIdentityData
     {
         /// <inheritdoc />
@@ -368,11 +368,11 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
                         new
                         {
                             Id = new Guid("50000000-0000-0000-0000-000000000001"),
-                            EndDate = new DateOnly(2026, 5, 31),
+                            EndDate = new DateOnly(2026, 9, 30),
                             InsuredValue = 8000m,
                             PolicyId = new Guid("40000000-0000-0000-0000-000000000001"),
                             ProductCode = "standard",
-                            StartDate = new DateOnly(2026, 1, 1),
+                            StartDate = new DateOnly(2026, 7, 1),
                             Status = "superseded",
                             VehicleId = new Guid("30000000-0000-0000-0000-000000000001"),
                             VersionNumber = 1
@@ -380,11 +380,11 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
                         new
                         {
                             Id = new Guid("50000000-0000-0000-0000-000000000002"),
-                            EndDate = new DateOnly(2026, 12, 31),
+                            EndDate = new DateOnly(2027, 6, 30),
                             InsuredValue = 8000m,
                             PolicyId = new Guid("40000000-0000-0000-0000-000000000001"),
                             ProductCode = "comprehensive",
-                            StartDate = new DateOnly(2026, 6, 1),
+                            StartDate = new DateOnly(2026, 10, 1),
                             Status = "active",
                             VehicleId = new Guid("30000000-0000-0000-0000-000000000001"),
                             VersionNumber = 2

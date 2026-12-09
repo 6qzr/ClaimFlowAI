@@ -77,8 +77,8 @@ namespace ClaimFlow.Modules.Identity.Persistence.Migrations
                 columns: new[] { "id", "end_date", "insured_value", "policy_id", "product_code", "start_date", "status", "vehicle_id", "version_number" },
                 values: new object[,]
                 {
-                    { new Guid("50000000-0000-0000-0000-000000000001"), new DateOnly(2026, 5, 31), 8000m, new Guid("40000000-0000-0000-0000-000000000001"), "standard", new DateOnly(2026, 1, 1), "superseded", new Guid("30000000-0000-0000-0000-000000000001"), 1 },
-                    { new Guid("50000000-0000-0000-0000-000000000002"), new DateOnly(2026, 12, 31), 8000m, new Guid("40000000-0000-0000-0000-000000000001"), "comprehensive", new DateOnly(2026, 6, 1), "active", new Guid("30000000-0000-0000-0000-000000000001"), 2 },
+                    { new Guid("50000000-0000-0000-0000-000000000001"), new DateOnly(2026, 9, 30), 8000m, new Guid("40000000-0000-0000-0000-000000000001"), "standard", new DateOnly(2026, 7, 1), "superseded", new Guid("30000000-0000-0000-0000-000000000001"), 1 },
+                    { new Guid("50000000-0000-0000-0000-000000000002"), new DateOnly(2027, 6, 30), 8000m, new Guid("40000000-0000-0000-0000-000000000001"), "comprehensive", new DateOnly(2026, 10, 1), "active", new Guid("30000000-0000-0000-0000-000000000001"), 2 },
                     { new Guid("50000000-0000-0000-0000-000000000003"), new DateOnly(2027, 2, 28), 12000m, new Guid("40000000-0000-0000-0000-000000000002"), "basic", new DateOnly(2026, 3, 1), "active", new Guid("30000000-0000-0000-0000-000000000002"), 1 },
                     { new Guid("50000000-0000-0000-0000-000000000004"), new DateOnly(2027, 1, 31), 4500m, new Guid("40000000-0000-0000-0000-000000000003"), "standard", new DateOnly(2026, 2, 1), "active", new Guid("30000000-0000-0000-0000-000000000003"), 1 },
                     { new Guid("50000000-0000-0000-0000-000000000005"), new DateOnly(2027, 3, 31), 15000m, new Guid("40000000-0000-0000-0000-000000000004"), "premium", new DateOnly(2026, 4, 1), "active", new Guid("30000000-0000-0000-0000-000000000004"), 1 },

@@ -75,9 +75,10 @@ internal static class Seed
 
     public static readonly PolicyVersion[] PolicyVersions =
     [
-        // Two versions: upgraded from Standard to Comprehensive on 1 June (BR-POL-01, BR-POL-02).
-        new() { Id = new("50000000-0000-0000-0000-000000000001"), PolicyId = PolicyAhmedCamry, VersionNumber = 1, StartDate = new(2026, 1, 1), EndDate = new(2026, 5, 31), Status = "superseded", ProductCode = "standard", VehicleId = AhmedCamry, InsuredValue = 8000m },
-        new() { Id = new("50000000-0000-0000-0000-000000000002"), PolicyId = PolicyAhmedCamry, VersionNumber = 2, StartDate = new(2026, 6, 1), EndDate = new(2026, 12, 31), Status = "active", ProductCode = "comprehensive", VehicleId = AhmedCamry, InsuredValue = 8000m },
+        // Two versions in one 12-month term: upgraded from Standard to Comprehensive on 1 October,
+        // and still active for the final demo in January 2027 (BR-POL-01, BR-POL-02; review on #77).
+        new() { Id = new("50000000-0000-0000-0000-000000000001"), PolicyId = PolicyAhmedCamry, VersionNumber = 1, StartDate = new(2026, 7, 1), EndDate = new(2026, 9, 30), Status = "superseded", ProductCode = "standard", VehicleId = AhmedCamry, InsuredValue = 8000m },
+        new() { Id = new("50000000-0000-0000-0000-000000000002"), PolicyId = PolicyAhmedCamry, VersionNumber = 2, StartDate = new(2026, 10, 1), EndDate = new(2027, 6, 30), Status = "active", ProductCode = "comprehensive", VehicleId = AhmedCamry, InsuredValue = 8000m },
         new() { Id = new("50000000-0000-0000-0000-000000000003"), PolicyId = PolicyAhmedPatrol, VersionNumber = 1, StartDate = new(2026, 3, 1), EndDate = new(2027, 2, 28), Status = "active", ProductCode = "basic", VehicleId = AhmedPatrol, InsuredValue = 12000m },
         new() { Id = new("50000000-0000-0000-0000-000000000004"), PolicyId = PolicySalim, VersionNumber = 1, StartDate = new(2026, 2, 1), EndDate = new(2027, 1, 31), Status = "active", ProductCode = "standard", VehicleId = SalimAccent, InsuredValue = 4500m },
         new() { Id = CompanyVersion, PolicyId = PolicyCompany, VersionNumber = 1, StartDate = new(2026, 4, 1), EndDate = new(2027, 3, 31), Status = "active", ProductCode = "premium", VehicleId = CompanyHilux, InsuredValue = 15000m },
