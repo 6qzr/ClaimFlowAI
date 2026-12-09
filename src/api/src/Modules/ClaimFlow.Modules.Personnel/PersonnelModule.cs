@@ -21,7 +21,7 @@ public sealed class PersonnelModule : IModule
         services.AddModuleDbContext<PersonnelDbContext>(
             configuration, PersonnelDbContext.SchemaName);
 
-        services.AddScoped<PersonnelTokenService>();
+        services.AddSingleton<PersonnelTokenService>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)

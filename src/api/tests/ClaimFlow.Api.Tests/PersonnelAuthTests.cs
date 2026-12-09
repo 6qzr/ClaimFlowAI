@@ -14,6 +14,9 @@ public sealed class PersonnelAuthTests(
     private static readonly TimeSpan SessionLength =
         TimeSpan.FromMinutes(30);
 
+    private static readonly Guid StaffUserId =
+        Guid.Parse("11111111-1111-4111-8111-111111111111");
+
     [Theory]
     [InlineData(Roles.Supervisor, null)]
     [InlineData(Roles.SeniorSupervisor, null)]
@@ -28,7 +31,7 @@ public sealed class PersonnelAuthTests(
             .GetRequiredService<PersonnelTokenService>();
 
         var response = service.IssueForVerifiedStaff(
-            "staff-001",
+            StaffUserId,
             role,
             SessionLength,
             department);
@@ -51,8 +54,9 @@ public sealed class PersonnelAuthTests(
 
         Assert.True(result.Succeeded);
         Assert.NotNull(result.Principal);
+
         Assert.Equal(
-            "staff-001",
+            StaffUserId.ToString(),
             result.Principal.Identity!.Name);
 
         Assert.True(result.Principal.IsInRole(role));
@@ -79,7 +83,7 @@ public sealed class PersonnelAuthTests(
 
         Assert.Throws<ArgumentException>(() =>
             service.IssueForVerifiedStaff(
-                "staff-001",
+                StaffUserId,
                 role,
                 SessionLength));
     }
@@ -98,7 +102,7 @@ public sealed class PersonnelAuthTests(
 
         Assert.Throws<ArgumentException>(() =>
             service.IssueForVerifiedStaff(
-                "staff-001",
+                StaffUserId,
                 role,
                 SessionLength,
                 department));
@@ -114,7 +118,7 @@ public sealed class PersonnelAuthTests(
 
         Assert.Throws<ArgumentException>(() =>
             service.IssueForVerifiedStaff(
-                "",
+                Guid.Empty,
                 Roles.Supervisor,
                 SessionLength));
     }

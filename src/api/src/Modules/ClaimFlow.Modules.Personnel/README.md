@@ -62,7 +62,7 @@ introduced in foundation task 2.7a (PR #74).
 
 ### Implemented
 
-- Login request and response DTOs.
+- Login response DTO.
 - Internal PersonnelTokenService.
 - Dependency injection registration.
 - Token issuance for verified personnel.
@@ -78,6 +78,11 @@ Department officers require a verified department code.
 Other personnel roles must not include a department code.
 
 ### Security
+The token subject is the T5 StaffUser.Id, represented
+as a Guid and serialized as a string in the JWT.
+
+The login request contract is deferred until the Day 5
+sign-off resolves foundation open question 4.
 
 Staff identity, role and department must come from verified
 staff information, not from client-provided role values.

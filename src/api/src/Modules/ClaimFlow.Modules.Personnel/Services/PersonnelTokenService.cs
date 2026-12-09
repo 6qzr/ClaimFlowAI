@@ -6,12 +6,17 @@ namespace ClaimFlow.Modules.Personnel.Services;
 internal sealed class PersonnelTokenService(TokenService tokens)
 {
     internal LoginResponse IssueForVerifiedStaff(
-        string staffId,
+        Guid staffUserId,
         string role,
         TimeSpan sessionLength,
         string? departmentCode = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(staffId);
+        if (staffUserId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Staff user ID must not be empty.",
+                nameof(staffUserId));
+        }
 
         if (role is not (
             Roles.Supervisor or
@@ -23,7 +28,7 @@ internal sealed class PersonnelTokenService(TokenService tokens)
         }
 
         var issuedToken = tokens.Issue(new TokenRequest(
-            Subject: staffId,
+            Subject: staffUserId.ToString(),
             Role: role,
             Lifetime: sessionLength,
             Department: departmentCode));
