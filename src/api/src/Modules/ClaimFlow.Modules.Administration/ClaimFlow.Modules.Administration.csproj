@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\ClaimFlow.SharedKernel\ClaimFlow.SharedKernel.csproj" />
-  </ItemGroup>
-
-</Project>

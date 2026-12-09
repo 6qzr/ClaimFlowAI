@@ -5,14 +5,14 @@ slice end to end: Angular screens, C# endpoints and persistence, and Python AI.
 
 ## Work packages
 
-| Trainee | Name / GitHub | Module | OpenSpec change | Capabilities |
-|---|---|---|---|---|
-| T1 | @MohammedAlkahali | Identity, vehicle and policy retrieval; RAG | `add-identity-and-policy-retrieval` | customer-identity, policy-retrieval, registry-integration, policy-assistant |
-| T2 | @6qzr | Incident conversation, classification and draft | `add-incident-draft-and-classification` | incident-draft, incident-extraction, claim-classification |
-| T3 | _unassigned (not available in Week 1)_ | Document intelligence, completeness and claim receipt | `add-document-checklist-and-receipt` | document-checklist, document-intelligence, claim-submission |
-| T4 | @baraah34 | Personnel tracker, approvals, department workflow, MCP copilot | `add-personnel-workflow` | personnel-workflow, personnel-copilot |
-| T5 | @Mohammed98112 | Administration, configuration, n8n, reporting, notifications | `add-admin-rules-and-events` | platform-configuration, workflow-notifications, management-reporting |
-| All | — | Shared foundation | `add-platform-foundation` | claim-lifecycle, platform-operations, access-roles |
+| Trainee | Name / GitHub | Module | Capabilities |
+|---|---|---|---|
+| T1 | @MohammedAlkahali | Identity, vehicle and policy retrieval; RAG | customer-identity, policy-retrieval, registry-integration, policy-assistant |
+| T2 | @6qzr | Incident conversation, classification and draft | incident-draft, incident-extraction, claim-classification |
+| T3 | _unassigned (not available in Week 1)_ | Document intelligence, completeness and claim receipt | document-checklist, document-intelligence, claim-submission |
+| T4 | @baraah34 | Personnel tracker, approvals, department workflow, MCP copilot | personnel-workflow, personnel-copilot |
+| T5 | @Mohammed98112 | Administration, configuration, n8n, reporting, notifications | platform-configuration, workflow-notifications, management-reporting |
+| All | — | Shared foundation | claim-lifecycle, platform-operations, access-roles |
 
 ## Dependency contracts
 

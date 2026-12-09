@@ -1,0 +1,9 @@
+[project]
+name = "ai"
+version = "0.1.0"
+description = "ClaimFlow AI service (FastAPI)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.166.0",
+    "uvicorn[standard]>=0.56.0",
+]
