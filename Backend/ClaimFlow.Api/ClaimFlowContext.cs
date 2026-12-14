@@ -17,4 +17,9 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     public DbSet<PolicyVersionDriver> PolicyVersionDrivers => Set<PolicyVersionDriver>();
     public DbSet<OtpChallenge> OtpChallenges => Set<OtpChallenge>();
     public DbSet<VerifiedSession> VerifiedSessions => Set<VerifiedSession>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ClaimFlowContext).Assembly);
+    }
 }
