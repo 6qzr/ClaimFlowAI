@@ -81,3 +81,38 @@ AI usage log.
 
 The first AI-built attempt (Days 1 to 4) is kept for comparison in the tag `ai-baseline-9dec` and the
 branch `ai/first-attempt`.
+
+## Personnel UI
+
+The Personnel UI provides two initial dashboards for insurance staff.
+
+### Supervisor Dashboard
+
+- Displays the total number of claims.
+- Displays claim references and statuses.
+
+Route: `/personnel/supervisor`
+
+### Department Dashboard
+
+- Displays the total number of components.
+- Displays claim references, component names and statuses.
+
+Route: `/personnel/department`
+
+### How to Run
+
+```powershell
+cd Frontend
+npm.cmd install
+npx.cmd ng serve
+```
+
+### Tests
+
+```powershell
+npx.cmd ng test --watch=false
+```
+
+Both dashboards currently use synthetic mock data.
+Backend integration and authentication will be added later.
