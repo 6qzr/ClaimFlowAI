@@ -1,0 +1,107 @@
+# T2 Incident Contracts: Draft API and Sample Payloads
+
+Owner: T2
+Issue: #98
+Consumers: T1 (who the reporter is), T3 and T4 (read the draft summary)
+
+These are the Sprint 1 endpoints of the incident draft. They run without the AI service: the
+customer types the facts, and the AI only suggests facts in Sprint 2. Everything here is
+synthetic data.
+
+## 1. Rules the endpoints follow
+
+| Rule | What the API does |
+|---|---|
+| The reporter comes from the server | The API reads the reporter from the signed-in session, never from the request body. Until T1's sign-in exists, a development stub returns one synthetic customer. |
+| A customer never sees another customer's draft | A draft that belongs to someone else returns `404`, the same as a draft that does not exist, so its existence is not revealed. |
+| BR-INC-01 | Every write updates `lastActivityAt`. |
+| BR-INC-03 | A new draft starts with `incident_date`, `location` and `description` in state `Unknown` with no value. |
+| BR-INC-06 | Those three facts are the ones the customer needs before leaving the draft (components come in Sprint 2). |
+
+## 2. Endpoints
+
+Base path: `/api/incidents`. Requests and responses are JSON; field names are camelCase and
+enum values are strings. Errors use the standard problem details format (`application/problem+json`).
+
+| Method and path | Purpose | Success | Errors |
+|---|---|---|---|
+| `POST /drafts` | Start a new draft for the signed-in customer | `201` with the draft, `Location` header | `401` |
+| `GET /drafts/{id}` | Resume a draft: facts and conversation | `200` with the draft | `401`, `404` |
+| `POST /drafts/{id}/messages` | Save one customer message | `201` with the draft | `400` empty text, `401`, `404` |
+| `PUT /drafts/{id}/facts/{name}` | Customer types or clears one fact | `200` with the draft | `400` unknown fact name, `401`, `404` |
+
+Every endpoint returns the whole draft, so the web app never has to merge partial updates.
+
+## 3. Sample payloads
+
+### Start a draft
+
+`POST /api/incidents/drafts` with no body.
+
+```json
+{
+  "id": "6f1c2b9e-0000-4000-8000-0000000000c1",
+  "status": "Draft",
+  "createdAt": "2026-12-16T09:15:00+04:00",
+  "lastActivityAt": "2026-12-16T09:15:00+04:00",
+  "facts": [
+    { "name": "incident_date", "value": null, "state": "Unknown", "source": "Customer", "sourceText": null },
+    { "name": "location", "value": null, "state": "Unknown", "source": "Customer", "sourceText": null },
+    { "name": "description", "value": null, "state": "Unknown", "source": "Customer", "sourceText": null }
+  ],
+  "messages": []
+}
+```
+
+### Save a message
+
+`POST /api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1/messages`
+
+```json
+{ "text": "A car hit mine while it was parked at City Centre Muscat" }
+```
+
+Response `201`: the draft, with the message added. The server sets `seq` and `createdAt`.
+
+```json
+{
+  "id": "6f1c2b9e-0000-4000-8000-0000000000c1",
+  "status": "Draft",
+  "lastActivityAt": "2026-12-16T09:16:10+04:00",
+  "facts": [ "...unchanged..." ],
+  "messages": [
+    { "seq": 1, "author": "Customer", "text": "A car hit mine while it was parked at City Centre Muscat", "createdAt": "2026-12-16T09:16:10+04:00" }
+  ]
+}
+```
+
+### Type a fact
+
+`PUT /api/incidents/drafts/6f1c2b9e-0000-4000-8000-0000000000c1/facts/location`
+
+```json
+{ "value": "City Centre Muscat, car park level 1" }
+```
+
+Response `200`: the fact is now `{ "name": "location", "value": "City Centre Muscat, car park level 1", "state": "Confirmed", "source": "Customer", "sourceText": null }`.
+A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the fact back to `Unknown`.
+
+### Someone else's draft
+
+`GET /api/incidents/drafts/{id of another customer's draft}`
+
+```json
+{ "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5", "title": "Not Found", "status": 404 }
+```
+
+## 4. Consumed contracts
+
+| Contract | Owner | Until it is real |
+|---|---|---|
+| The signed-in customer's ID | T1 | A development stub returns one synthetic customer ID |
+
+## 5. Open questions
+
+1. (PO) Besides the three facts in BR-INC-06, which facts should the draft ask for (other parties, police report, parked or moving)?
+2. (T1) Which claim from T1's session identifies the reporter: a customer ID, or a policy ID for a policy-only session?
+3. (T3, T4) Is this draft shape enough for your read-only views, or do you need a smaller summary endpoint?
