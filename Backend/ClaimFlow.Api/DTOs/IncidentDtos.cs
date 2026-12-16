@@ -1,0 +1,19 @@
+namespace ClaimFlow.Api.DTOs;
+
+// What the API returns for a draft: the claim, its facts and its conversation.
+// Enums are sent as text ("Unknown", "Customer") to match the contract (#98).
+public record DraftResponse(
+    Guid Id,
+    string Status,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset LastActivityAt,
+    List<FactResponse> Facts,
+    List<MessageResponse> Messages);
+
+public record FactResponse(string Name, string? Value, string State, string Source, string? SourceText);
+
+public record MessageResponse(int Seq, string Author, string Text, DateTimeOffset CreatedAt);
+
+public record AddMessageRequest(string Text);
+
+public record SetFactRequest(string? Value);
