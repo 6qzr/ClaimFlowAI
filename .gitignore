@@ -12,6 +12,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+.vs/
 *.swp
 
 # .NET

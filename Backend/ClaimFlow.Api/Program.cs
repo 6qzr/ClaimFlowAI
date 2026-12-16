@@ -1,5 +1,6 @@
 using ClaimFlow.Api;
 using Microsoft.EntityFrameworkCore;
+using ClaimFlow.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,9 +12,11 @@ builder.Services.AddOpenApi();
 
 // PostgreSQL from docker compose; the connection string is a user secret (see README).
 builder.Services.AddDbContext<ClaimFlowContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("ClaimFlow")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("ClaimFlow"))
+           // Tables and columns in snake_case: IncidentFact.ClaimId -> incident_facts.claim_id
+           .UseSnakeCaseNamingConvention());
 builder.Services.AddHealthChecks().AddDbContextCheck<ClaimFlowContext>();
-
+builder.Services.AddScoped<PersonnelService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
