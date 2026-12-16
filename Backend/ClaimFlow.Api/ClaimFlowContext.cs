@@ -12,19 +12,18 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Starting values from docs/product/assumed-business-rules.md (ASSUMED v0.1)
-        var seededAt = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
-        Setting Seed(string key, string value) => new() { Key = key, Value = value, UpdatedAt = seededAt };
+        var date = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
 
         modelBuilder.Entity<Setting>().HasData(
-            Seed("escalation.unassigned_working_days", "1"),
-            Seed("escalation.review_working_days", "2"),
-            Seed("info_request.max_days", "14"),
-            Seed("info_request.reminder_day", "7"),
-            Seed("notification.max_retries", "3"),
-            Seed("upload.max_file_mb", "10"),
-            Seed("upload.max_files_per_claim", "25"),
-            Seed("upload.allowed_types", "pdf,jpeg,png"),
-            Seed("calendar.working_days", "sun,mon,tue,wed,thu"),
-            Seed("classification.min_confidence", "0.6"));
+            new Setting { Key = "escalation.unassigned_working_days", Value = "1", UpdatedAt = date },
+            new Setting { Key = "escalation.review_working_days", Value = "2", UpdatedAt = date },
+            new Setting { Key = "info_request.max_days", Value = "14", UpdatedAt = date },
+            new Setting { Key = "info_request.reminder_day", Value = "7", UpdatedAt = date },
+            new Setting { Key = "notification.max_retries", Value = "3", UpdatedAt = date },
+            new Setting { Key = "upload.max_file_mb", Value = "10", UpdatedAt = date },
+            new Setting { Key = "upload.max_files_per_claim", Value = "25", UpdatedAt = date },
+            new Setting { Key = "upload.allowed_types", Value = "pdf,jpeg,png", UpdatedAt = date },
+            new Setting { Key = "calendar.working_days", Value = "sun,mon,tue,wed,thu", UpdatedAt = date },
+            new Setting { Key = "classification.min_confidence", Value = "0.6", UpdatedAt = date });
     }
 }
