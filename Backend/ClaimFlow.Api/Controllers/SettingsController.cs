@@ -8,8 +8,15 @@ namespace ClaimFlow.Api.Controllers;
 // TODO: only administrators may call this. There is no sign-in yet.
 [ApiController]
 [Route("api/admin/settings")]
-public class SettingsController(ClaimFlowContext db) : ControllerBase
+public class SettingsController : ControllerBase
 {
+    private readonly ClaimFlowContext db;
+
+    public SettingsController(ClaimFlowContext context)
+    {
+        db = context;
+    }
+
     [HttpGet]
     public async Task<IActionResult> List()
     {
@@ -41,20 +48,25 @@ public class SettingsController(ClaimFlowContext db) : ControllerBase
     {
         if (key == "upload.allowed_types")
         {
-            return value.Split(',').All(v => v is "pdf" or "jpeg" or "png");
+            string[] types = ["pdf", "jpeg", "png"];
+            return value.Split(',').All(v => types.Contains(v));
         }
 
         if (key == "calendar.working_days")
         {
-            return value.Split(',').All(v => v is "sun" or "mon" or "tue" or "wed" or "thu" or "fri" or "sat");
+            string[] days = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+            return value.Split(',').All(v => days.Contains(v));
         }
 
         if (key == "classification.min_confidence")
         {
-            return double.TryParse(value, CultureInfo.InvariantCulture, out var number) && number is >= 0 and <= 1;
+            // InvariantCulture: always read "0.6" with a dot, on any computer
+            bool isNumber = double.TryParse(value, CultureInfo.InvariantCulture, out double number);
+            return isNumber && number >= 0 && number <= 1;
         }
 
         // All other settings are whole numbers above zero
-        return int.TryParse(value, out var whole) && whole > 0;
+        bool isWhole = int.TryParse(value, out int whole);
+        return isWhole && whole > 0;
     }
 }
