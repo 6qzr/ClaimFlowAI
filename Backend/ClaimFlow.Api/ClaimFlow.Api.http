@@ -3,3 +3,36 @@
 GET {{ClaimFlow.Api_HostAddress}}/health
 
 ###
+
+### Incident draft demo (T2). Run the requests in order: each one uses the draft created by the first.
+
+# @name createDraft
+POST {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts
+
+###
+
+@draftId = {{createDraft.response.body.$.id}}
+
+POST {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{draftId}}/messages
+Content-Type: application/json
+
+{ "text": "A car hit mine while it was parked at City Centre Muscat" }
+
+###
+
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{draftId}}/facts/location
+Content-Type: application/json
+
+{ "value": "City Centre Muscat" }
+
+###
+
+# Resume: the facts and the conversation come back.
+GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{draftId}}
+
+###
+
+# A draft that doesn't exist (or belongs to someone else): 404.
+GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/00000000-0000-0000-0000-000000000001
+
+###
