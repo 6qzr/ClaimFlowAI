@@ -19,6 +19,7 @@ builder.Services.AddDbContext<ClaimFlowContext>(options =>
 builder.Services.AddHealthChecks().AddDbContextCheck<ClaimFlowContext>();
 builder.Services.AddScoped<PersonnelService>();
 builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
+builder.Services.AddScoped<IncidentService>();
 // Development stand-in for T1's sign-in: who the caller is comes from the server.
 builder.Services.AddScoped<ICurrentCustomer, DevelopmentCustomer>();
 var app = builder.Build();
