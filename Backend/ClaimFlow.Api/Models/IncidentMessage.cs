@@ -1,8 +1,11 @@
 using ClaimFlow.Api.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClaimFlow.Api.Models;
 
 // One message in the incident conversation, kept so nothing the customer said is lost.
+// Each position is used once, so two requests at the same moment can't both save message 5.
+[Index(nameof(ClaimId), nameof(Seq), IsUnique = true)]
 public class IncidentMessage
 {
     public Guid Id { get; set; }

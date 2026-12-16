@@ -1,9 +1,12 @@
 using ClaimFlow.Api.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClaimFlow.Api.Models;
 
 // One fact about the incident, such as incident_date or location.
 // A fact the customer has not given stays Unknown with no value (BR-INC-03).
+// At most one row per fact name in a claim, so saving a fact updates it.
+[Index(nameof(ClaimId), nameof(Name), IsUnique = true)]
 public class IncidentFact
 {
     public Guid Id { get; set; }
