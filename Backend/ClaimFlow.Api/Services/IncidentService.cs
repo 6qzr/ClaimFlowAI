@@ -15,6 +15,12 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
     // The facts BR-INC-06 needs before the customer can leave the draft.
     public static readonly string[] FactNames = ["incident_date", "location", "description"];
 
+    // BR-INC-01: a draft expires after 30 days without activity. Until the clean-up job
+    // deletes expired drafts, they are treated as gone: they can't be resumed or changed.
+    public const int ExpiryDays = 30;
+
+    private static DateTimeOffset ActiveSince() => DateTimeOffset.UtcNow.AddDays(-ExpiryDays);
+
     public async Task<DraftResponse> CreateDraftAsync()
     {
         var now = DateTimeOffset.UtcNow;
@@ -44,13 +50,13 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
 
     public async Task<DraftResponse?> GetDraftAsync(Guid id)
     {
-        var claim = await drafts.FindOwnDraftAsync(id, customer.Id);
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id, ActiveSince());
         return claim == null ? null : ToResponse(claim);
     }
 
     public async Task<DraftResponse?> AddMessageAsync(Guid id, string text)
     {
-        var claim = await drafts.FindOwnDraftAsync(id, customer.Id);
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id, ActiveSince());
         if (claim == null)
         {
             return null;
@@ -72,7 +78,7 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
 
     public async Task<DraftResponse?> SetFactAsync(Guid id, string name, string? value)
     {
-        var claim = await drafts.FindOwnDraftAsync(id, customer.Id);
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id, ActiveSince());
         var fact = claim?.Facts.SingleOrDefault(f => f.Name == name);
         if (claim == null || fact == null)
         {

@@ -2,6 +2,7 @@ using ClaimFlow.Api.Repositories;
 using ClaimFlow.Api.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ClaimFlow.Api.Tests;
 
@@ -23,10 +24,20 @@ public class IncidentServiceTests : IDisposable
     // Same naming as Program.cs, so check constraints and raw SQL written with
     // snake_case column names work here too.
     private ClaimFlowContext NewContext() =>
-        new(new DbContextOptionsBuilder<ClaimFlowContext>()
+        new SqliteClaimFlowContext(new DbContextOptionsBuilder<ClaimFlowContext>()
             .UseSqlite(connection)
             .UseSnakeCaseNamingConvention()
             .Options);
+
+    // SQLite can't compare or sort DateTimeOffset values, so the expiry query would not
+    // translate (see "SQLite Database Provider - Limitations" in the EF Core docs). Storing
+    // them as numbers with a value converter, in the test database only, works around it;
+    // PostgreSQL needs nothing.
+    private class SqliteClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : ClaimFlowContext(options)
+    {
+        protected override void ConfigureConventions(ModelConfigurationBuilder builder) =>
+            builder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+    }
 
     private IncidentService ServiceFor(string customerId) =>
         new(new IncidentRepository(NewContext()), new FixedCustomer(customerId));
@@ -94,5 +105,24 @@ public class IncidentServiceTests : IDisposable
         var cleared = await ServiceFor("customer-a").SetFactAsync(created.Id, "location", null);
         location = cleared!.Facts.Single(f => f.Name == "location");
         Assert.Equal((null, "Unknown"), (location.Value, location.State));
+    }
+
+    [Fact]
+    public async Task Draft_without_activity_for_30_days_has_expired()
+    {
+        var created = await ServiceFor("customer-a").CreateDraftAsync();
+        await SetLastActivityAsync(created.Id, DateTimeOffset.UtcNow.AddDays(-31));
+
+        var service = ServiceFor("customer-a");
+        Assert.Null(await service.GetDraftAsync(created.Id));
+        Assert.Null(await service.AddMessageAsync(created.Id, "still there?"));
+    }
+
+    private async Task SetLastActivityAsync(Guid id, DateTimeOffset when)
+    {
+        using var db = NewContext();
+        var claim = await db.Claims.SingleAsync(c => c.Id == id);
+        claim.LastActivityAt = when;
+        await db.SaveChangesAsync();
     }
 }
