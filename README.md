@@ -100,6 +100,40 @@ them once, before the first start: `docker compose down -v --remove-orphans`.
 or passwords; keep the database password in `.env` and the connection string in
 `dotnet user-secrets`.
 
+## Personnel UI
+
+The Personnel UI provides two initial dashboards for insurance staff.
+
+### Supervisor Dashboard
+
+- Displays the total number of claims.
+- Displays claim references and statuses.
+
+Route: `/personnel/supervisor`
+
+### Department Dashboard
+
+- Displays the total number of components.
+- Displays claim references, component names and statuses.
+
+Route: `/personnel/department`
+
+### How to Run
+
+```powershell
+cd Frontend
+npm.cmd install
+npx.cmd ng serve
+```
+
+### Tests
+
+```powershell
+npx.cmd ng test --watch=false
+```
+
+Both dashboards currently use synthetic mock data.
+Backend integration and authentication will be added later.
 ## Personnel API
 
 The Personnel API provides the initial skeleton
