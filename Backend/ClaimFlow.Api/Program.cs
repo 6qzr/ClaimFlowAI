@@ -1,5 +1,7 @@
 using ClaimFlow.Api;
 using Microsoft.EntityFrameworkCore;
+using ClaimFlow.Api.Repositories;
+using ClaimFlow.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,9 +13,25 @@ builder.Services.AddOpenApi();
 
 // PostgreSQL from docker compose; the connection string is a user secret (see README).
 builder.Services.AddDbContext<ClaimFlowContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("ClaimFlow")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("ClaimFlow"))
+           // Tables and columns in snake_case: IncidentFact.ClaimId -> incident_facts.claim_id
+           .UseSnakeCaseNamingConvention());
 builder.Services.AddHealthChecks().AddDbContextCheck<ClaimFlowContext>();
+builder.Services.AddScoped<PersonnelService>();
 
+// CORS: browsers may call the API only from the web app's own address(es).
+// The list comes from configuration (appsettings.Development.json for local work),
+// so each environment names its own origins and nothing is open to every site.
+var webOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+    options.AddPolicy("WebApp", policy => policy
+        .WithOrigins(webOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
+builder.Services.AddScoped<IncidentService>();
+// Development stand-in for T1's sign-in: who the caller is comes from the server.
+builder.Services.AddScoped<ICurrentCustomer, DevelopmentCustomer>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -23,6 +41,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("WebApp");
 
 app.UseAuthorization();
 

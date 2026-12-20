@@ -1,0 +1,27 @@
+<div class="container">
+
+  <h1>Supervisor Dashboard</h1>
+
+  <p>Total Claims: {{ claims.length }}</p>
+
+  <h2>Claims Queue</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Claim Reference</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      @for (claim of claims; track claim.reference) {
+        <tr>
+          <td>{{ claim.reference }}</td>
+          <td>{{ claim.status }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+</div>
