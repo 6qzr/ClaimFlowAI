@@ -6,23 +6,23 @@ namespace ClaimFlow.Api.Tests;
 // Each test gets its own temporary folder, deleted afterwards, so tests never touch real uploads.
 public class DocumentStorageTests : IDisposable
 {
-    private readonly string _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-    private readonly LocalDocumentStorage _storage;
+    private readonly string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    private readonly LocalDocumentStorage storage;
 
-    public DocumentStorageTests() => _storage = new LocalDocumentStorage(_folder);
+    public DocumentStorageTests() => storage = new LocalDocumentStorage(folder);
 
     // xUnit creates a new instance per test and calls Dispose after it.
     public void Dispose()
     {
-        if (Directory.Exists(_folder))
+        if (Directory.Exists(folder))
         {
-            Directory.Delete(_folder, recursive: true);
+            Directory.Delete(folder, recursive: true);
         }
     }
 
     private static readonly byte[] Pdf = [.. "%PDF-1.7 synthetic test file"u8];
 
-    private bool NothingStored() => !Directory.Exists(_folder) || !Directory.EnumerateFiles(_folder).Any();
+    private bool NothingStored() => !Directory.Exists(folder) || !Directory.EnumerateFiles(folder).Any();
 
     private static byte[] PdfOfSize(long size)
     {
@@ -32,9 +32,9 @@ public class DocumentStorageTests : IDisposable
     }
 
     [Fact]
-    public async Task SavesPdfUnderGeneratedKeyWithChecksum()
+    public async Task Pdf_is_saved_under_a_generated_key_with_its_checksum()
     {
-        var result = await _storage.SaveAsync(new MemoryStream(Pdf));
+        var result = await storage.SaveAsync(new MemoryStream(Pdf));
 
         Assert.Null(result.ErrorCode);
         Assert.NotNull(result.File);
@@ -42,16 +42,16 @@ public class DocumentStorageTests : IDisposable
         Assert.Equal(Pdf.Length, result.File.SizeBytes);
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(Pdf)), result.File.Sha256);
         Assert.Matches("^[0-9a-f]{32}$", result.File.Key);
-        Assert.True(File.Exists(Path.Combine(_folder, result.File.Key)));
+        Assert.True(File.Exists(Path.Combine(folder, result.File.Key)));
     }
 
     [Fact]
-    public async Task RejectsRenamedExecutable()
+    public async Task Renamed_executable_is_refused()
     {
         // Windows executables start with "MZ", whatever the file is called.
         byte[] executable = [.. "MZ synthetic executable"u8];
 
-        var result = await _storage.SaveAsync(new MemoryStream(executable));
+        var result = await storage.SaveAsync(new MemoryStream(executable));
 
         Assert.Equal("unsupported_file_type", result.ErrorCode);
         Assert.Null(result.File);
@@ -59,9 +59,9 @@ public class DocumentStorageTests : IDisposable
     }
 
     [Fact]
-    public async Task RejectsFileOverTenMegabytes()
+    public async Task File_over_ten_megabytes_is_refused()
     {
-        var result = await _storage.SaveAsync(new MemoryStream(PdfOfSize(LocalDocumentStorage.MaxBytes + 1)));
+        var result = await storage.SaveAsync(new MemoryStream(PdfOfSize(LocalDocumentStorage.MaxBytes + 1)));
 
         Assert.Equal("file_too_large", result.ErrorCode);
         Assert.Null(result.File);
@@ -69,9 +69,9 @@ public class DocumentStorageTests : IDisposable
     }
 
     [Fact]
-    public async Task AcceptsFileOfExactlyTenMegabytes()
+    public async Task File_of_exactly_ten_megabytes_is_accepted()
     {
-        var result = await _storage.SaveAsync(new MemoryStream(PdfOfSize(LocalDocumentStorage.MaxBytes)));
+        var result = await storage.SaveAsync(new MemoryStream(PdfOfSize(LocalDocumentStorage.MaxBytes)));
 
         Assert.Null(result.ErrorCode);
         Assert.Equal(LocalDocumentStorage.MaxBytes, result.File!.SizeBytes);
@@ -80,30 +80,30 @@ public class DocumentStorageTests : IDisposable
     [Theory]
     [InlineData("FFD8FFE0", "image/jpeg")]
     [InlineData("89504E470D0A1A0A", "image/png")]
-    public async Task DetectsJpegAndPng(string signatureHex, string expectedType)
+    public async Task Jpeg_and_png_are_detected(string signatureHex, string expectedType)
     {
         byte[] bytes = [.. Convert.FromHexString(signatureHex), 1, 2, 3];
 
-        var result = await _storage.SaveAsync(new MemoryStream(bytes));
+        var result = await storage.SaveAsync(new MemoryStream(bytes));
 
         Assert.Equal(expectedType, result.File!.ContentType);
     }
 
     [Fact]
-    public async Task RejectsEmptyFile()
+    public async Task Empty_file_is_refused()
     {
-        var result = await _storage.SaveAsync(new MemoryStream());
+        var result = await storage.SaveAsync(new MemoryStream());
 
         Assert.Equal("unsupported_file_type", result.ErrorCode);
         Assert.True(NothingStored());
     }
 
     [Fact]
-    public async Task OpenReturnsSavedBytes()
+    public async Task Open_returns_the_saved_bytes()
     {
-        var saved = await _storage.SaveAsync(new MemoryStream(Pdf));
+        var saved = await storage.SaveAsync(new MemoryStream(Pdf));
 
-        using var stream = _storage.Open(saved.File!.Key);
+        using var stream = storage.Open(saved.File!.Key);
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy);
 
@@ -114,14 +114,14 @@ public class DocumentStorageTests : IDisposable
     [InlineData(@"..\appsettings.json")]
     [InlineData("../appsettings.json")]
     [InlineData("")]
-    public void OpenRefusesAnythingButAKey(string key)
+    public void Open_refuses_anything_but_a_key(string key)
     {
-        Assert.Throws<ArgumentException>(() => _storage.Open(key));
+        Assert.Throws<ArgumentException>(() => storage.Open(key));
     }
 
     [Fact]
-    public void OpenUnknownKeyThrowsFileNotFound()
+    public void Open_unknown_key_throws_file_not_found()
     {
-        Assert.Throws<FileNotFoundException>(() => _storage.Open(Guid.NewGuid().ToString("N")));
+        Assert.Throws<FileNotFoundException>(() => storage.Open(Guid.NewGuid().ToString("N")));
     }
 }
