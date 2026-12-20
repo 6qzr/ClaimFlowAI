@@ -1,0 +1,107 @@
+using ClaimFlow.Api.DTOs;
+using ClaimFlow.Api.Enums;
+using ClaimFlow.Api.Models;
+using ClaimFlow.Api.Repositories;
+
+namespace ClaimFlow.Api.Services;
+
+// The incident draft: start it, resume it, save what the customer says.
+// Every method returns null when the draft doesn't exist OR belongs to someone else,
+// so the controller answers 404 in both cases and never reveals another customer's draft.
+// IDs are left to EF Core: it generates a Guid when a new row is added. Setting one by hand
+// on a child of a loaded claim makes EF think the row already exists and UPDATE it.
+public class IncidentService(IIncidentRepository drafts, ICurrentCustomer customer)
+{
+    // The facts BR-INC-06 needs before the customer can leave the draft.
+    public static readonly string[] FactNames = ["incident_date", "location", "description"];
+
+    public async Task<DraftResponse> CreateDraftAsync()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var claim = new Claim
+        {
+            Status = ClaimStatus.Draft,
+            ReporterId = customer.Id,
+            CreatedAt = now,
+            LastActivityAt = now,
+        };
+
+        // Every fact starts Unknown with no value: the system never guesses (BR-INC-03).
+        foreach (var name in FactNames)
+        {
+            claim.Facts.Add(new IncidentFact
+            {
+                Name = name,
+                State = FactState.Unknown,
+                Source = FactSource.Customer,
+            });
+        }
+
+        drafts.Add(claim);
+        await drafts.SaveChangesAsync();
+        return ToResponse(claim);
+    }
+
+    public async Task<DraftResponse?> GetDraftAsync(Guid id)
+    {
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id);
+        return claim == null ? null : ToResponse(claim);
+    }
+
+    public async Task<DraftResponse?> AddMessageAsync(Guid id, string text)
+    {
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id);
+        if (claim == null)
+        {
+            return null;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        claim.Messages.Add(new IncidentMessage
+        {
+            Seq = claim.Messages.Count == 0 ? 1 : claim.Messages.Max(m => m.Seq) + 1,
+            Author = MessageAuthor.Customer,
+            Text = text.Trim(),
+            CreatedAt = now,
+        });
+        claim.LastActivityAt = now; // BR-INC-01: activity keeps the draft alive
+
+        await drafts.SaveChangesAsync();
+        return ToResponse(claim);
+    }
+
+    public async Task<DraftResponse?> SetFactAsync(Guid id, string name, string? value)
+    {
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id);
+        var fact = claim?.Facts.SingleOrDefault(f => f.Name == name);
+        if (claim == null || fact == null)
+        {
+            return null;
+        }
+
+        // A value the customer typed is confirmed; an empty one goes back to Unknown.
+        var clear = string.IsNullOrWhiteSpace(value);
+        fact.Value = clear ? null : value!.Trim();
+        fact.State = clear ? FactState.Unknown : FactState.Confirmed;
+        fact.Source = FactSource.Customer;
+        fact.SourceText = null;
+        claim.LastActivityAt = DateTimeOffset.UtcNow;
+
+        await drafts.SaveChangesAsync();
+        return ToResponse(claim);
+    }
+
+    private static DraftResponse ToResponse(Claim claim) => new(
+        claim.Id,
+        claim.Status.ToString(),
+        claim.CreatedAt,
+        claim.LastActivityAt,
+        claim.Facts
+            .OrderBy(f => Array.IndexOf(FactNames, f.Name))
+            .Select(f => new FactResponse(f.Name, f.Value, f.State.ToString(), f.Source.ToString(), f.SourceText))
+            .ToList(),
+        claim.Messages
+            .OrderBy(m => m.Seq)
+            .Select(m => new MessageResponse(m.Seq, m.Author.ToString(), m.Text, m.CreatedAt))
+            .ToList());
+}

@@ -1,0 +1,49 @@
+using ClaimFlow.Api.DTOs;
+using ClaimFlow.Api.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ClaimFlow.Api.Controllers;
+
+// The incident draft endpoints from the T2 contract (docs/design/t2-incident-contracts.md).
+[ApiController]
+[Route("api/incidents/drafts")]
+public class IncidentController(IncidentService incidents) : ControllerBase
+{
+    [HttpPost]
+    public async Task<ActionResult<DraftResponse>> Create()
+    {
+        var draft = await incidents.CreateDraftAsync();
+        return CreatedAtAction(nameof(Get), new { id = draft.Id }, draft);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<DraftResponse>> Get(Guid id)
+    {
+        var draft = await incidents.GetDraftAsync(id);
+        return draft == null ? NotFound() : Ok(draft);
+    }
+
+    [HttpPost("{id:guid}/messages")]
+    public async Task<ActionResult<DraftResponse>> AddMessage(Guid id, AddMessageRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Text))
+        {
+            return Problem("The message is empty.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var draft = await incidents.AddMessageAsync(id, request.Text);
+        return draft == null ? NotFound() : StatusCode(StatusCodes.Status201Created, draft);
+    }
+
+    [HttpPut("{id:guid}/facts/{name}")]
+    public async Task<ActionResult<DraftResponse>> SetFact(Guid id, string name, SetFactRequest request)
+    {
+        if (!IncidentService.FactNames.Contains(name))
+        {
+            return Problem($"'{name}' is not a fact of the incident draft.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var draft = await incidents.SetFactAsync(id, name, request.Value);
+        return draft == null ? NotFound() : Ok(draft);
+    }
+}

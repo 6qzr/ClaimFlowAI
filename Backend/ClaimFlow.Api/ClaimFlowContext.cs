@@ -7,6 +7,11 @@ namespace ClaimFlow.Api;
 // then create a migration: dotnet ef migrations add <Name>
 public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbContext(options)
 {
+    // T2: incident drafts
+    public DbSet<Claim> Claims => Set<Claim>();
+    public DbSet<IncidentFact> IncidentFacts => Set<IncidentFact>();
+    public DbSet<IncidentMessage> IncidentMessages => Set<IncidentMessage>();
+
     // T1: identity, vehicles and policies
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Company> Companies => Set<Company>();
@@ -20,6 +25,14 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Loads every IEntityTypeConfiguration class in Configurations/.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ClaimFlowContext).Assembly);
+
+        // Store enums as text ("Draft", "Confirmed"), not numbers, so the data stays
+        // readable in psql and reordering an enum can't change what old rows mean.
+        modelBuilder.Entity<Claim>().Property(c => c.Status).HasConversion<string>();
+        modelBuilder.Entity<IncidentFact>().Property(f => f.State).HasConversion<string>();
+        modelBuilder.Entity<IncidentFact>().Property(f => f.Source).HasConversion<string>();
+        modelBuilder.Entity<IncidentMessage>().Property(m => m.Author).HasConversion<string>();
     }
 }
