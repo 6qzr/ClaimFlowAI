@@ -20,8 +20,13 @@ public class IncidentServiceTests : IDisposable
 
     public void Dispose() => connection.Dispose();
 
+    // Same naming as Program.cs, so check constraints and raw SQL written with
+    // snake_case column names work here too.
     private ClaimFlowContext NewContext() =>
-        new(new DbContextOptionsBuilder<ClaimFlowContext>().UseSqlite(connection).Options);
+        new(new DbContextOptionsBuilder<ClaimFlowContext>()
+            .UseSqlite(connection)
+            .UseSnakeCaseNamingConvention()
+            .Options);
 
     private IncidentService ServiceFor(string customerId) =>
         new(new IncidentRepository(NewContext()), new FixedCustomer(customerId));
