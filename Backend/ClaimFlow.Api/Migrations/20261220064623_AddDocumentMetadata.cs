@@ -17,7 +17,8 @@ namespace ClaimFlow.Api.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     claim_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    document_type = table.Column<string>(type: "text", nullable: false),
+                    document_type_code = table.Column<string>(type: "text", nullable: false),
+                    current_version = table.Column<int>(type: "integer", nullable: false),
                     status = table.Column<string>(type: "text", nullable: false),
                     reason = table.Column<string>(type: "text", nullable: true)
                 },

@@ -13,8 +13,12 @@ public class ClaimDocument
     // Filled in by EF Core when the document is loaded.
     public Claim Claim { get; set; } = null!;
 
-    // T5's document type code, such as police_report. No foreign key to T5's tables.
-    public string DocumentType { get; set; } = "";
+    // T5's document type code, such as police_report. A plain code until T5's DocumentType
+    // table exists (ERD open question 3), then it can become a foreign key.
+    public string DocumentTypeCode { get; set; } = "";
+
+    // The version number of the file currently in use; older versions stay for staff.
+    public int CurrentVersion { get; set; }
 
     // Exactly one status, with a plain reason (BR-DOC-03).
     public DocumentStatus Status { get; set; }

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ClaimFlow.Api.Migrations
 {
     [DbContext(typeof(ClaimFlowContext))]
-    [Migration("20261220061256_AddDocumentMetadata")]
+    [Migration("20261220064623_AddDocumentMetadata")]
     partial class AddDocumentMetadata
     {
         /// <inheritdoc />
@@ -67,10 +67,14 @@ namespace ClaimFlow.Api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("claim_id");
 
-                    b.Property<string>("DocumentType")
+                    b.Property<int>("CurrentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_version");
+
+                    b.Property<string>("DocumentTypeCode")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("document_type");
+                        .HasColumnName("document_type_code");
 
                     b.Property<string>("Reason")
                         .HasColumnType("text")

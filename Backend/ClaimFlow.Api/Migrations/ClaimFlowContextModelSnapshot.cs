@@ -64,10 +64,14 @@ namespace ClaimFlow.Api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("claim_id");
 
-                    b.Property<string>("DocumentType")
+                    b.Property<int>("CurrentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_version");
+
+                    b.Property<string>("DocumentTypeCode")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("document_type");
+                        .HasColumnName("document_type_code");
 
                     b.Property<string>("Reason")
                         .HasColumnType("text")
