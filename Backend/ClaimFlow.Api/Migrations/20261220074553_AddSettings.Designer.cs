@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ClaimFlow.Api.Migrations
 {
     [DbContext(typeof(ClaimFlowContext))]
-    [Migration("20261220064623_AddDocumentMetadata")]
-    partial class AddDocumentMetadata
+    [Migration("20261220074553_AddSettings")]
+    partial class AddSettings
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -54,102 +54,6 @@ namespace ClaimFlow.Api.Migrations
                         .HasName("pk_claims");
 
                     b.ToTable("claims", (string)null);
-                });
-
-            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("ClaimId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("claim_id");
-
-                    b.Property<int>("CurrentVersion")
-                        .HasColumnType("integer")
-                        .HasColumnName("current_version");
-
-                    b.Property<string>("DocumentTypeCode")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("document_type_code");
-
-                    b.Property<string>("Reason")
-                        .HasColumnType("text")
-                        .HasColumnName("reason");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("status");
-
-                    b.HasKey("Id")
-                        .HasName("pk_claim_documents");
-
-                    b.HasIndex("ClaimId")
-                        .HasDatabaseName("ix_claim_documents_claim_id");
-
-                    b.ToTable("claim_documents", (string)null);
-                });
-
-            modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("ContentType")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("content_type");
-
-                    b.Property<Guid>("DocumentId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("document_id");
-
-                    b.Property<string>("OriginalName")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("original_name");
-
-                    b.Property<string>("Sha256")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("sha256");
-
-                    b.Property<long>("SizeBytes")
-                        .HasColumnType("bigint")
-                        .HasColumnName("size_bytes");
-
-                    b.Property<string>("StorageKey")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("storage_key");
-
-                    b.Property<DateTimeOffset>("UploadedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("uploaded_at");
-
-                    b.Property<string>("UploadedBy")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("uploaded_by");
-
-                    b.Property<int>("Version")
-                        .HasColumnType("integer")
-                        .HasColumnName("version");
-
-                    b.HasKey("Id")
-                        .HasName("pk_document_files");
-
-                    b.HasIndex("DocumentId", "Version")
-                        .IsUnique()
-                        .HasDatabaseName("ix_document_files_document_id_version");
-
-                    b.ToTable("document_files", (string)null);
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.IncidentFact", b =>
@@ -235,28 +139,87 @@ namespace ClaimFlow.Api.Migrations
                     b.ToTable("incident_messages", (string)null);
                 });
 
-            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
+            modelBuilder.Entity("ClaimFlow.Api.Models.Setting", b =>
                 {
-                    b.HasOne("ClaimFlow.Api.Models.Claim", "Claim")
-                        .WithMany()
-                        .HasForeignKey("ClaimId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.Property<string>("Key")
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Value")
                         .IsRequired()
-                        .HasConstraintName("fk_claim_documents_claims_claim_id");
+                        .HasColumnType("text")
+                        .HasColumnName("value");
 
-                    b.Navigation("Claim");
-                });
+                    b.HasKey("Key")
+                        .HasName("pk_settings");
 
-            modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>
-                {
-                    b.HasOne("ClaimFlow.Api.Models.ClaimDocument", "Document")
-                        .WithMany("Files")
-                        .HasForeignKey("DocumentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_document_files_claim_documents_document_id");
+                    b.ToTable("settings", (string)null);
 
-                    b.Navigation("Document");
+                    b.HasData(
+                        new
+                        {
+                            Key = "escalation.unassigned_working_days",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "1"
+                        },
+                        new
+                        {
+                            Key = "escalation.review_working_days",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "2"
+                        },
+                        new
+                        {
+                            Key = "info_request.max_days",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "14"
+                        },
+                        new
+                        {
+                            Key = "info_request.reminder_day",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "7"
+                        },
+                        new
+                        {
+                            Key = "notification.max_retries",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "3"
+                        },
+                        new
+                        {
+                            Key = "upload.max_file_mb",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "10"
+                        },
+                        new
+                        {
+                            Key = "upload.max_files_per_claim",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "25"
+                        },
+                        new
+                        {
+                            Key = "upload.allowed_types",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "pdf,jpeg,png"
+                        },
+                        new
+                        {
+                            Key = "calendar.working_days",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "sun,mon,tue,wed,thu"
+                        },
+                        new
+                        {
+                            Key = "classification.min_confidence",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "0.6"
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.IncidentFact", b =>
@@ -288,11 +251,6 @@ namespace ClaimFlow.Api.Migrations
                     b.Navigation("Facts");
 
                     b.Navigation("Messages");
-                });
-
-            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
-                {
-                    b.Navigation("Files");
                 });
 #pragma warning restore 612, 618
         }
