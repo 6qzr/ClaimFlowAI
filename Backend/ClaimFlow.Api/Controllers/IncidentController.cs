@@ -16,6 +16,11 @@ public class IncidentController(IncidentService incidents) : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = draft.Id }, draft);
     }
 
+    // The signed-in customer's open drafts, most recent first. An empty list is a normal
+    // answer (nothing to continue), so this never returns 404.
+    [HttpGet]
+    public async Task<ActionResult<List<DraftSummary>>> List() => await incidents.ListDraftsAsync();
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<DraftResponse>> Get(Guid id)
     {

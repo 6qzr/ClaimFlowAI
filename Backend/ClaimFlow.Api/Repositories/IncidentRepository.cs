@@ -14,6 +14,9 @@ public interface IIncidentRepository
     // activity at or after activeSince (older drafts have expired).
     Task<Claim?> FindOwnDraftAsync(Guid id, string reporterId, DateTimeOffset activeSince);
 
+    // This reporter's drafts that have not expired, most recently active first.
+    Task<List<Claim>> ListOwnDraftsAsync(string reporterId, DateTimeOffset activeSince);
+
     Task SaveChangesAsync();
 }
 
@@ -31,6 +34,16 @@ public class IncidentRepository(ClaimFlowContext db) : IIncidentRepository
                                     && c.ReporterId == reporterId
                                     && c.Status == ClaimStatus.Draft
                                     && c.LastActivityAt >= activeSince);
+
+    // Facts are included for the summary (the description); messages are not needed.
+    public Task<List<Claim>> ListOwnDraftsAsync(string reporterId, DateTimeOffset activeSince) =>
+        db.Claims
+            .Include(c => c.Facts)
+            .Where(c => c.ReporterId == reporterId
+                     && c.Status == ClaimStatus.Draft
+                     && c.LastActivityAt >= activeSince)
+            .OrderByDescending(c => c.LastActivityAt)
+            .ToListAsync();
 
     public Task SaveChangesAsync() => db.SaveChangesAsync();
 }

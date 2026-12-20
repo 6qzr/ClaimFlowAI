@@ -118,6 +118,30 @@ public class IncidentServiceTests : IDisposable
         Assert.Null(await service.AddMessageAsync(created.Id, "still there?"));
     }
 
+    [Fact]
+    public async Task Open_drafts_list_only_the_callers_active_drafts_newest_first()
+    {
+        var a = ServiceFor("customer-a");
+        var older = await a.CreateDraftAsync();
+        var newer = await a.CreateDraftAsync();
+        var expired = await a.CreateDraftAsync();
+        await ServiceFor("customer-b").CreateDraftAsync();
+        await SetLastActivityAsync(older.Id, DateTimeOffset.UtcNow.AddHours(-2));
+        await SetLastActivityAsync(expired.Id, DateTimeOffset.UtcNow.AddDays(-31));
+        await ServiceFor("customer-a").SetFactAsync(newer.Id, "description", "Hit while parked");
+
+        var list = await ServiceFor("customer-a").ListDraftsAsync();
+
+        Assert.Equal([newer.Id, older.Id], list.Select(d => d.Id));
+        Assert.Equal(["Hit while parked", null], list.Select(d => d.Description));
+    }
+
+    [Fact]
+    public async Task Customer_without_drafts_gets_an_empty_list()
+    {
+        Assert.Empty(await ServiceFor("customer-c").ListDraftsAsync());
+    }
+
     private async Task SetLastActivityAsync(Guid id, DateTimeOffset when)
     {
         using var db = NewContext();

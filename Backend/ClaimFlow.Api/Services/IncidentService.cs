@@ -54,6 +54,19 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         return claim == null ? null : ToResponse(claim);
     }
 
+    // The customer's open drafts, so the web app can offer to continue one.
+    public async Task<List<DraftSummary>> ListDraftsAsync()
+    {
+        var claims = await drafts.ListOwnDraftsAsync(customer.Id, ActiveSince());
+        return claims
+            .Select(c => new DraftSummary(
+                c.Id,
+                c.CreatedAt,
+                c.LastActivityAt,
+                c.Facts.SingleOrDefault(f => f.Name == "description")?.Value))
+            .ToList();
+    }
+
     public async Task<DraftResponse?> AddMessageAsync(Guid id, string text)
     {
         var claim = await drafts.FindOwnDraftAsync(id, customer.Id, ActiveSince());
