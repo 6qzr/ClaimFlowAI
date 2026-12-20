@@ -4,23 +4,21 @@ GET {{ClaimFlow.Api_HostAddress}}/health
 
 ###
 
-### Incident draft demo (T2). Run the requests in order: each one uses the draft created by the first.
+### Incident draft demo (T2). Send createDraft first: the next requests reuse its id.
 
 # @name createDraft
 POST {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts
 
 ###
 
-@draftId = {{createDraft.response.body.$.id}}
-
-POST {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{draftId}}/messages
+POST {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/messages
 Content-Type: application/json
 
 { "text": "A car hit mine while it was parked at City Centre Muscat" }
 
 ###
 
-PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{draftId}}/facts/location
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/facts/location
 Content-Type: application/json
 
 { "value": "City Centre Muscat" }
@@ -28,7 +26,7 @@ Content-Type: application/json
 ###
 
 # Resume: the facts and the conversation come back.
-GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{draftId}}
+GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}
 
 ###
 
