@@ -232,6 +232,89 @@ namespace ClaimFlow.Api.Migrations
                     b.ToTable("incident_messages", (string)null);
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.Setting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("value");
+
+                    b.HasKey("Key")
+                        .HasName("pk_settings");
+
+                    b.ToTable("settings", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Key = "escalation.unassigned_working_days",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "1"
+                        },
+                        new
+                        {
+                            Key = "escalation.review_working_days",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "2"
+                        },
+                        new
+                        {
+                            Key = "info_request.max_days",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "14"
+                        },
+                        new
+                        {
+                            Key = "info_request.reminder_day",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "7"
+                        },
+                        new
+                        {
+                            Key = "notification.max_retries",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "3"
+                        },
+                        new
+                        {
+                            Key = "upload.max_file_mb",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "10"
+                        },
+                        new
+                        {
+                            Key = "upload.max_files_per_claim",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "25"
+                        },
+                        new
+                        {
+                            Key = "upload.allowed_types",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "pdf,jpeg,png"
+                        },
+                        new
+                        {
+                            Key = "calendar.working_days",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "sun,mon,tue,wed,thu"
+                        },
+                        new
+                        {
+                            Key = "classification.min_confidence",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 16, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Value = "0.6"
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
                 {
                     b.HasOne("ClaimFlow.Api.Models.Claim", "Claim")
