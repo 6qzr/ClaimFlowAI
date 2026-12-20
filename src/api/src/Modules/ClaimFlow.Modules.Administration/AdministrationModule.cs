@@ -1,5 +1,6 @@
 using ClaimFlow.Modules.Administration.Endpoints;
 using ClaimFlow.Modules.Administration.Persistence;
+using ClaimFlow.SharedKernel.Auth;
 using ClaimFlow.SharedKernel.Modules;
 using ClaimFlow.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Builder;
