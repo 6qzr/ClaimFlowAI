@@ -2,6 +2,7 @@ using ClaimFlow.Api.Repositories;
 using ClaimFlow.Api.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ClaimFlow.Api.Tests;
 
@@ -20,8 +21,23 @@ public class IncidentServiceTests : IDisposable
 
     public void Dispose() => connection.Dispose();
 
+    // Same naming as Program.cs, so check constraints and raw SQL written with
+    // snake_case column names work here too.
     private ClaimFlowContext NewContext() =>
-        new(new DbContextOptionsBuilder<ClaimFlowContext>().UseSqlite(connection).UseSnakeCaseNamingConvention().Options);
+        new SqliteClaimFlowContext(new DbContextOptionsBuilder<ClaimFlowContext>()
+            .UseSqlite(connection)
+            .UseSnakeCaseNamingConvention()
+            .Options);
+
+    // SQLite can't compare or sort DateTimeOffset values, so the expiry query would not
+    // translate (see "SQLite Database Provider - Limitations" in the EF Core docs). Storing
+    // them as numbers with a value converter, in the test database only, works around it;
+    // PostgreSQL needs nothing.
+    private class SqliteClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : ClaimFlowContext(options)
+    {
+        protected override void ConfigureConventions(ModelConfigurationBuilder builder) =>
+            builder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+    }
 
     private IncidentService ServiceFor(string customerId) =>
         new(new IncidentRepository(NewContext()), new FixedCustomer(customerId));
@@ -89,5 +105,48 @@ public class IncidentServiceTests : IDisposable
         var cleared = await ServiceFor("customer-a").SetFactAsync(created.Id, "location", null);
         location = cleared!.Facts.Single(f => f.Name == "location");
         Assert.Equal((null, "Unknown"), (location.Value, location.State));
+    }
+
+    [Fact]
+    public async Task Draft_without_activity_for_30_days_has_expired()
+    {
+        var created = await ServiceFor("customer-a").CreateDraftAsync();
+        await SetLastActivityAsync(created.Id, DateTimeOffset.UtcNow.AddDays(-31));
+
+        var service = ServiceFor("customer-a");
+        Assert.Null(await service.GetDraftAsync(created.Id));
+        Assert.Null(await service.AddMessageAsync(created.Id, "still there?"));
+    }
+
+    [Fact]
+    public async Task Open_drafts_list_only_the_callers_active_drafts_newest_first()
+    {
+        var a = ServiceFor("customer-a");
+        var older = await a.CreateDraftAsync();
+        var newer = await a.CreateDraftAsync();
+        var expired = await a.CreateDraftAsync();
+        await ServiceFor("customer-b").CreateDraftAsync();
+        await SetLastActivityAsync(older.Id, DateTimeOffset.UtcNow.AddHours(-2));
+        await SetLastActivityAsync(expired.Id, DateTimeOffset.UtcNow.AddDays(-31));
+        await ServiceFor("customer-a").SetFactAsync(newer.Id, "description", "Hit while parked");
+
+        var list = await ServiceFor("customer-a").ListDraftsAsync();
+
+        Assert.Equal([newer.Id, older.Id], list.Select(d => d.Id));
+        Assert.Equal(["Hit while parked", null], list.Select(d => d.Description));
+    }
+
+    [Fact]
+    public async Task Customer_without_drafts_gets_an_empty_list()
+    {
+        Assert.Empty(await ServiceFor("customer-c").ListDraftsAsync());
+    }
+
+    private async Task SetLastActivityAsync(Guid id, DateTimeOffset when)
+    {
+        using var db = NewContext();
+        var claim = await db.Claims.SingleAsync(c => c.Id == id);
+        claim.LastActivityAt = when;
+        await db.SaveChangesAsync();
     }
 }
