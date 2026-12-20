@@ -13,6 +13,8 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     public DbSet<IncidentFact> IncidentFacts => Set<IncidentFact>();
     public DbSet<IncidentMessage> IncidentMessages => Set<IncidentMessage>();
     public DbSet<Setting> Settings => Set<Setting>();
+    public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
+    public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
 
     // T1: identity, vehicles and policies
     public DbSet<Customer> Customers => Set<Customer>();
@@ -42,6 +44,7 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
         modelBuilder.Entity<IncidentFact>().Property(f => f.State).HasConversion<string>();
         modelBuilder.Entity<IncidentFact>().Property(f => f.Source).HasConversion<string>();
         modelBuilder.Entity<IncidentMessage>().Property(m => m.Author).HasConversion<string>();
+        modelBuilder.Entity<ClaimDocument>().Property(d => d.Status).HasConversion<string>();
 
         // Starting values from docs/product/assumed-business-rules.md (ASSUMED v0.1)
         var date = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);

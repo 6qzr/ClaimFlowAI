@@ -54,6 +54,44 @@ namespace ClaimFlow.Api.Migrations
                     b.ToTable("claims", (string)null);
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<int>("CurrentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_version");
+
+                    b.Property<string>("DocumentTypeCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("document_type_code");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_claim_documents");
+
+                    b.HasIndex("ClaimId")
+                        .HasDatabaseName("ix_claim_documents_claim_id");
+
+                    b.ToTable("claim_documents", (string)null);
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.Company", b =>
                 {
                     b.Property<Guid>("Id")
@@ -185,6 +223,64 @@ namespace ClaimFlow.Api.Migrations
                             LicenceNumber = "LIC-1005",
                             Mobile = "+96891000005"
                         });
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content_type");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("original_name");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sha256");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("storage_key");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("uploaded_at");
+
+                    b.Property<string>("UploadedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("uploaded_by");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_document_files");
+
+                    b.HasIndex("DocumentId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_document_files_document_id_version");
+
+                    b.ToTable("document_files", (string)null);
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.IncidentFact", b =>
@@ -890,6 +986,30 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Claim", "Claim")
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_claim_documents_claims_claim_id");
+
+                    b.Navigation("Claim");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.ClaimDocument", "Document")
+                        .WithMany("Files")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_files_claim_documents_document_id");
+
+                    b.Navigation("Document");
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.IncidentFact", b =>
                 {
                     b.HasOne("ClaimFlow.Api.Models.Claim", "Claim")
@@ -1020,6 +1140,11 @@ namespace ClaimFlow.Api.Migrations
                     b.Navigation("Facts");
 
                     b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
+                {
+                    b.Navigation("Files");
                 });
 #pragma warning restore 612, 618
         }
