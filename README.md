@@ -60,6 +60,10 @@ dotnet tool install --global dotnet-ef --version 10.*
 | 3. AI | `cd AI; uv run uvicorn main:app --reload` | `Uvicorn running on http://127.0.0.1:8000`; `/health` answers `{"status":"ok"}` |
 | 4. Web | `cd Frontend; npm install; npx ng serve` | `Local: http://localhost:4200/` |
 
+The web app calls the API at `environment.apiBaseUrl` (`Frontend/src/environments/`), which is
+`http://localhost:5062` under `ng serve`. The API allows that origin through CORS: the list is
+`Cors:AllowedOrigins` in `appsettings.Development.json`. Add your port there if you serve the web app elsewhere.
+
 **Tests:** `dotnet test Backend/ClaimFlow.slnx` and `cd Frontend; npx ng test --watch=false`.
 
 **Database changes:** add a model in `Models/` and a `DbSet` in `ClaimFlowContext.cs`, then

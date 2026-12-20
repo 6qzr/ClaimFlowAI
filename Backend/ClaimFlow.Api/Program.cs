@@ -18,6 +18,16 @@ builder.Services.AddDbContext<ClaimFlowContext>(options =>
            .UseSnakeCaseNamingConvention());
 builder.Services.AddHealthChecks().AddDbContextCheck<ClaimFlowContext>();
 builder.Services.AddScoped<PersonnelService>();
+
+// CORS: browsers may call the API only from the web app's own address(es).
+// The list comes from configuration (appsettings.Development.json for local work),
+// so each environment names its own origins and nothing is open to every site.
+var webOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+    options.AddPolicy("WebApp", policy => policy
+        .WithOrigins(webOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
 builder.Services.AddScoped<IncidentService>();
 // Development stand-in for T1's sign-in: who the caller is comes from the server.
@@ -31,6 +41,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("WebApp");
 
 app.UseAuthorization();
 
