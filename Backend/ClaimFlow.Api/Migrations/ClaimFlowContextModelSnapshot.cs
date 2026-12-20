@@ -20,6 +20,7 @@ namespace ClaimFlow.Api.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("ClaimFlow.Api.Models.Claim", b =>
@@ -89,6 +90,139 @@ namespace ClaimFlow.Api.Migrations
                         .HasDatabaseName("ix_claim_documents_claim_id");
 
                     b.ToTable("claim_documents", (string)null);
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.Company", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mobile");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("RegistrationNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("registration_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_companies");
+
+                    b.HasIndex("RegistrationNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_companies_registration_number");
+
+                    b.ToTable("companies", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("20000000-0000-0000-0000-000000000001"),
+                            Mobile = "+96824000001",
+                            Name = "Oman Logistics LLC",
+                            RegistrationNumber = "CR-500001"
+                        });
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.Customer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CivilId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("civil_id");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("full_name");
+
+                    b.Property<DateOnly>("LicenceExpiry")
+                        .HasColumnType("date")
+                        .HasColumnName("licence_expiry");
+
+                    b.Property<string>("LicenceNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("licence_number");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mobile");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customers");
+
+                    b.HasIndex("CivilId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_civil_id");
+
+                    b.HasIndex("LicenceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_licence_number");
+
+                    b.ToTable("customers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000001"),
+                            CivilId = "10000001",
+                            FullName = "Ahmed Al Balushi",
+                            LicenceExpiry = new DateOnly(2028, 5, 1),
+                            LicenceNumber = "LIC-1001",
+                            Mobile = "+96891000001"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000002"),
+                            CivilId = "10000002",
+                            FullName = "Salim Al Hinai",
+                            LicenceExpiry = new DateOnly(2026, 3, 1),
+                            LicenceNumber = "LIC-1002",
+                            Mobile = "+96891000002"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000003"),
+                            CivilId = "10000003",
+                            FullName = "Fatma Al Rawahi",
+                            LicenceExpiry = new DateOnly(2029, 1, 15),
+                            LicenceNumber = "LIC-1003",
+                            Mobile = "+96891000003"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000004"),
+                            CivilId = "10000004",
+                            FullName = "Khalid Al Amri",
+                            LicenceExpiry = new DateOnly(2027, 8, 20),
+                            LicenceNumber = "LIC-1004",
+                            Mobile = "+96891000004"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000005"),
+                            CivilId = "10000005",
+                            FullName = "Maryam Al Lawati",
+                            LicenceExpiry = new DateOnly(2028, 11, 30),
+                            LicenceNumber = "LIC-1005",
+                            Mobile = "+96891000005"
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>
@@ -232,6 +366,324 @@ namespace ClaimFlow.Api.Migrations
                     b.ToTable("incident_messages", (string)null);
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.OtpChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mobile");
+
+                    b.Property<Guid?>("PolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_otp_challenges");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_otp_challenges_customer_id");
+
+                    b.HasIndex("PolicyId")
+                        .HasDatabaseName("ix_otp_challenges_policy_id");
+
+                    b.HasIndex("Mobile", "CreatedAt")
+                        .HasDatabaseName("ix_otp_challenges_mobile_created_at");
+
+                    b.ToTable("otp_challenges", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_otp_challenge_attempts", "attempts BETWEEN 0 AND 3");
+
+                            t.HasCheckConstraint("ck_otp_challenge_method", "method IN ('A', 'B')");
+
+                            t.HasCheckConstraint("ck_otp_challenge_status", "status IN ('pending', 'verified', 'expired', 'cancelled')");
+
+                            t.HasCheckConstraint("ck_otp_challenge_target", "(customer_id IS NULL) <> (policy_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.Policy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("PolicyNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("policy_number");
+
+                    b.Property<Guid?>("PolicyholderCompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policyholder_company_id");
+
+                    b.Property<Guid?>("PolicyholderCustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policyholder_customer_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_policies");
+
+                    b.HasIndex("PolicyNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_policies_policy_number");
+
+                    b.HasIndex("PolicyholderCompanyId")
+                        .HasDatabaseName("ix_policies_policyholder_company_id");
+
+                    b.HasIndex("PolicyholderCustomerId")
+                        .HasDatabaseName("ix_policies_policyholder_customer_id");
+
+                    b.ToTable("policies", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_policy_one_policyholder", "(policyholder_customer_id IS NULL) <> (policyholder_company_id IS NULL)");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000001"),
+                            PolicyNumber = "AMN-POL-0001",
+                            PolicyholderCustomerId = new Guid("10000000-0000-0000-0000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000002"),
+                            PolicyNumber = "AMN-POL-0002",
+                            PolicyholderCustomerId = new Guid("10000000-0000-0000-0000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000003"),
+                            PolicyNumber = "AMN-POL-0003",
+                            PolicyholderCustomerId = new Guid("10000000-0000-0000-0000-000000000005")
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000004"),
+                            PolicyNumber = "AMN-POL-0004",
+                            PolicyholderCompanyId = new Guid("20000000-0000-0000-0000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000005"),
+                            PolicyNumber = "AMN-POL-0005",
+                            PolicyholderCustomerId = new Guid("10000000-0000-0000-0000-000000000001")
+                        });
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.PolicyVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<decimal>("InsuredValue")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("insured_value");
+
+                    b.Property<Guid>("PolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_id");
+
+                    b.Property<string>("ProductCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("product_code");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_policy_versions");
+
+                    b.HasIndex("VehicleId")
+                        .HasDatabaseName("ix_policy_versions_vehicle_id");
+
+                    b.HasIndex("PolicyId", "VersionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_policy_versions_policy_id_version_number");
+
+                    b.ToTable("policy_versions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_policy_version_dates", "end_date >= start_date");
+
+                            t.HasCheckConstraint("ck_policy_version_status", "status IN ('active', 'superseded', 'lapsed')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000001"),
+                            EndDate = new DateOnly(2026, 9, 30),
+                            InsuredValue = 9500.000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000001"),
+                            ProductCode = "standard",
+                            StartDate = new DateOnly(2026, 7, 1),
+                            Status = "superseded",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000001"),
+                            VersionNumber = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000002"),
+                            EndDate = new DateOnly(2027, 6, 30),
+                            InsuredValue = 9500.000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000001"),
+                            ProductCode = "comprehensive",
+                            StartDate = new DateOnly(2026, 10, 1),
+                            Status = "active",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000001"),
+                            VersionNumber = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000003"),
+                            EndDate = new DateOnly(2026, 12, 31),
+                            InsuredValue = 2500.000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000002"),
+                            ProductCode = "basic",
+                            StartDate = new DateOnly(2026, 1, 1),
+                            Status = "active",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000003"),
+                            VersionNumber = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000004"),
+                            EndDate = new DateOnly(2027, 5, 31),
+                            InsuredValue = 7000.000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000003"),
+                            ProductCode = "standard",
+                            StartDate = new DateOnly(2026, 6, 1),
+                            Status = "active",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000005"),
+                            VersionNumber = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000005"),
+                            EndDate = new DateOnly(2027, 2, 28),
+                            InsuredValue = 14000.000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000004"),
+                            ProductCode = "premium",
+                            StartDate = new DateOnly(2026, 3, 1),
+                            Status = "active",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000004"),
+                            VersionNumber = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("50000000-0000-0000-0000-000000000006"),
+                            EndDate = new DateOnly(2025, 12, 31),
+                            InsuredValue = 6000.000m,
+                            PolicyId = new Guid("40000000-0000-0000-0000-000000000005"),
+                            ProductCode = "basic",
+                            StartDate = new DateOnly(2025, 1, 1),
+                            Status = "lapsed",
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000002"),
+                            VersionNumber = 1
+                        });
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.PolicyVersionDriver", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("PolicyVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_version_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_policy_version_drivers");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_policy_version_drivers_customer_id");
+
+                    b.HasIndex("PolicyVersionId", "CustomerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_policy_version_drivers_policy_version_id_customer_id");
+
+                    b.ToTable("policy_version_drivers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("70000000-0000-0000-0000-000000000001"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000003"),
+                            PolicyVersionId = new Guid("50000000-0000-0000-0000-000000000005")
+                        },
+                        new
+                        {
+                            Id = new Guid("70000000-0000-0000-0000-000000000002"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000004"),
+                            PolicyVersionId = new Guid("50000000-0000-0000-0000-000000000005")
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.Setting", b =>
                 {
                     b.Property<string>("Key")
@@ -315,6 +767,225 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.Vehicle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Make")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("make");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<string>("PlateNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("plate_number");
+
+                    b.Property<DateOnly>("RegistrationExpiry")
+                        .HasColumnType("date")
+                        .HasColumnName("registration_expiry");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicles");
+
+                    b.HasIndex("PlateNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicles_plate_number");
+
+                    b.ToTable("vehicles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000001"),
+                            Make = "Toyota",
+                            Model = "Camry",
+                            PlateNumber = "1001 A",
+                            RegistrationExpiry = new DateOnly(2027, 6, 30),
+                            Year = 2022
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000002"),
+                            Make = "Nissan",
+                            Model = "Patrol",
+                            PlateNumber = "1002 A",
+                            RegistrationExpiry = new DateOnly(2027, 2, 28),
+                            Year = 2020
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000003"),
+                            Make = "Hyundai",
+                            Model = "Accent",
+                            PlateNumber = "2001 B",
+                            RegistrationExpiry = new DateOnly(2026, 5, 1),
+                            Year = 2018
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000004"),
+                            Make = "Toyota",
+                            Model = "Hilux",
+                            PlateNumber = "3001 C",
+                            RegistrationExpiry = new DateOnly(2027, 9, 30),
+                            Year = 2023
+                        },
+                        new
+                        {
+                            Id = new Guid("30000000-0000-0000-0000-000000000005"),
+                            Make = "Kia",
+                            Model = "Sportage",
+                            PlateNumber = "4001 D",
+                            RegistrationExpiry = new DateOnly(2027, 4, 15),
+                            Year = 2021
+                        });
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.VehicleOwner", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_owners");
+
+                    b.HasIndex("CompanyId")
+                        .HasDatabaseName("ix_vehicle_owners_company_id");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_vehicle_owners_customer_id");
+
+                    b.HasIndex("VehicleId", "CustomerId", "CompanyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicle_owners_vehicle_id_customer_id_company_id");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("VehicleId", "CustomerId", "CompanyId"), false);
+
+                    b.ToTable("vehicle_owners", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_vehicle_owner_one_owner", "(customer_id IS NULL) <> (company_id IS NULL)");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000001"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000001"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000002"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000001"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000003"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000002"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000003")
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000004"),
+                            CompanyId = new Guid("20000000-0000-0000-0000-000000000001"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000004")
+                        },
+                        new
+                        {
+                            Id = new Guid("60000000-0000-0000-0000-000000000005"),
+                            CustomerId = new Guid("10000000-0000-0000-0000-000000000005"),
+                            VehicleId = new Guid("30000000-0000-0000-0000-000000000005")
+                        });
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.VerifiedSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Flags")
+                        .HasColumnType("text")
+                        .HasColumnName("flags");
+
+                    b.Property<DateTimeOffset>("LastActivityAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_activity_at");
+
+                    b.Property<Guid?>("PolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_id");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("verification_status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_verified_sessions");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_verified_sessions_customer_id");
+
+                    b.HasIndex("PolicyId")
+                        .HasDatabaseName("ix_verified_sessions_policy_id");
+
+                    b.ToTable("verified_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_verified_session_role", "role IN ('customer-full', 'customer-policy-only')");
+
+                            t.HasCheckConstraint("ck_verified_session_scope", "(customer_id IS NULL) <> (policy_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_verified_session_verification", "verification_status IN ('verified', 'flagged', 'pending')");
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
                 {
                     b.HasOne("ClaimFlow.Api.Models.Claim", "Claim")
@@ -361,6 +1032,107 @@ namespace ClaimFlow.Api.Migrations
                         .HasConstraintName("fk_incident_messages_claims_claim_id");
 
                     b.Navigation("Claim");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.OtpChallenge", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_otp_challenges_customers_customer_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.Policy", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_otp_challenges_policies_policy_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.Policy", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Company", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyholderCompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_policies_companies_policyholder_company_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyholderCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_policies_customers_policyholder_customer_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.PolicyVersion", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Policy", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_policy_versions_policies_policy_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_policy_versions_vehicles_vehicle_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.PolicyVersionDriver", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_policy_version_drivers_customers_customer_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.PolicyVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_policy_version_drivers_policy_versions_policy_version_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.VehicleOwner", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_vehicle_owners_companies_company_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_vehicle_owners_customers_customer_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_owners_vehicles_vehicle_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.VerifiedSession", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_verified_sessions_customers_customer_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.Policy", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_verified_sessions_policies_policy_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.Claim", b =>
