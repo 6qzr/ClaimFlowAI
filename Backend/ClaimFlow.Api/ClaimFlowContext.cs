@@ -1,3 +1,4 @@
+using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,6 +28,12 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     {
         // Loads every IEntityTypeConfiguration class in Configurations/.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ClaimFlowContext).Assembly);
+
+        // Needed for the "no overlapping policy dates" rule (see the AddIdentity migration).
+        modelBuilder.HasPostgresExtension("btree_gist");
+
+        // T1 demo data: customers, vehicles and policies (Data/IdentitySeed.cs).
+        IdentitySeed.Apply(modelBuilder);
 
         // Store enums as text ("Draft", "Confirmed"), not numbers, so the data stays
         // readable in psql and reordering an enum can't change what old rows mean.
