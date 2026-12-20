@@ -1,9 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ClaimFlow.Api.Models;
 
-[Table("setting", Schema = "admin")]
 public class Setting
 {
     [Key]

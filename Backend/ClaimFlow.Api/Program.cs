@@ -1,5 +1,7 @@
 using ClaimFlow.Api;
 using Microsoft.EntityFrameworkCore;
+using ClaimFlow.Api.Repositories;
+using ClaimFlow.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,7 +17,11 @@ builder.Services.AddDbContext<ClaimFlowContext>(options =>
            // Tables and columns in snake_case: IncidentFact.ClaimId -> incident_facts.claim_id
            .UseSnakeCaseNamingConvention());
 builder.Services.AddHealthChecks().AddDbContextCheck<ClaimFlowContext>();
-
+builder.Services.AddScoped<PersonnelService>();
+builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
+builder.Services.AddScoped<IncidentService>();
+// Development stand-in for T1's sign-in: who the caller is comes from the server.
+builder.Services.AddScoped<ICurrentCustomer, DevelopmentCustomer>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

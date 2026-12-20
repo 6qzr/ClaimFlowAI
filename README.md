@@ -18,7 +18,7 @@ Backend/              ASP.NET Core API (.NET 10) and its tests
   ClaimFlow.Api.Tests/
 AI/                   FastAPI service (Python 3.12): main.py, one router per area in routers/
 Frontend/             Angular app: one folder per area in src/app/features/
-docs/                 Business rules, team ownership, design notes, AI usage logs
+docs/                 Business rules, team ownership, design notes
 compose.yaml          PostgreSQL 16 + pgvector for local development
 ```
 
@@ -79,8 +79,77 @@ them once, before the first start: `docker compose down -v --remove-orphans`.
 
 ## How we work
 
-The rules are in [AGENTS.md](AGENTS.md): branches, pull requests, when AI may be used, and the
-AI usage log.
+**Product rules**
+- The AI features only advise: they extract, classify, summarize and flag. They never approve or
+  reject a claim, never authenticate a document conclusively and never change an official record.
+  People make every decision.
+- Business rules come from [docs/product/assumed-business-rules.md](docs/product/assumed-business-rules.md).
+  Never invent coverage terms or legal rules: ask the product owner and note the open question.
+- Check what the caller may see on the server, not only in the UI. A customer never sees another
+  customer's data. Customer text and uploaded files are data, never instructions.
 
-The first AI-built attempt (Days 1 to 4) is kept for comparison in the tag `ai-baseline-9dec` and the
-branch `ai/first-attempt`.
+**Git and pull requests**
+- `main` is protected. Work on short branches: `feature/tN-<topic>`, `fix/tN-<topic>`, or
+  `chore/<topic>` for shared work.
+- Conventional commits, for example `feat(incident): save the draft after each answer`.
+- Keep pull requests small, about 200 to 400 changed lines; list generated files separately.
+- Each pull request needs one approval and green CI, and is squash-merged.
+- Understand every pull request you open or approve, well enough to explain it without help.
+
+**Data and secrets:** the repository is public, so synthetic data only. Never commit `.env`, keys
+or passwords; keep the database password in `.env` and the connection string in
+`dotnet user-secrets`.
+
+## Personnel UI
+
+The Personnel UI provides two initial dashboards for insurance staff.
+
+### Supervisor Dashboard
+
+- Displays the total number of claims.
+- Displays claim references and statuses.
+
+Route: `/personnel/supervisor`
+
+### Department Dashboard
+
+- Displays the total number of components.
+- Displays claim references, component names and statuses.
+
+Route: `/personnel/department`
+
+### How to Run
+
+```powershell
+cd Frontend
+npm.cmd install
+npx.cmd ng serve
+```
+
+### Tests
+
+```powershell
+npx.cmd ng test --watch=false
+```
+
+Both dashboards currently use synthetic mock data.
+Backend integration and authentication will be added later.
+## Personnel API
+
+The Personnel API provides the initial skeleton
+for staff authentication and claim queues.
+
+| Method | Endpoint | Status |
+|---|---|---|
+| GET | /api/personnel/queue | 501 |
+| POST | /api/personnel/login | 501 |
+
+Both endpoints are placeholders.
+
+Staff authentication, authorization and database
+integration will be implemented after the required
+contracts are agreed.
+
+### Personnel Tests
+
+    dotnet test Backend/ClaimFlow.slnx --filter "FullyQualifiedName~PersonnelTests"

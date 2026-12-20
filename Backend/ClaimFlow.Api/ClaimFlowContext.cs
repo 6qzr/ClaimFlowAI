@@ -7,10 +7,20 @@ namespace ClaimFlow.Api;
 // then create a migration: dotnet ef migrations add <Name>
 public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbContext(options)
 {
+    public DbSet<Claim> Claims => Set<Claim>();
+    public DbSet<IncidentFact> IncidentFacts => Set<IncidentFact>();
+    public DbSet<IncidentMessage> IncidentMessages => Set<IncidentMessage>();
     public DbSet<Setting> Settings => Set<Setting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Store enums as text ("Draft", "Confirmed"), not numbers, so the data stays
+        // readable in psql and reordering an enum can't change what old rows mean.
+        modelBuilder.Entity<Claim>().Property(c => c.Status).HasConversion<string>();
+        modelBuilder.Entity<IncidentFact>().Property(f => f.State).HasConversion<string>();
+        modelBuilder.Entity<IncidentFact>().Property(f => f.Source).HasConversion<string>();
+        modelBuilder.Entity<IncidentMessage>().Property(m => m.Author).HasConversion<string>();
+
         // Starting values from docs/product/assumed-business-rules.md (ASSUMED v0.1)
         var date = new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero);
 
