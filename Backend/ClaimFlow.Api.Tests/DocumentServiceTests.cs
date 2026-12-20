@@ -46,6 +46,28 @@ public class DocumentServiceTests : IDisposable
 
     private record FixedCustomer(string Id) : ICurrentCustomer;
 
+    // A real repository whose save always fails, to check what is left in the storage folder.
+    private class FailingSaveRepository(ClaimFlowContext db) : IDocumentRepository
+    {
+        private readonly DocumentRepository inner = new(db);
+
+        public Task<Claim?> FindOwnClaimAsync(Guid claimId, string reporterId) => inner.FindOwnClaimAsync(claimId, reporterId);
+
+        public Task<ClaimDocument?> FindOwnDocumentAsync(Guid documentId, string reporterId) => inner.FindOwnDocumentAsync(documentId, reporterId);
+
+        public Task<List<ClaimDocument>> GetForClaimAsync(Guid claimId) => inner.GetForClaimAsync(claimId);
+
+        public void Add(ClaimDocument document) => inner.Add(document);
+
+        public Task SaveChangesAsync() => throw new DbUpdateException("synthetic failure");
+    }
+
+    private async Task<Guid> UploadAsync(string documentTypeCode)
+    {
+        var result = await ServiceFor("customer-a").UploadAsync(claimId, documentTypeCode, "file.pdf", new MemoryStream(Pdf));
+        return result!.Document!.Id;
+    }
+
     private int StoredFileCount() => Directory.Exists(folder) ? Directory.GetFiles(folder).Length : 0;
 
     [Fact]
@@ -95,5 +117,106 @@ public class DocumentServiceTests : IDisposable
         var result = await ServiceFor("customer-a").UploadAsync(claimId, "police_report", @"C:\Users\someone\report.pdf", new MemoryStream(Pdf));
 
         Assert.Equal("report.pdf", result!.Document!.CurrentFile.OriginalName);
+    }
+
+    [Fact]
+    public async Task Failed_database_save_removes_the_stored_file()
+    {
+        var service = new DocumentService(new FailingSaveRepository(NewContext()), new LocalDocumentStorage(folder), new FixedCustomer("customer-a"));
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => service.UploadAsync(claimId, "police_report", "report.pdf", new MemoryStream(Pdf)));
+
+        Assert.Equal(0, StoredFileCount());
+    }
+
+    [Fact]
+    public async Task Replacement_adds_the_next_version_and_waits_for_the_check()
+    {
+        var documentId = await UploadAsync("police_report");
+        using (var db = NewContext())
+        {
+            var document = db.ClaimDocuments.Single();
+            document.Status = DocumentStatus.NeedsReplacement;
+            document.Reason = "The page is unreadable";
+            db.SaveChanges();
+        }
+
+        var result = await ServiceFor("customer-a").ReplaceAsync(documentId, "clearer-report.pdf", new MemoryStream(Pdf));
+
+        var replaced = result!.Document!;
+        Assert.Equal(2, replaced.CurrentVersion);
+        Assert.Equal("ManualVerificationPending", replaced.Status);
+        Assert.Equal("clearer-report.pdf", replaced.CurrentFile.OriginalName);
+        using var check = NewContext();
+        Assert.Equal([1, 2], check.DocumentFiles.Select(f => f.Version).OrderBy(v => v).ToList());
+        Assert.Equal(2, StoredFileCount());
+    }
+
+    [Fact]
+    public async Task Another_customers_document_cannot_be_replaced()
+    {
+        var documentId = await UploadAsync("police_report");
+
+        var result = await ServiceFor("customer-b").ReplaceAsync(documentId, "report.pdf", new MemoryStream(Pdf));
+
+        Assert.Null(result);
+        Assert.Equal(1, StoredFileCount());
+    }
+
+    [Fact]
+    public async Task Checklist_combines_categories_and_lists_a_shared_document_once()
+    {
+        var items = (await ServiceFor("customer-a").GetChecklistAsync(claimId, ["windscreen", "theft"]))!.Items!;
+
+        Assert.Equal(
+            ["damage_photo", "police_report", "repair_estimate", "vehicle_registration"],
+            items.Select(i => i.DocumentTypeCode).Order().ToList());
+        var photos = items.Single(i => i.DocumentTypeCode == "damage_photo");
+        Assert.Equal(2, photos.MinFiles);
+        Assert.Equal(10, photos.MaxFiles);
+    }
+
+    [Fact]
+    public async Task Checklist_shows_what_is_uploaded_and_what_is_still_missing()
+    {
+        await UploadAsync("police_report");
+        await UploadAsync("damage_photo");
+
+        var items = (await ServiceFor("customer-a").GetChecklistAsync(claimId, ["theft", "fire"]))!.Items!;
+
+        Assert.True(items.Single(i => i.DocumentTypeCode == "police_report").Complete);
+        var photos = items.Single(i => i.DocumentTypeCode == "damage_photo");
+        Assert.Single(photos.Documents);
+        Assert.False(photos.Complete);
+        Assert.False(items.Single(i => i.DocumentTypeCode == "vehicle_registration").Complete);
+    }
+
+    [Fact]
+    public async Task Document_that_needs_replacement_does_not_count()
+    {
+        await UploadAsync("police_report");
+        using (var db = NewContext())
+        {
+            db.ClaimDocuments.Single().Status = DocumentStatus.NeedsReplacement;
+            db.SaveChanges();
+        }
+
+        var items = (await ServiceFor("customer-a").GetChecklistAsync(claimId, ["theft"]))!.Items!;
+
+        Assert.False(items.Single(i => i.DocumentTypeCode == "police_report").Complete);
+    }
+
+    [Fact]
+    public async Task Unknown_category_is_refused()
+    {
+        var result = await ServiceFor("customer-a").GetChecklistAsync(claimId, ["theft", "spaceship"]);
+
+        Assert.Equal("unknown_category", result!.ErrorCode);
+    }
+
+    [Fact]
+    public async Task Checklist_of_another_customers_claim_is_not_found()
+    {
+        Assert.Null(await ServiceFor("customer-b").GetChecklistAsync(claimId, ["theft"]));
     }
 }

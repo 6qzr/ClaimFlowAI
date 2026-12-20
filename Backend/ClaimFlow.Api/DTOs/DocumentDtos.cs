@@ -13,3 +13,17 @@ public record FileResponse(int Version, string OriginalName, string ContentType,
 
 // Either the document, or why the file was refused (unsupported_file_type, file_too_large).
 public record UploadResult(DocumentResponse? Document, string? ErrorCode);
+
+// One line of the combined checklist: a document type, how many files it needs, and the
+// documents already uploaded for it.
+public record ChecklistItemResponse(
+    string DocumentTypeCode,
+    int MinFiles,
+    int MaxFiles,
+    bool Complete,
+    List<ChecklistDocument> Documents);
+
+public record ChecklistDocument(Guid Id, int CurrentVersion, string Status, string? Reason);
+
+// Either the checklist, or why it couldn't be built (unknown_category).
+public record ChecklistResult(List<ChecklistItemResponse>? Items, string? ErrorCode);

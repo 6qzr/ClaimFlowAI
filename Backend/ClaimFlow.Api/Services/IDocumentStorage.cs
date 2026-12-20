@@ -16,4 +16,7 @@ public interface IDocumentStorage
     // Throws ArgumentException for a key this storage could not have generated,
     // and FileNotFoundException for a key that is not stored.
     Stream Open(string key);
+
+    // Removes a stored file, for example when the database save after it failed.
+    void Delete(string key);
 }
