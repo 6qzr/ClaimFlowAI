@@ -39,7 +39,7 @@ public class DocumentServiceTests : IDisposable
     }
 
     private ClaimFlowContext NewContext() =>
-        new(new DbContextOptionsBuilder<ClaimFlowContext>().UseSqlite(connection).Options);
+        new(new DbContextOptionsBuilder<ClaimFlowContext>().UseSqlite(connection).UseSnakeCaseNamingConvention().Options);
 
     private DocumentService ServiceFor(string customerId) =>
         new(new DocumentRepository(NewContext()), new LocalDocumentStorage(folder), new FixedCustomer(customerId));
