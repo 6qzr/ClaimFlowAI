@@ -36,6 +36,9 @@ builder.Services.AddScoped<ICurrentCustomer, DevelopmentCustomer>();
 var storagePath = builder.Configuration["Documents:StoragePath"] ?? "uploads";
 builder.Services.AddSingleton<IDocumentStorage>(
     new LocalDocumentStorage(Path.Combine(builder.Environment.ContentRootPath, storagePath)));
+builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
+builder.Services.AddScoped<DocumentService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

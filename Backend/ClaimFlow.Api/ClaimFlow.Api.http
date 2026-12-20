@@ -34,3 +34,56 @@ GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.bo
 GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/00000000-0000-0000-0000-000000000001
 
 ###
+
+### Document upload demo (T3). Uses the draft from createDraft above; the file bodies are synthetic.
+
+# A PDF: 201, version 1, waiting for the automatic check.
+POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/documents
+Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
+
+--ClaimFlowBoundary
+Content-Disposition: form-data; name="documentTypeCode"
+
+police_report
+--ClaimFlowBoundary
+Content-Disposition: form-data; name="file"; filename="police-report.pdf"
+Content-Type: application/pdf
+
+%PDF-1.7 synthetic police report
+--ClaimFlowBoundary--
+
+###
+
+# An executable renamed to .jpg: 400 unsupported_file_type.
+POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/documents
+Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
+
+--ClaimFlowBoundary
+Content-Disposition: form-data; name="documentTypeCode"
+
+damage_photo
+--ClaimFlowBoundary
+Content-Disposition: form-data; name="file"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+MZ synthetic executable
+--ClaimFlowBoundary--
+
+###
+
+# A claim that doesn't exist (or belongs to someone else): 404.
+POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/00000000-0000-0000-0000-000000000001/documents
+Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
+
+--ClaimFlowBoundary
+Content-Disposition: form-data; name="documentTypeCode"
+
+police_report
+--ClaimFlowBoundary
+Content-Disposition: form-data; name="file"; filename="police-report.pdf"
+Content-Type: application/pdf
+
+%PDF-1.7 synthetic police report
+--ClaimFlowBoundary--
+
+###
