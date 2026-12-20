@@ -8,7 +8,8 @@ public class PolicyConfiguration : IEntityTypeConfiguration<Policy>
 {
     public void Configure(EntityTypeBuilder<Policy> builder)
     {
-        builder.ToTable(t => t.HasCheckConstraint("ck_policy_one_policyholder", "num_nonnulls(policyholder_customer_id, policyholder_company_id) = 1"));
+        // Exactly one is filled: one is NULL and the other is not (works in Postgres and SQLite).
+        builder.ToTable(t => t.HasCheckConstraint("ck_policy_one_policyholder", "(policyholder_customer_id IS NULL) <> (policyholder_company_id IS NULL)"));
         builder.HasIndex(x => x.PolicyNumber).IsUnique();
         builder.HasOne<Customer>().WithMany().HasForeignKey(x => x.PolicyholderCustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Company>().WithMany().HasForeignKey(x => x.PolicyholderCompanyId).OnDelete(DeleteBehavior.Restrict);

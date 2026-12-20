@@ -21,7 +21,7 @@ public class IncidentServiceTests : IDisposable
     public void Dispose() => connection.Dispose();
 
     private ClaimFlowContext NewContext() =>
-        new(new DbContextOptionsBuilder<ClaimFlowContext>().UseSqlite(connection).Options);
+        new(new DbContextOptionsBuilder<ClaimFlowContext>().UseSqlite(connection).UseSnakeCaseNamingConvention().Options);
 
     private IncidentService ServiceFor(string customerId) =>
         new(new IncidentRepository(NewContext()), new FixedCustomer(customerId));

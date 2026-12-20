@@ -6,7 +6,7 @@ public class VerifiedSession
     public Guid Id { get; set; }
     public required string Role { get; set; }
     public Guid? CustomerId { get; set; }
-    public Guid? PolicyId { get; set; } 
+    public Guid? PolicyId { get; set; }
     public required DateTimeOffset CreatedAt { get; set; }
     public required DateTimeOffset LastActivityAt { get; set; }
     public required DateTimeOffset ExpiresAt { get; set; }

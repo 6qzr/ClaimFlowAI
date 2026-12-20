@@ -12,7 +12,8 @@ public class OtpChallengeConfiguration : IEntityTypeConfiguration<OtpChallenge>
         {
             t.HasCheckConstraint("ck_otp_challenge_method", "method IN ('A', 'B')");
             t.HasCheckConstraint("ck_otp_challenge_status", "status IN ('pending', 'verified', 'expired', 'cancelled')");
-            t.HasCheckConstraint("ck_otp_challenge_target", "num_nonnulls(customer_id, policy_id) = 1");
+            // Exactly one is filled: one is NULL and the other is not (works in Postgres and SQLite).
+            t.HasCheckConstraint("ck_otp_challenge_target", "(customer_id IS NULL) <> (policy_id IS NULL)");
             t.HasCheckConstraint("ck_otp_challenge_attempts", "attempts BETWEEN 0 AND 3");
         });
 

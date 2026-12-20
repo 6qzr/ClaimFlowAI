@@ -6,7 +6,7 @@ public class OtpChallenge
     public Guid Id { get; set; }
     public required string Method { get; set; }
     public Guid? CustomerId { get; set; }
-    public Guid? PolicyId { get; set; } 
+    public Guid? PolicyId { get; set; }
     public required string Mobile { get; set; }
     public required string CodeHash { get; set; }
     public required string Status { get; set; }

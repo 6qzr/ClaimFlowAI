@@ -11,7 +11,8 @@ public class VerifiedSessionConfiguration : IEntityTypeConfiguration<VerifiedSes
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("ck_verified_session_role", "role IN ('customer-full', 'customer-policy-only')");
-            t.HasCheckConstraint("ck_verified_session_scope", "num_nonnulls(customer_id, policy_id) = 1");
+            // Exactly one is filled: one is NULL and the other is not (works in Postgres and SQLite).
+            t.HasCheckConstraint("ck_verified_session_scope", "(customer_id IS NULL) <> (policy_id IS NULL)");
             t.HasCheckConstraint("ck_verified_session_verification", "verification_status IN ('verified', 'flagged', 'pending')");
         });
         
