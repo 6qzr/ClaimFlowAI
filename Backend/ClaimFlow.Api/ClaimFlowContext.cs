@@ -10,6 +10,8 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     public DbSet<Claim> Claims => Set<Claim>();
     public DbSet<IncidentFact> IncidentFacts => Set<IncidentFact>();
     public DbSet<IncidentMessage> IncidentMessages => Set<IncidentMessage>();
+    public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
+    public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -19,5 +21,6 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
         modelBuilder.Entity<IncidentFact>().Property(f => f.State).HasConversion<string>();
         modelBuilder.Entity<IncidentFact>().Property(f => f.Source).HasConversion<string>();
         modelBuilder.Entity<IncidentMessage>().Property(m => m.Author).HasConversion<string>();
+        modelBuilder.Entity<ClaimDocument>().Property(d => d.Status).HasConversion<string>();
     }
 }

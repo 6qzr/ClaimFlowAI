@@ -22,6 +22,10 @@ builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
 builder.Services.AddScoped<IncidentService>();
 // Development stand-in for T1's sign-in: who the caller is comes from the server.
 builder.Services.AddScoped<ICurrentCustomer, DevelopmentCustomer>();
+// Uploaded documents live in a private folder, relative to the project ("uploads/" is git-ignored).
+var storagePath = builder.Configuration["Documents:StoragePath"] ?? "uploads";
+builder.Services.AddSingleton<IDocumentStorage>(
+    new LocalDocumentStorage(Path.Combine(builder.Environment.ContentRootPath, storagePath)));
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
