@@ -26,9 +26,12 @@ public class VerificationServiceTests : IDisposable
     private ClaimFlowContext NewContext() =>
         new(new DbContextOptionsBuilder<ClaimFlowContext>().UseSqlite(connection).UseSnakeCaseNamingConvention().Options);
 
-    private VerificationService NewService() => new(new IdentityRepository(NewContext()), sms, clock);
-    
-    private static StartVerificationRequest Ahmed => new("+96891000001", "LIC-1001");
+    private VerificationService NewService()
+    {
+        var db = NewContext();
+        return new(new IdentityRepository(db), new PolicyRepository(db), sms, clock);
+    }
+    private static StartVerificationRequest Ahmed => new("A", "+96891000001", "LIC-1001", null);
 
     // Starts a sign-in for Ahmed and returns the challenge id.
     private async Task<Guid> StartAhmedAsync()
@@ -51,7 +54,7 @@ public class VerificationServiceTests : IDisposable
     public async Task Mobile_and_licence_of_different_customers_fail()
     {
         // Ahmed's mobile with Salim's licence
-        var (outcome, challenge) = await NewService().StartAsync(new("+96891000001", "LIC-1002"));
+        var (outcome, challenge) = await NewService().StartAsync(new("A", "+96891000001", "LIC-1002", null));
 
         Assert.Equal(StartOutcome.Failed, outcome);
         Assert.Null(challenge);
@@ -149,12 +152,44 @@ public class VerificationServiceTests : IDisposable
     [Fact]
     public async Task Expired_licence_and_registration_are_flagged_not_blocked()
     {
-        var (_, challenge) = await NewService().StartAsync(new("+96891000002", "LIC-1002"));
+        var (_, challenge) = await NewService().StartAsync(new("A", "+96891000002", "LIC-1002", null));
         await NewService().ConfirmAsync(new(challenge!.ChallengeId, sms.LastCode));
 
         var session = await NewContext().VerifiedSessions.SingleAsync();
         Assert.Equal("flagged", session.VerificationStatus);
         Assert.Equal("expired licence, expired registration", session.Flags);
+    }
+
+    [Fact]
+    public async Task Option_b_sends_the_code_to_the_company_mobile_and_scopes_to_one_policy()
+    {
+        // AMN-POL-0004 is held by Oman Logistics LLC (+96824000001).
+        var (outcome, challenge) = await NewService().StartAsync(new("B", null, null, "AMN-POL-0004"));
+        Assert.Equal(StartOutcome.CodeSent, outcome);
+        Assert.Equal("****0001", challenge!.MaskedMobile);
+
+        var result = await NewService().ConfirmAsync(new(challenge.ChallengeId, sms.LastCode));
+
+        Assert.Equal("customer-policy-only", result!.Role);
+        var session = await NewContext().VerifiedSessions.SingleAsync();
+        Assert.Null(session.CustomerId);
+        Assert.Equal(Guid.Parse("40000000-0000-0000-0000-000000000004"), session.PolicyId);
+    }
+
+    [Fact]
+    public async Task Option_b_with_an_unknown_policy_number_fails()
+    {
+        var (outcome, _) = await NewService().StartAsync(new("B", null, null, "AMN-POL-9999"));
+
+        Assert.Equal(StartOutcome.Failed, outcome);
+    }
+
+    [Fact]
+    public async Task Missing_method_fails()
+    {
+        var (outcome, _) = await NewService().StartAsync(new(null, "+96891000001", "LIC-1001", null));
+
+        Assert.Equal(StartOutcome.Failed, outcome);
     }
 
     // A clock the test controls. It starts on 20 Dec 2026 at 10:00 Muscat time.

@@ -42,6 +42,7 @@ else
     builder.Services.AddSingleton<IOtpSender, NoSmsOtpSender>();
 }
 builder.Services.AddScoped<IIdentityRepository, IdentityRepository>();
+builder.Services.AddScoped<IPolicyRepository, PolicyRepository>();
 builder.Services.AddScoped<VerificationService>();
 // Development stand-in for T1's sign-in: who the caller is comes from the server.
 builder.Services.AddScoped<ICurrentCustomer, DevelopmentCustomer>();

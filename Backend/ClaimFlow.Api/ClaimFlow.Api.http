@@ -47,7 +47,7 @@ GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/00000000-0000-0000-0000-0
 POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
 Content-Type: application/json
 
-{ "mobile": "+96891000001", "licenceNumber": "LIC-1001" }
+{ "method": "A", "mobile": "+96891000001", "licenceNumber": "LIC-1001" }
 
 ###
 
@@ -63,7 +63,7 @@ Content-Type: application/json
 POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
 Content-Type: application/json
 
-{ "mobile": "+96891000001", "licenceNumber": "LIC-9999" }
+{ "method": "A", "mobile": "+96891000001", "licenceNumber": "LIC-9999" }
 
 ###
 
@@ -71,7 +71,7 @@ Content-Type: application/json
 POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
 Content-Type: application/json
 
-{ "mobile": "+96891000002", "licenceNumber": "LIC-1002" }
+{ "method": "A", "mobile": "+96891000002", "licenceNumber": "LIC-1002" }
 
 ###
 
