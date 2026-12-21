@@ -9,6 +9,8 @@ import { CHAT_STEPS, ChatReply, ChatStep, FIRST_STEP } from './chat-step';
 export class ChatService {
   private readonly steps = inject(CHAT_STEPS, { optional: true }) ?? [];
   private current?: ChatStep;
+  // The active step's id as a signal, so the page re-checks canRetry() when it changes.
+  private readonly stepId = signal<string | undefined>(undefined);
   private nextId = 1;
 
   readonly messages = signal<ChatMessage[]>([]);
@@ -29,10 +31,20 @@ export class ChatService {
     await this.handle(message);
   }
 
+  // Only the customer's latest message can be sent again, and only while the conversation is
+  // still on the step it was sent to. Once the customer has moved on, an old message would be
+  // answered in the wrong context, for example a location landing in the sign-in step.
+  canRetry(message: ChatMessage): boolean {
+    const latest = this.messages()
+      .filter((m) => m.author === 'customer')
+      .at(-1);
+    return message.status === 'failed' && message.id === latest?.id && message.stepId === this.stepId();
+  }
+
   // Sends a failed message again, keeping its place in the conversation.
   async retry(id: number): Promise<void> {
-    const message = this.messages().find((m) => m.id === id && m.status === 'failed');
-    if (!message || this.busy()) {
+    const message = this.messages().find((m) => m.id === id);
+    if (!message || !this.canRetry(message) || this.busy()) {
       return;
     }
     this.setStatus(id, 'sent');
@@ -43,6 +55,8 @@ export class ChatService {
     if (!this.current) {
       return;
     }
+    // Kept so they can come back if the step fails: the customer may want to choose again.
+    const offered = this.quickReplies();
     this.quickReplies.set([]);
     this.busy.set(true);
     try {
@@ -50,6 +64,7 @@ export class ChatService {
       await this.apply(reply);
     } catch {
       this.setStatus(message.id, 'failed');
+      this.quickReplies.set(offered);
     } finally {
       this.busy.set(false);
     }
@@ -62,6 +77,7 @@ export class ChatService {
       throw new Error(`No chat step is registered with the id '${id}'.`);
     }
     this.current = step;
+    this.stepId.set(step.id);
     await this.apply(await step.start());
   }
 
@@ -77,6 +93,9 @@ export class ChatService {
 
   private add(author: ChatMessage['author'], text: string): ChatMessage {
     const message: ChatMessage = { id: this.nextId++, author, text, status: 'sent' };
+    if (author === 'customer') {
+      message.stepId = this.current?.id;
+    }
     this.messages.update((list) => [...list, message]);
     return message;
   }

@@ -23,7 +23,9 @@
         @if (message.status === 'failed') {
           <p class="failed">
             Not sent
-            <button type="button" class="link-button" (click)="chat.retry(message.id)">Try again</button>
+            @if (chat.canRetry(message)) {
+              <button type="button" class="link-button" (click)="chat.retry(message.id)">Try again</button>
+            }
           </p>
         }
       </div>

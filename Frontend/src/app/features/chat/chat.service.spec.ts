@@ -85,6 +85,62 @@ describe('ChatService', () => {
     ]);
   });
 
+  it('does not retry an old message once the conversation has moved to another step', async () => {
+    let calls = 0;
+    const signIn = new FakeStep('sign-in', { messages: ['How would you like to sign in?'] });
+    const signInHandle = vi.spyOn(signIn, 'handle');
+    const chat = setUp(
+      new FakeStep('welcome', { messages: [] }, async () => {
+        calls++;
+        if (calls === 1) throw new Error('API down');
+        return { messages: [], next: 'sign-in' };
+      }),
+      signIn,
+    );
+    await chat.start();
+    await chat.send('City Centre Muscat');
+    const failed = chat.messages()[0];
+
+    await chat.send('Report an incident');
+    await chat.retry(failed.id);
+
+    expect(chat.canRetry(failed)).toBe(false);
+    expect(signInHandle).not.toHaveBeenCalled();
+    expect(chat.messages()[0].status).toBe('failed');
+  });
+
+  it('only offers a retry for the latest message, even on the same step', async () => {
+    let calls = 0;
+    const chat = setUp(
+      new FakeStep('welcome', { messages: [] }, async () => {
+        calls++;
+        if (calls === 1) throw new Error('API down');
+        return { messages: ['Got it'] };
+      }),
+    );
+    await chat.start();
+    await chat.send('first');
+    const failed = chat.messages()[0];
+    expect(chat.canRetry(failed)).toBe(true);
+
+    await chat.send('second');
+
+    expect(chat.canRetry(failed)).toBe(false);
+  });
+
+  it('puts the quick replies back when a message fails', async () => {
+    const chat = setUp(
+      new FakeStep('welcome', { messages: [], quickReplies: ['Report', 'Continue'] }, async () => {
+        throw new Error('API down');
+      }),
+    );
+    await chat.start();
+
+    await chat.send('Report');
+
+    expect(chat.quickReplies()).toEqual(['Report', 'Continue']);
+  });
+
   it('ignores an empty message', async () => {
     const chat = setUp(new FakeStep('welcome', { messages: [] }));
     await chat.start();
