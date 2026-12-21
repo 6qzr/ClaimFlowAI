@@ -66,23 +66,23 @@ public class DocumentServiceTests : IDisposable
         public Task SaveChangesAsync() => throw new DbUpdateException("synthetic failure");
     }
 
-    private async Task<Guid> UploadAsync(string documentTypeCode)
+    private async Task<Guid> UploadAsync(string documentTypeCode, string fileName = "file.pdf")
     {
-        var result = await ServiceFor("customer-a").UploadAsync(claimId, documentTypeCode, "file.pdf", new MemoryStream(Pdf));
+        var result = await ServiceFor("customer-a").UploadAsync(claimId, documentTypeCode, fileName, new MemoryStream(Pdf));
         return result!.Document!.Id;
     }
 
     private int StoredFileCount() => Directory.Exists(folder) ? Directory.GetFiles(folder).Length : 0;
 
     [Fact]
-    public async Task Upload_stores_version_one_waiting_for_the_check()
+    public async Task Upload_stores_version_one_and_the_mock_check_accepts_it()
     {
         var result = await ServiceFor("customer-a").UploadAsync(claimId, "police_report", "تقرير الشرطة.pdf", new MemoryStream(Pdf));
 
         var document = result!.Document!;
         Assert.Equal("police_report", document.DocumentTypeCode);
         Assert.Equal(1, document.CurrentVersion);
-        Assert.Equal("ManualVerificationPending", document.Status);
+        Assert.Equal("AcceptedForIntake", document.Status);
         Assert.Equal("تقرير الشرطة.pdf", document.CurrentFile.OriginalName);
         Assert.Equal("application/pdf", document.CurrentFile.ContentType);
 
@@ -134,7 +134,7 @@ public class DocumentServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Replacement_adds_the_next_version_and_waits_for_the_check()
+    public async Task Replacement_adds_the_next_version_and_is_checked_again()
     {
         var documentId = await UploadAsync("police_report");
         using (var db = NewContext())
@@ -149,7 +149,7 @@ public class DocumentServiceTests : IDisposable
 
         var replaced = result!.Document!;
         Assert.Equal(2, replaced.CurrentVersion);
-        Assert.Equal("ManualVerificationPending", replaced.Status);
+        Assert.Equal("AcceptedForIntake", replaced.Status);
         Assert.Equal("clearer-report.pdf", replaced.CurrentFile.OriginalName);
         using var check = NewContext();
         Assert.Equal([1, 2], check.DocumentFiles.Select(f => f.Version).OrderBy(v => v).ToList());
@@ -267,5 +267,48 @@ public class DocumentServiceTests : IDisposable
 
         Assert.Equal(DocumentService.ReplacedAtTheSameTime, result!.ErrorCode);
         Assert.Equal(1, StoredFileCount());
+    }
+
+    [Theory]
+    [InlineData("Blurry-Photo.jpg", "NeedsReplacement")]
+    [InlineData("unclear-scan.pdf", "ManualVerificationPending")]
+    [InlineData("registration.pdf", "AcceptedForIntake")]
+    public async Task Mock_check_status_comes_from_the_file_name(string fileName, string status)
+    {
+        var result = await ServiceFor("customer-a").UploadAsync(claimId, "police_report", fileName, new MemoryStream(Pdf));
+
+        Assert.Equal(status, result!.Document!.Status);
+        Assert.False(string.IsNullOrEmpty(result.Document.Reason));
+    }
+
+    [Fact]
+    public async Task Claim_is_ready_when_every_checklist_line_is_complete()
+    {
+        await UploadAsync("police_report");
+        await UploadAsync("vehicle_registration", "unclear-registration.pdf");
+
+        var readiness = (await ServiceFor("customer-a").GetReadinessAsync(claimId, ["theft"]))!.Readiness!;
+
+        Assert.True(readiness.Ready);
+        Assert.Empty(readiness.Missing);
+        Assert.Equal(1, readiness.PendingVerification);
+    }
+
+    [Fact]
+    public async Task Readiness_lists_what_is_missing_and_what_needs_replacement()
+    {
+        await UploadAsync("police_report", "blurry-report.jpg");
+
+        var readiness = (await ServiceFor("customer-a").GetReadinessAsync(claimId, ["theft"]))!.Readiness!;
+
+        Assert.False(readiness.Ready);
+        Assert.Equal(["police_report", "vehicle_registration"], readiness.Missing.Order().ToList());
+        Assert.Equal(["police_report"], readiness.NeedsReplacement);
+    }
+
+    [Fact]
+    public async Task Readiness_of_another_customers_claim_is_not_found()
+    {
+        Assert.Null(await ServiceFor("customer-b").GetReadinessAsync(claimId, ["theft"]));
     }
 }

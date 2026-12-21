@@ -28,3 +28,9 @@ public record ChecklistDocument(Guid Id, int CurrentVersion, string Status, stri
 
 // Either the checklist, or why it couldn't be built (unknown_category).
 public record ChecklistResult(List<ChecklistItemResponse>? Items, string? ErrorCode);
+
+// Whether the claim's documents are ready for intake: every checklist line complete. Lists what
+// is still missing, what must be replaced, and how many files wait for a person (BR-DOC-04).
+public record ReadinessResponse(bool Ready, List<string> Missing, List<string> NeedsReplacement, int PendingVerification);
+
+public record ReadinessResult(ReadinessResponse? Readiness, string? ErrorCode);
