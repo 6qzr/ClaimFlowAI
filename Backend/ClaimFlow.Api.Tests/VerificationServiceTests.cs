@@ -1,4 +1,5 @@
 using ClaimFlow.Api.DTOs;
+using ClaimFlow.Api.Repositories;
 using ClaimFlow.Api.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -25,8 +26,8 @@ public class VerificationServiceTests : IDisposable
     private ClaimFlowContext NewContext() =>
         new(new DbContextOptionsBuilder<ClaimFlowContext>().UseSqlite(connection).UseSnakeCaseNamingConvention().Options);
 
-    private VerificationService NewService() => new(NewContext(), sms, clock);
-
+    private VerificationService NewService() => new(new IdentityRepository(NewContext()), sms, clock);
+    
     private static StartVerificationRequest Ahmed => new("+96891000001", "LIC-1001");
 
     // Starts a sign-in for Ahmed and returns the challenge id.
