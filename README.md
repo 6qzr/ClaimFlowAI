@@ -64,12 +64,23 @@ The web app calls the API at `environment.apiBaseUrl` (`Frontend/src/environment
 `http://localhost:5062` under `ng serve`. The API allows that origin through CORS: the list is
 `Cors:AllowedOrigins` in `appsettings.Development.json`. Add your port there if you serve the web app elsewhere.
 
+**Try the API:** two tools, for two jobs.
+- `http://localhost:5062/swagger`: every endpoint, generated from the controllers, with "Try it
+  out" (development only; the raw document is `/openapi/v1.json`). Declare each status code
+  with `[ProducesResponseType]`, otherwise the page shows 200 for everything.
+- `Backend/ClaimFlow.Api/ClaimFlow.Api.http`: the demo, in order (start a draft, add a message,
+  ...). Open it in Visual Studio, Rider or VS Code (REST Client) and click "Send request". Add
+  your own block at the end when your PR adds an endpoint worth demoing.
+
 **Tests:** `dotnet test Backend/ClaimFlow.slnx` and `cd Frontend; npx ng test --watch=false`.
 
 **Database changes:** add a model in `Models/` and a `DbSet` in `ClaimFlowContext.cs`, then
 `cd Backend/ClaimFlow.Api; dotnet ef migrations add <Name>; dotnet ef database update`.
 Pull `main` first: two migrations made in parallel conflict in the model snapshot. If that
 happens, delete your migration, pull, and add it again.
+After every pull of `main`, run `dotnet ef database update --project Backend/ClaimFlow.Api`:
+merged code never changes your local database, so a new table is missing until you do
+(the error is `relation "..." does not exist`).
 Tables and columns are snake_case in the database (`EFCore.NamingConventions`, set in
 `Program.cs`): the C# class `IncidentFact` with `ClaimId` becomes `incident_facts.claim_id`, so
 psql needs no quotes. Write C# names as usual; never rename columns by hand.
