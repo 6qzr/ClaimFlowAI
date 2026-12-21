@@ -26,11 +26,16 @@ enum values are strings. Errors use the standard problem details format (`applic
 | Method and path | Purpose | Success | Errors |
 |---|---|---|---|
 | `POST /drafts` | Start a new draft for the signed-in customer | `201` with the draft, `Location` header | `401` |
+| `GET /drafts` | List the customer's open drafts, most recently active first | `200` with a list (empty if none) | `401` |
 | `GET /drafts/{id}` | Resume a draft: facts and conversation | `200` with the draft | `401`, `404` |
 | `POST /drafts/{id}/messages` | Save one customer message | `201` with the draft | `400` empty text, `401`, `404` |
 | `PUT /drafts/{id}/facts/{name}` | Customer types or clears one fact | `200` with the draft | `400` unknown fact name, `401`, `404` |
 
-Every endpoint returns the whole draft, so the web app never has to merge partial updates.
+Every endpoint except the list returns the whole draft, so the web app never has to merge partial
+updates. The list returns a short summary per draft; the web app then loads the one the customer picks.
+
+A draft with no activity for 30 days has expired (BR-INC-01): it is left out of the list, and the
+other endpoints answer `404` for it, as if it were already deleted.
 
 ## 3. Sample payloads
 
@@ -85,6 +90,23 @@ Response `201`: the draft, with the message added. The server sets `seq` and `cr
 
 Response `200`: the fact is now `{ "name": "location", "value": "City Centre Muscat, car park level 1", "state": "Confirmed", "source": "Customer", "sourceText": null }`.
 A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the fact back to `Unknown`.
+
+### List open drafts
+
+`GET /api/incidents/drafts`
+
+```json
+[
+  {
+    "id": "6f1c2b9e-0000-4000-8000-0000000000c1",
+    "createdAt": "2026-12-16T09:15:00+04:00",
+    "lastActivityAt": "2026-12-16T09:20:00+04:00",
+    "description": "A car hit mine while it was parked"
+  }
+]
+```
+
+`description` is `null` until the customer gives one. A customer with no open drafts gets `[]`.
 
 ### Someone else's draft
 

@@ -10,6 +10,10 @@ public record DraftResponse(
     List<FactResponse> Facts,
     List<MessageResponse> Messages);
 
+// One line per open draft in the "continue where you left off" list. The full draft
+// comes from GET /drafts/{id}; Description is null until the customer gives one.
+public record DraftSummary(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastActivityAt, string? Description);
+
 public record FactResponse(string Name, string? Value, string State, string Source, string? SourceText);
 
 public record MessageResponse(int Seq, string Author, string Text, DateTimeOffset CreatedAt);
