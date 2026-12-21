@@ -46,6 +46,11 @@ public class DocumentController(DocumentService documents) : ControllerBase
             return NotFound();
         }
 
+        if (result.ErrorCode == DocumentService.ReplacedAtTheSameTime)
+        {
+            return Problem(result.ErrorCode, statusCode: StatusCodes.Status409Conflict);
+        }
+
         return result.Document != null
             ? Ok(result.Document)
             : Problem(result.ErrorCode, statusCode: StatusCodes.Status400BadRequest);

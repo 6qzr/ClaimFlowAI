@@ -219,4 +219,49 @@ public class DocumentServiceTests : IDisposable
     {
         Assert.Null(await ServiceFor("customer-b").GetChecklistAsync(claimId, ["theft"]));
     }
+
+    [Fact]
+    public async Task Incident_report_completes_the_line_for_vehicle_damage()
+    {
+        await UploadAsync("incident_report");
+
+        var items = (await ServiceFor("customer-a").GetChecklistAsync(claimId, ["own_vehicle_damage"]))!.Items!;
+
+        var report = items.Single(i => i.DocumentTypeCode == "police_report");
+        Assert.Equal("incident_report", report.Alternative);
+        Assert.True(report.Complete);
+    }
+
+    [Fact]
+    public async Task Theft_still_needs_the_police_report_itself()
+    {
+        await UploadAsync("incident_report");
+
+        var items = (await ServiceFor("customer-a").GetChecklistAsync(claimId, ["own_vehicle_damage", "theft"]))!.Items!;
+
+        var report = items.Single(i => i.DocumentTypeCode == "police_report");
+        Assert.Null(report.Alternative);
+        Assert.False(report.Complete);
+    }
+
+    [Fact]
+    public async Task Other_uncertain_is_known_and_left_to_the_supervisor()
+    {
+        var result = await ServiceFor("customer-a").GetChecklistAsync(claimId, ["other_uncertain"]);
+
+        Assert.Null(result!.ErrorCode);
+        Assert.Empty(result.Items!);
+    }
+
+    [Fact]
+    public async Task Replacement_that_loses_a_race_is_a_conflict_and_leaves_no_file()
+    {
+        var documentId = await UploadAsync("police_report");
+        var service = new DocumentService(new FailingSaveRepository(NewContext()), new LocalDocumentStorage(folder), new FixedCustomer("customer-a"));
+
+        var result = await service.ReplaceAsync(documentId, "report.pdf", new MemoryStream(Pdf));
+
+        Assert.Equal(DocumentService.ReplacedAtTheSameTime, result!.ErrorCode);
+        Assert.Equal(1, StoredFileCount());
+    }
 }

@@ -2,6 +2,7 @@ using ClaimFlow.Api.DTOs;
 using ClaimFlow.Api.Enums;
 using ClaimFlow.Api.Models;
 using ClaimFlow.Api.Repositories;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClaimFlow.Api.Services;
 
@@ -10,6 +11,8 @@ namespace ClaimFlow.Api.Services;
 public class DocumentService(IDocumentRepository documents, IDocumentStorage storage, ICurrentCustomer customer)
 {
     private const string WaitingReason = "Waiting for the automatic check";
+
+    public const string ReplacedAtTheSameTime = "replaced_at_the_same_time";
 
     public async Task<UploadResult?> UploadAsync(Guid claimId, string documentTypeCode, string fileName, Stream content)
     {
@@ -61,7 +64,17 @@ public class DocumentService(IDocumentRepository documents, IDocumentStorage sto
         document.Reason = WaitingReason;
         document.Files.Add(NewFile(document.CurrentVersion, saved.File, fileName));
 
-        await SaveOrDeleteFileAsync(saved.File.Key);
+        try
+        {
+            await SaveOrDeleteFileAsync(saved.File.Key);
+        }
+        catch (DbUpdateException)
+        {
+            // Two replacements at the same moment both pick the next version; the unique
+            // index refuses the second one, so tell that customer to try again.
+            return new UploadResult(null, ReplacedAtTheSameTime);
+        }
+
         return new UploadResult(ToResponse(document), null);
     }
 
@@ -86,12 +99,17 @@ public class DocumentService(IDocumentRepository documents, IDocumentStorage sto
             .GroupBy(r => r.DocumentTypeCode)
             .Select(g =>
             {
-                var docs = uploaded.Where(d => d.DocumentTypeCode == g.Key).ToList();
+                // Theft needs the police report itself, so an alternative only stays when
+                // every category that lists this document allows it.
+                var alternatives = g.Select(r => r.Alternative).Distinct().ToList();
+                var alternative = alternatives.Count == 1 ? alternatives[0] : null;
+                var docs = uploaded.Where(d => d.DocumentTypeCode == g.Key || d.DocumentTypeCode == alternative).ToList();
                 var minFiles = g.Max(r => r.MinFiles);
                 // A document that needs replacement doesn't count until it is replaced.
                 var usable = docs.Count(d => d.Status != DocumentStatus.NeedsReplacement);
                 return new ChecklistItemResponse(
                     g.Key,
+                    alternative,
                     minFiles,
                     g.Max(r => r.MaxFiles),
                     usable >= minFiles,
