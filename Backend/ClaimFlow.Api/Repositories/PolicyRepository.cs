@@ -15,6 +15,9 @@ public interface IPolicyRepository
 
     // The version with the highest number is the latest one.
     Task<PolicyVersion> FindLatestVersionAsync(Guid policyId);
+
+    // Every version of the policy, oldest first (the policy history).
+    Task<List<PolicyVersion>> ListVersionsAsync(Guid policyId);
 }
 
 public class PolicyRepository(ClaimFlowContext db) : IPolicyRepository
@@ -35,4 +38,11 @@ public class PolicyRepository(ClaimFlowContext db) : IPolicyRepository
             .Where(v => v.PolicyId == policyId)
             .OrderByDescending(v => v.VersionNumber)
             .FirstAsync();
+
+
+    public Task<List<PolicyVersion>> ListVersionsAsync(Guid policyId) =>
+        db.PolicyVersions
+            .Where(v => v.PolicyId == policyId)
+            .OrderBy(v => v.VersionNumber)
+            .ToListAsync();
 }

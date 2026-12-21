@@ -43,6 +43,9 @@ else
 }
 builder.Services.AddScoped<IIdentityRepository, IdentityRepository>();
 builder.Services.AddScoped<IPolicyRepository, PolicyRepository>();
+// T1 registry checks (BR-ID-05): mock licence and vehicle registries.
+builder.Services.AddSingleton<IRegistryClient, MockRegistryClient>();
+builder.Services.AddScoped<IdentityChecks>();
 builder.Services.AddScoped<VerificationService>();
 // T1 scoped access: who is calling (from the token) and the policies they may see.
 builder.Services.AddHttpContextAccessor();

@@ -35,6 +35,7 @@ details (`application/problem+json`), like T2's contract. Every endpoint except 
 | `GET /policies` | Policies this session may see | `200` list | `401` |
 | `GET /policies/{policyId}` | One policy with its current version | `200` | `401`, `404` |
 | `GET /policies/{policyId}/version?date=YYYY-MM-DD` | The version active on a date (the incident date) | `200` | `400` bad date, `401`, `404` |
+| `GET /policies/{policyId}/versions` | The policy history: every version, oldest first | `200` list | `401`, `404` |
 
 ## 3. Sample payloads
 
@@ -176,6 +177,8 @@ and `PolicyId` for an Option B session, always taken from the session, never fro
 | Expired licence and registration | A: `+96891000002` + `LIC-1002` (Salim) | Signs in; `verificationStatus: flagged` |
 | Company policy, policy number only | B: `AMN-POL-0004` | Only that policy; drivers Fatma and Khalid |
 | Lapsed policy | Ahmed's AMN-POL-0005 | `status: lapsed` |
+| Registry discrepancy | A: `+96891000005` + `LIC-1005` (Maryam) | Signs in; `verificationStatus: flagged`, `registry discrepancy` |
+| Registry down | A: `+96891000004` + `LIC-1004` (Khalid) | Signs in; `verificationStatus: pending`, `registry unavailable` |
 | Wrong details | A: `+96891000001` + `LIC-9999` | `400` generic message |
 
 ## 6. Open questions

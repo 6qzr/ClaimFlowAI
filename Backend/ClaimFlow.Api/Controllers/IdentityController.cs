@@ -36,6 +36,40 @@ public class IdentityController(CurrentSession currentSession, PolicyService pol
         return Ok(await policies.ListAsync(session));
     }
 
+
+    // The policy history: every version, oldest first.
+    [HttpGet("policies/{policyId:guid}/versions")]
+    public async Task<ActionResult<List<PolicyVersionResponse>>> ListVersions(Guid policyId)
+    {
+        var session = await currentSession.GetAsync();
+        if (session == null)
+        {
+            return Unauthorized();
+        }
+
+        var versions = await policies.ListVersionsAsync(session, policyId);
+        return versions == null ? NotFound() : Ok(versions);
+    }
+
+    // The version in force on a date, e.g. /version?date=2026-08-15 (the incident date, for T2).
+    [HttpGet("policies/{policyId:guid}/version")]
+    public async Task<ActionResult<PolicyVersionResponse>> GetVersionOnDate(Guid policyId, [FromQuery] DateOnly? date)
+    {
+        var session = await currentSession.GetAsync();
+        if (session == null)
+        {
+            return Unauthorized();
+        }
+
+        if (date == null)
+        {
+            return Problem(title: "A date is required, e.g. ?date=2026-08-15", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var version = await policies.GetVersionOnDateAsync(session, policyId, date.Value);
+        return version == null ? NotFound() : Ok(version);
+    }
+
     [HttpGet("policies/{policyId:guid}")]
     public async Task<ActionResult<PolicyDetailResponse>> GetPolicy(Guid policyId)
     {

@@ -108,6 +108,42 @@ GET {{ClaimFlow.Api_HostAddress}}/api/identity/policies
 
 ###
 
+
+# Policy history: every version of AMN-POL-0001, oldest first (sign in as Ahmed first).
+GET {{ClaimFlow.Api_HostAddress}}/api/identity/policies/40000000-0000-0000-0000-000000000001/versions
+Authorization: Bearer {{token}}
+
+###
+
+# The version on an incident date (for T2): 15 Aug 2026 -> version 1 (standard), not today's.
+GET {{ClaimFlow.Api_HostAddress}}/api/identity/policies/40000000-0000-0000-0000-000000000001/version?date=2026-08-15
+Authorization: Bearer {{token}}
+
+###
+
+# No version covers 1 Jan 2026: 200 with the flag "no active policy on incident date".
+GET {{ClaimFlow.Api_HostAddress}}/api/identity/policies/40000000-0000-0000-0000-000000000001/version?date=2026-01-01
+Authorization: Bearer {{token}}
+
+###
+
+# Registry cases (BR-ID-05). Confirm the code, then GET /session to see the status.
+# Maryam: the registry spells her name "Mariam" -> flagged, "registry discrepancy".
+POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
+Content-Type: application/json
+
+{ "method": "A", "mobile": "+96891000005", "licenceNumber": "LIC-1005" }
+
+###
+
+# Khalid: the licence registry is "down" -> pending, "registry unavailable".
+POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
+Content-Type: application/json
+
+{ "method": "A", "mobile": "+96891000004", "licenceNumber": "LIC-1004" }
+
+###
+
 ### Document upload demo (T3). Uses the draft from createDraft above; the file bodies are synthetic.
 
 # A PDF: 201, version 1, waiting for the automatic check.
