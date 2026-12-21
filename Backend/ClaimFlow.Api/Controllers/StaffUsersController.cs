@@ -51,7 +51,7 @@ public class StaffUsersController : ControllerBase
         };
         db.StaffUsers.Add(user);
         await db.SaveChangesAsync();
-        return Created("api/admin/users/" + user.Id, user);
+        return Created("/api/admin/users/" + user.Id, user);
     }
 
     [HttpPut("{id}")]

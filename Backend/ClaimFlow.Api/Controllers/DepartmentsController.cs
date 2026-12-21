@@ -40,7 +40,7 @@ public class DepartmentsController : ControllerBase
         var department = new Department { Code = request.Code, Name = request.Name, IsActive = request.IsActive };
         db.Departments.Add(department);
         await db.SaveChangesAsync();
-        return Created("api/admin/departments/" + department.Code, department);
+        return Created("/api/admin/departments/" + department.Code, department);
     }
 
     // The code in the address says which department to change. The code itself never changes.
