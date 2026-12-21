@@ -16,3 +16,12 @@ public class DevelopmentOtpSender(ILogger<DevelopmentOtpSender> logger) : IOtpSe
         logger.LogInformation("Development SMS to ****{Last4}: your Aman code is {Code}", mobile[^4..], code);
     }
 }
+
+// Used outside Development: there is no SMS provider yet, and the code must never reach a log.
+public class NoSmsOtpSender(ILogger<NoSmsOtpSender> logger) : IOtpSender
+{
+    public void Send(string mobile, string code)
+    {
+        logger.LogWarning("No SMS provider is configured, so the code for ****{Last4} was not sent", mobile[^4..]);
+    }
+}
