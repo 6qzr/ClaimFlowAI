@@ -5,11 +5,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace ClaimFlow.Api.Controllers;
 
 // The incident draft endpoints from the T2 contract (docs/design/t2-incident-contracts.md).
+// The [ProducesResponseType] lines tell the OpenAPI document (and /swagger) the real status
+// codes; without them it guesses 200 for everything.
 [ApiController]
 [Route("api/incidents/drafts")]
 public class IncidentController(IncidentService incidents) : ControllerBase
 {
     [HttpPost]
+    [ProducesResponseType<DraftResponse>(StatusCodes.Status201Created)]
     public async Task<ActionResult<DraftResponse>> Create()
     {
         var draft = await incidents.CreateDraftAsync();
@@ -19,9 +22,12 @@ public class IncidentController(IncidentService incidents) : ControllerBase
     // The signed-in customer's open drafts, most recent first. An empty list is a normal
     // answer (nothing to continue), so this never returns 404.
     [HttpGet]
+    [ProducesResponseType<List<DraftSummary>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<DraftSummary>>> List() => await incidents.ListDraftsAsync();
 
     [HttpGet("{id:guid}")]
+    [ProducesResponseType<DraftResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<DraftResponse>> Get(Guid id)
     {
         var draft = await incidents.GetDraftAsync(id);
@@ -29,6 +35,9 @@ public class IncidentController(IncidentService incidents) : ControllerBase
     }
 
     [HttpPost("{id:guid}/messages")]
+    [ProducesResponseType<DraftResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<DraftResponse>> AddMessage(Guid id, AddMessageRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Text))
@@ -41,6 +50,9 @@ public class IncidentController(IncidentService incidents) : ControllerBase
     }
 
     [HttpPut("{id:guid}/facts/{name}")]
+    [ProducesResponseType<DraftResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<DraftResponse>> SetFact(Guid id, string name, SetFactRequest request)
     {
         if (!IncidentService.FactNames.Contains(name))
