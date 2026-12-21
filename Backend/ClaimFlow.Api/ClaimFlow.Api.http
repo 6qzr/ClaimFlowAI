@@ -30,6 +30,11 @@ GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.bo
 
 ###
 
+# Coming back later: the customer's open drafts, newest first (an empty list if none).
+GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts
+
+###
+
 # A draft that doesn't exist (or belongs to someone else): 404.
 GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/00000000-0000-0000-0000-000000000001
 
