@@ -40,6 +40,41 @@ GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/00000000-0000-0000-0000-0
 
 ###
 
+### Option A sign-in demo (T1). Send startSignIn first, then copy the 6-digit code
+### from the API terminal ("Development SMS to ****0001: your Aman code is ...").
+
+# @name startSignIn
+POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
+Content-Type: application/json
+
+{ "mobile": "+96891000001", "licenceNumber": "LIC-1001" }
+
+###
+
+# Replace 123456 with the code from the terminal.
+POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/confirm
+Content-Type: application/json
+
+{ "challengeId": "{{startSignIn.response.body.$.challengeId}}", "code": "123456" }
+
+###
+
+# Wrong licence: the same generic 400 as any other failure.
+POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
+Content-Type: application/json
+
+{ "mobile": "+96891000001", "licenceNumber": "LIC-9999" }
+
+###
+
+# Salim: signs in, but the session is flagged (expired licence and registration).
+POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
+Content-Type: application/json
+
+{ "mobile": "+96891000002", "licenceNumber": "LIC-1002" }
+
+###
+
 ### Document upload demo (T3). Uses the draft from createDraft above; the file bodies are synthetic.
 
 # A PDF: 201, version 1, waiting for the automatic check.
