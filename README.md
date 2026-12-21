@@ -78,6 +78,9 @@ The web app calls the API at `environment.apiBaseUrl` (`Frontend/src/environment
 `cd Backend/ClaimFlow.Api; dotnet ef migrations add <Name>; dotnet ef database update`.
 Pull `main` first: two migrations made in parallel conflict in the model snapshot. If that
 happens, delete your migration, pull, and add it again.
+After every pull of `main`, run `dotnet ef database update --project Backend/ClaimFlow.Api`:
+merged code never changes your local database, so a new table is missing until you do
+(the error is `relation "..." does not exist`).
 Tables and columns are snake_case in the database (`EFCore.NamingConventions`, set in
 `Program.cs`): the C# class `IncidentFact` with `ClaimId` becomes `incident_facts.claim_id`, so
 psql needs no quotes. Write C# names as usual; never rename columns by hand.
