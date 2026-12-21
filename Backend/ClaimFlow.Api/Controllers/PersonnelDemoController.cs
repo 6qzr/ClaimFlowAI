@@ -22,11 +22,11 @@ public class PersonnelDemoController : ControllerBase
         _environment = environment;
     }
 
-    // Show synthetic assignments for a selected demo scenario
+    // Return the queue for the selected demo scenario
     [HttpGet("queue")]
     public IActionResult GetQueue(string scenario = "supervisor")
     {
-        // The demo is only available in Development
+        // Allow demo requests only in Development.
         if (!_environment.IsDevelopment())
         {
             return NotFound();
@@ -34,15 +34,20 @@ public class PersonnelDemoController : ControllerBase
 
         var staff = _repository.GetStaff(scenario);
 
+        // Return a standard error response
         if (staff == null)
         {
-            return BadRequest("Invalid demo scenario.");
+            return Problem(title: "Invalid demo scenario.",statusCode: 400);
         }
 
         var assignments = _repository.GetAssignments();
 
+        // Filter assignments based on the staff role
         var result = _service.GetQueue(staff, assignments);
 
-        return Ok(result);
+        // Convert assignments to queue DTOs
+        var queue = result.Select(a => _repository.ToQueueDto(a)).ToList();
+
+        return Ok(queue);
     }
 }
