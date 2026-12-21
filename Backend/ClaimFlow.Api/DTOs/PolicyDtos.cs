@@ -18,3 +18,17 @@ public record PolicyDetailResponse(
     DateOnly EndDate,
     Guid VehicleId,
     decimal InsuredValue);
+
+// One version of a policy: in the history, or the version on an incident date.
+// When no version covers the date, only PolicyId and Flag are filled (BR-POL-03).
+public record PolicyVersionResponse(
+    Guid PolicyId,
+    Guid? VersionId,
+    int? VersionNumber,
+    string? ProductCode,
+    string? Status,
+    DateOnly? StartDate,
+    DateOnly? EndDate,
+    Guid? VehicleId,
+    decimal? InsuredValue,
+    string? Flag);

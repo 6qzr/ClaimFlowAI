@@ -33,6 +33,43 @@ public class PolicyService(IPolicyRepository policies)
             v.Status, v.StartDate, v.EndDate, v.VehicleId, v.InsuredValue);
     }
 
+    // The policy history: every version, oldest first. Null when outside the session's scope.
+    public async Task<List<PolicyVersionResponse>?> ListVersionsAsync(VerifiedSession session, Guid policyId)
+    {
+        if (!await CanSeeAsync(session, policyId))
+        {
+            return null;
+        }
+
+        var versions = await policies.ListVersionsAsync(policyId);
+        return versions.Select(v => ToResponse(v, null)).ToList();
+    }
+
+    // BR-POL-02: the version in force on a date (the incident date), not today's version.
+    // BR-POL-03: no version covers the date -> a flag, and the claim continues for human review.
+    // Null when the policy is outside the session's scope.
+    public async Task<PolicyVersionResponse?> GetVersionOnDateAsync(VerifiedSession session, Guid policyId, DateOnly date)
+    {
+        if (!await CanSeeAsync(session, policyId))
+        {
+            return null;
+        }
+
+        var versions = await policies.ListVersionsAsync(policyId);
+        // Both dates count: a version from 1 Jul to 30 Sep covers 30 Sep.
+        var version = versions.FirstOrDefault(v => v.StartDate <= date && date <= v.EndDate);
+
+        return version == null
+            ? new PolicyVersionResponse(policyId, null, null, null, null, null, null, null, null, "no active policy on incident date")
+            : ToResponse(version, null);
+    }
+
+    private async Task<bool> CanSeeAsync(VerifiedSession session, Guid policyId) =>
+        (await VisiblePoliciesAsync(session)).Any(p => p.Id == policyId);
+
+    private static PolicyVersionResponse ToResponse(PolicyVersion v, string? flag) =>
+        new(v.PolicyId, v.Id, v.VersionNumber, v.ProductCode, v.Status, v.StartDate, v.EndDate, v.VehicleId, v.InsuredValue, flag);
+
     // The scope rule in one place:
     //   Option A (customer-full): the policies this customer holds.
     //   Option B (customer-policy-only): only the one policy they signed in with.
