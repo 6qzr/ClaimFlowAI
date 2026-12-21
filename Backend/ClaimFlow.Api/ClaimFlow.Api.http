@@ -75,6 +75,39 @@ Content-Type: application/json
 
 ###
 
+
+# Option B: policy number only (company policy; the code goes to the company's mobile).
+POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
+Content-Type: application/json
+
+{ "method": "B", "policyNumber": "AMN-POL-0004" }
+
+###
+
+### Signed-in requests (T1). Copy the "token" from the confirm answer into @token below.
+@token = paste-the-token-here
+
+GET {{ClaimFlow.Api_HostAddress}}/api/identity/session
+Authorization: Bearer {{token}}
+
+###
+
+GET {{ClaimFlow.Api_HostAddress}}/api/identity/policies
+Authorization: Bearer {{token}}
+
+###
+
+# AMN-POL-0001 (Ahmed's). With the Option B token for AMN-POL-0004, this is 404.
+GET {{ClaimFlow.Api_HostAddress}}/api/identity/policies/40000000-0000-0000-0000-000000000001
+Authorization: Bearer {{token}}
+
+###
+
+# No token: 401.
+GET {{ClaimFlow.Api_HostAddress}}/api/identity/policies
+
+###
+
 ### Document upload demo (T3). Uses the draft from createDraft above; the file bodies are synthetic.
 
 # A PDF: 201, version 1, waiting for the automatic check.
