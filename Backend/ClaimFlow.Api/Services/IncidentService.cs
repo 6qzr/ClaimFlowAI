@@ -28,6 +28,7 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         {
             Status = ClaimStatus.Draft,
             ReporterId = customer.Id,
+            PolicyId = customer.PolicyId,
             CreatedAt = now,
             LastActivityAt = now,
         };
@@ -61,6 +62,7 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         return claims
             .Select(c => new DraftSummary(
                 c.Id,
+                c.PolicyId,
                 c.CreatedAt,
                 c.LastActivityAt,
                 c.Facts.SingleOrDefault(f => f.Name == "description")?.Value))
@@ -113,6 +115,7 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
     private static DraftResponse ToResponse(Claim claim) => new(
         claim.Id,
         claim.Status.ToString(),
+        claim.PolicyId,
         claim.CreatedAt,
         claim.LastActivityAt,
         claim.Facts

@@ -13,6 +13,10 @@ public class Claim
     // Set from the signed-in customer, never from the request body.
     public string ReporterId { get; set; } = "";
 
+    // The policy the claim is made under. Set at once after an Option B sign-in (the session
+    // has one policy); after Option A the customer chooses one of theirs. Null until then.
+    public Guid? PolicyId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     // Drafts expire after 30 days without activity (BR-INC-01).
