@@ -104,9 +104,18 @@ public class StaffUsersController : ControllerBase
             return "Only department officers have a department, and they must have one.";
         }
 
-        if (request.DepartmentCode != null && !await db.Departments.AnyAsync(d => d.Code == request.DepartmentCode))
+        if (request.DepartmentCode != null)
         {
-            return "This department does not exist.";
+            var department = await db.Departments.FindAsync(request.DepartmentCode);
+            if (department == null)
+            {
+                return "This department does not exist.";
+            }
+
+            if (!department.IsActive)
+            {
+                return "This department is not active.";
+            }
         }
 
         return null;

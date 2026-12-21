@@ -860,7 +860,10 @@ namespace ClaimFlow.Api.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_staff_users_username");
 
-                    b.ToTable("staff_users", (string)null);
+                    b.ToTable("staff_users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_staff_user_officer_department", "(role = 'department-officer') = (department_code IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.Vehicle", b =>
