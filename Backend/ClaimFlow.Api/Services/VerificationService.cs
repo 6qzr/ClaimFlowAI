@@ -137,7 +137,8 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
     // The registry mocks (#117) add the discrepancy and "registry down" cases later.
     private async Task<VerifiedSession> CreateSessionAsync(Guid customerId, DateTimeOffset now)
     {
-        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        // "Today" in Oman, not in UTC (like BR-INC-02). Oman is UTC+4 all year, with no daylight saving.
+        var today = DateOnly.FromDateTime(now.ToOffset(TimeSpan.FromHours(4)).DateTime);
         var flags = new List<string>();
 
         var customer = await db.Customers.FindAsync(customerId);
