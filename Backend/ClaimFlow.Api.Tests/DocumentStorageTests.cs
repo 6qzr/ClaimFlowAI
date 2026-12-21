@@ -124,4 +124,14 @@ public class DocumentStorageTests : IDisposable
     {
         Assert.Throws<FileNotFoundException>(() => storage.Open(Guid.NewGuid().ToString("N")));
     }
+
+    [Fact]
+    public async Task Delete_removes_the_stored_file()
+    {
+        var saved = await storage.SaveAsync(new MemoryStream(Pdf));
+
+        storage.Delete(saved.File!.Key);
+
+        Assert.True(NothingStored());
+    }
 }
