@@ -88,4 +88,35 @@ public class PersonnelDemoRepository
             }
         };
     }
+    // Convert a demo assignment into queue response data.
+public PersonnelQueueDto ToQueueDto(ClaimAssignment assignment)
+{
+    var reference = assignment.ClaimId.ToString() switch
+    {
+        "33333333-3333-4333-8333-333333333333"
+            => "AMN-2026-000123",
+
+        "44444444-4444-4444-8444-444444444444"
+            => "AMN-2026-000124",
+
+        "55555555-5555-4555-8555-555555555555"
+            => "AMN-2026-000125",
+
+        _ => throw new InvalidOperationException(
+            "Unknown demo claim.")
+    };
+
+    bool isDepartment =  assignment.AssignmentType == AssignmentType.Department;
+      
+
+    return new PersonnelQueueDto
+    {
+        ClaimId = assignment.ClaimId,
+        ComponentId = assignment.ComponentId,
+        ClaimReference = reference,
+        ComponentName = isDepartment ? "Own vehicle damage" : null,
+        Status = isDepartment ? "InDepartment" : "Received",
+        DepartmentCode = assignment.DepartmentCode
+    };
+}
 }
