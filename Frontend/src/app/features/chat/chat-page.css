@@ -1,0 +1,252 @@
+/* Phone first: the chat fills the screen. On wider screens it stays a readable column. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.header-title {
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.role {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* The assistant's avatar: a soft gradient sphere. */
+.orb {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff 0%, #d7e6ff 16%, #93b6f4 42%, #f2b6c8 72%, #b7a6f4 100%);
+  box-shadow: inset -3px -3px 8px rgba(120, 100, 220, 0.35);
+}
+
+.orb-large {
+  width: 96px;
+  height: 96px;
+}
+
+.log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) 0 var(--space-4);
+  text-align: center;
+}
+
+.intro-hello {
+  margin: var(--space-2) 0 0;
+  font-size: 17px;
+  color: var(--color-muted);
+}
+
+.intro-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.safety {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 16px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.message.from-customer {
+  align-items: flex-end;
+}
+
+.bubble {
+  margin: 0;
+  max-width: 84%;
+  padding: 11px 14px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--surface-card);
+  border: var(--border-card);
+  box-shadow: var(--shadow-card);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.from-customer .bubble {
+  border: 0;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-primary);
+  color: #fff;
+}
+
+.failed {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.link-button {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.typing {
+  align-self: flex-start;
+  display: flex;
+  gap: 5px;
+  padding: 14px 16px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9a96b5;
+  animation: blink 1.2s infinite ease-in-out;
+}
+
+.dot:nth-of-type(3) {
+  animation-delay: 0.2s;
+}
+
+.dot:nth-of-type(4) {
+  animation-delay: 0.4s;
+}
+
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quick-reply {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  border: var(--border-card);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.quick-reply.primary {
+  border: 0;
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-primary);
+  color: #fff;
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-3) var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: 26px;
+  background: var(--surface-card);
+  border: var(--border-card);
+  box-shadow: var(--shadow-card);
+}
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 15px;
+}
+
+.composer input:focus-visible {
+  outline: none;
+}
+
+.composer:focus-within {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.send {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-primary);
+  color: #fff;
+  cursor: pointer;
+}
+
+.send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

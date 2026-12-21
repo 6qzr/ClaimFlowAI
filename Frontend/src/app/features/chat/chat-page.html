@@ -1,0 +1,68 @@
+<div class="chat">
+  <header class="header">
+    <span class="orb" aria-hidden="true"></span>
+    <div class="header-title">
+      <span class="name">Aman</span>
+      <span class="role">Claims assistant</span>
+    </div>
+  </header>
+
+  <main #log class="log" role="log" aria-label="Conversation">
+    <section class="intro">
+      <span class="orb orb-large" aria-hidden="true"></span>
+      <p class="intro-hello">Hello, I'm Aman</p>
+      <h1 class="intro-title">How can I help you today?</h1>
+      <p class="safety" role="note">
+        <strong>If anyone is hurt, call 9999 first.</strong> Your report can wait.
+      </p>
+    </section>
+
+    @for (message of chat.messages(); track message.id) {
+      <div class="message" [class.from-customer]="message.author === 'customer'">
+        <p class="bubble" dir="auto">{{ message.text }}</p>
+        @if (message.status === 'failed') {
+          <p class="failed">
+            Not sent
+            <button type="button" class="link-button" (click)="chat.retry(message.id)">Try again</button>
+          </p>
+        }
+      </div>
+    }
+
+    @if (chat.busy()) {
+      <div class="typing" role="status">
+        <span class="visually-hidden">Aman is typing</span>
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      </div>
+    }
+
+    @if (chat.quickReplies().length > 0) {
+      <div class="quick-replies">
+        @for (reply of chat.quickReplies(); track reply; let first = $first) {
+          <button type="button" class="quick-reply" [class.primary]="first" (click)="chat.send(reply)">
+            {{ reply }}
+          </button>
+        }
+      </div>
+    }
+  </main>
+
+  <form class="composer" (submit)="submit($event, box)">
+    <label for="message" class="visually-hidden">Your message</label>
+    <input
+      #box
+      id="message"
+      dir="auto"
+      autocomplete="off"
+      placeholder="Type a message"
+      (input)="onInput($event)"
+    />
+    <button type="submit" class="send" aria-label="Send message" [disabled]="!canSend()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14"></path>
+        <path d="M13 6l6 6-6 6"></path>
+      </svg>
+    </button>
+  </form>
+</div>
