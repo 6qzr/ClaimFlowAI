@@ -44,6 +44,10 @@ else
 builder.Services.AddScoped<IIdentityRepository, IdentityRepository>();
 builder.Services.AddScoped<IPolicyRepository, PolicyRepository>();
 builder.Services.AddScoped<VerificationService>();
+// T1 scoped access: who is calling (from the token) and the policies they may see.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<CurrentSession>();
+builder.Services.AddScoped<PolicyService>();
 // Development stand-in for T1's sign-in: who the caller is comes from the server.
 builder.Services.AddScoped<ICurrentCustomer, DevelopmentCustomer>();
 // Uploaded documents live in a private folder, relative to the project ("uploads/" is git-ignored).
