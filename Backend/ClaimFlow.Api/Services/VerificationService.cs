@@ -82,19 +82,14 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
         // Wrong code: count the attempt. The 3rd wrong attempt kills the code.
         if (!CodeMatches(challenge, request.Code ?? ""))
         {
-            challenge.Attempts++;
-            if (challenge.Attempts >= MaxAttempts)
-            {
-                challenge.Status = "cancelled";
-            }
-            await db.SaveChangesAsync();
+            await CountWrongAttemptAsync(challenge.Id);
             return null;
         }
 
         // Right code: mark it used in one update that only works while it is still pending.
         // If two requests arrive at the same moment, only one of them gets a session.
         var used = await db.OtpChallenges
-            .Where(c => c.Id == challenge.Id && c.Status == "pending")
+            .Where(c => c.Id == challenge.Id && c.Status == "pending" && c.Attempts < MaxAttempts)            
             .ExecuteUpdateAsync(set => set.SetProperty(c => c.Status, "verified"));
         if (used == 0)
         {
@@ -103,6 +98,20 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
 
         var session = await CreateSessionAsync(challenge.CustomerId!.Value, now);
         return new ConfirmVerificationResponse(session.Id, session.Role, session.ExpiresAt);
+    }
+
+    // Adds 1 to the attempts inside the database, not in C#. Two wrong guesses at the same
+    // moment then can't both read "2 attempts" and slip a 4th guess through.
+    private async Task CountWrongAttemptAsync(Guid challengeId)
+    {
+        await db.OtpChallenges
+            .Where(c => c.Id == challengeId && c.Status == "pending" && c.Attempts < MaxAttempts)
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.Attempts, c => c.Attempts + 1));
+
+        // The 3rd wrong attempt cancels the code.
+        await db.OtpChallenges
+            .Where(c => c.Id == challengeId && c.Status == "pending" && c.Attempts >= MaxAttempts)
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.Status, "cancelled"));
     }
 
     // BR-ID-03: 3 codes within 15 minutes -> no new code until 15 minutes after the last one.
