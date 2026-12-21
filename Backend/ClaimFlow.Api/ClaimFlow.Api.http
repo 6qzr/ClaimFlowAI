@@ -111,6 +111,7 @@ GET {{ClaimFlow.Api_HostAddress}}/api/identity/policies
 ### Document upload demo (T3). Uses the draft from createDraft above; the file bodies are synthetic.
 
 # A PDF: 201, version 1, waiting for the automatic check.
+# @name uploadReport
 POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/documents
 Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
 
@@ -158,5 +159,31 @@ Content-Type: application/pdf
 
 %PDF-1.7 synthetic police report
 --ClaimFlowBoundary--
+
+###
+
+### Checklist and replacement demo (T3). Uses uploadReport above.
+
+# One combined checklist: the vehicle registration is listed once for both categories,
+# and the police report shows as uploaded.
+GET {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/checklist?categories=windscreen,theft
+
+###
+
+# Replace the police report: 200, version 2, waiting for the check again.
+POST {{ClaimFlow.Api_HostAddress}}/api/documents/{{uploadReport.response.body.$.id}}/files
+Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
+
+--ClaimFlowBoundary
+Content-Disposition: form-data; name="file"; filename="police-report-clearer.pdf"
+Content-Type: application/pdf
+
+%PDF-1.7 synthetic police report, clearer scan
+--ClaimFlowBoundary--
+
+###
+
+# A category with no rules: 400 unknown_category.
+GET {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/checklist?categories=spaceship
 
 ###
