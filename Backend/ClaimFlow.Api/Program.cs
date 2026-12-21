@@ -51,8 +51,9 @@ builder.Services.AddScoped<VerificationService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CurrentSession>();
 builder.Services.AddScoped<PolicyService>();
-// Development stand-in for T1's sign-in: who the caller is comes from the server.
-builder.Services.AddScoped<ICurrentCustomer, DevelopmentCustomer>();
+// The caller of the incident and document endpoints is the signed-in session ([SignedIn]).
+builder.Services.AddScoped<SessionCustomer>();
+builder.Services.AddScoped<ICurrentCustomer>(services => services.GetRequiredService<SessionCustomer>());
 // Uploaded documents live in a private folder, relative to the project ("uploads/" is git-ignored).
 var storagePath = builder.Configuration["Documents:StoragePath"] ?? "uploads";
 builder.Services.AddSingleton<IDocumentStorage>(

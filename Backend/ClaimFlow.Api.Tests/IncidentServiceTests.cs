@@ -42,7 +42,11 @@ public class IncidentServiceTests : IDisposable
     private IncidentService ServiceFor(string customerId) =>
         new(new IncidentRepository(NewContext()), new FixedCustomer(customerId));
 
-    private record FixedCustomer(string Id) : ICurrentCustomer;
+    // A signed-in customer without a database session. Option A by default (no PolicyId).
+    private record FixedCustomer(string Id, Guid? PolicyId = null) : ICurrentCustomer
+    {
+        public Task<bool> CanSeePolicyAsync(Guid policyId) => Task.FromResult(policyId == PolicyId);
+    }
 
     [Fact]
     public async Task New_draft_starts_with_three_unknown_facts()

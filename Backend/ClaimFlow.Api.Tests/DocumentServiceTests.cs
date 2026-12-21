@@ -44,7 +44,11 @@ public class DocumentServiceTests : IDisposable
     private DocumentService ServiceFor(string customerId) =>
         new(new DocumentRepository(NewContext()), new LocalDocumentStorage(folder), new FixedCustomer(customerId));
 
-    private record FixedCustomer(string Id) : ICurrentCustomer;
+    // A signed-in customer without a database session. Option A by default (no PolicyId).
+    private record FixedCustomer(string Id, Guid? PolicyId = null) : ICurrentCustomer
+    {
+        public Task<bool> CanSeePolicyAsync(Guid policyId) => Task.FromResult(policyId == PolicyId);
+    }
 
     // A real repository whose save always fails, to check what is left in the storage folder.
     private class FailingSaveRepository(ClaimFlowContext db) : IDocumentRepository

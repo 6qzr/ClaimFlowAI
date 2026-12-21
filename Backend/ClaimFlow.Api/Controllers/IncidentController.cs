@@ -1,4 +1,5 @@
 using ClaimFlow.Api.DTOs;
+using ClaimFlow.Api.Filters;
 using ClaimFlow.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,6 +9,8 @@ namespace ClaimFlow.Api.Controllers;
 // The [ProducesResponseType] lines tell the OpenAPI document (and /swagger) the real status
 // codes; without them it guesses 200 for everything.
 [ApiController]
+[SignedIn]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [Route("api/incidents/drafts")]
 public class IncidentController(IncidentService incidents) : ControllerBase
 {

@@ -1,4 +1,5 @@
 using ClaimFlow.Api.DTOs;
+using ClaimFlow.Api.Filters;
 using ClaimFlow.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -6,6 +7,8 @@ namespace ClaimFlow.Api.Controllers;
 
 // Document upload, replacement and the combined checklist for a claim (T3).
 [ApiController]
+[SignedIn]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [Route("api/documents")]
 public class DocumentController(DocumentService documents) : ControllerBase
 {
