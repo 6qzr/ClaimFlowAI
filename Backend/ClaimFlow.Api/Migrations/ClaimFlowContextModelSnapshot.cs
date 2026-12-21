@@ -38,6 +38,10 @@ namespace ClaimFlow.Api.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_activity_at");
 
+                    b.Property<Guid?>("PolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_id");
+
                     b.Property<string>("ReporterId")
                         .IsRequired()
                         .HasColumnType("text")
@@ -50,6 +54,9 @@ namespace ClaimFlow.Api.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_claims");
+
+                    b.HasIndex("PolicyId")
+                        .HasDatabaseName("ix_claims_policy_id");
 
                     b.ToTable("claims", (string)null);
                 });
@@ -984,6 +991,15 @@ namespace ClaimFlow.Api.Migrations
 
                             t.HasCheckConstraint("ck_verified_session_verification", "verification_status IN ('verified', 'flagged', 'pending')");
                         });
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.Claim", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Policy", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_claims_policies_policy_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>

@@ -2,9 +2,11 @@ namespace ClaimFlow.Api.DTOs;
 
 // What the API returns for a draft: the claim, its facts and its conversation.
 // Enums are sent as text ("Unknown", "Customer") to match the contract (#98).
+// PolicyId is null until the customer has chosen a policy (always set after Option B).
 public record DraftResponse(
     Guid Id,
     string Status,
+    Guid? PolicyId,
     DateTimeOffset CreatedAt,
     DateTimeOffset LastActivityAt,
     List<FactResponse> Facts,
@@ -12,7 +14,7 @@ public record DraftResponse(
 
 // One line per open draft in the "continue where you left off" list. The full draft
 // comes from GET /drafts/{id}; Description is null until the customer gives one.
-public record DraftSummary(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset LastActivityAt, string? Description);
+public record DraftSummary(Guid Id, Guid? PolicyId, DateTimeOffset CreatedAt, DateTimeOffset LastActivityAt, string? Description);
 
 public record FactResponse(string Name, string? Value, string State, string Source, string? SourceText);
 
@@ -21,3 +23,5 @@ public record MessageResponse(int Seq, string Author, string Text, DateTimeOffse
 public record AddMessageRequest(string Text);
 
 public record SetFactRequest(string? Value);
+
+public record SetPolicyRequest(Guid PolicyId);

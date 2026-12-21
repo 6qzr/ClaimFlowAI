@@ -39,10 +39,18 @@ public class IncidentServiceTests : IDisposable
             builder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
     }
 
-    private IncidentService ServiceFor(string customerId) =>
-        new(new IncidentRepository(NewContext()), new FixedCustomer(customerId));
+    // Seeded policies (Data/IdentitySeed.cs): AMN-POL-0001 is Ahmed's, AMN-POL-0004 the company's.
+    private static readonly Guid Policy1 = Guid.Parse("40000000-0000-0000-0000-000000000001");
+    private static readonly Guid Policy4 = Guid.Parse("40000000-0000-0000-0000-000000000004");
 
-    private record FixedCustomer(string Id) : ICurrentCustomer;
+    private IncidentService ServiceFor(string customerId, Guid? policyId = null) =>
+        new(new IncidentRepository(NewContext()), new FixedCustomer(customerId, policyId));
+
+    // A signed-in customer without a database session. Option A by default (no PolicyId).
+    private record FixedCustomer(string Id, Guid? PolicyId = null) : ICurrentCustomer
+    {
+        public Task<bool> CanSeePolicyAsync(Guid policyId) => Task.FromResult(policyId == PolicyId);
+    }
 
     [Fact]
     public async Task New_draft_starts_with_three_unknown_facts()
@@ -148,5 +156,50 @@ public class IncidentServiceTests : IDisposable
         var claim = await db.Claims.SingleAsync(c => c.Id == id);
         claim.LastActivityAt = when;
         await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Option_b_draft_starts_on_the_signed_in_policy()
+    {
+        var draft = await ServiceFor("policy:company", Policy4).CreateDraftAsync();
+
+        Assert.Equal(Policy4, draft.PolicyId);
+        Assert.Equal(Policy4, (await ServiceFor("policy:company", Policy4).ListDraftsAsync()).Single().PolicyId);
+    }
+
+    [Fact]
+    public async Task Option_a_draft_starts_without_a_policy()
+    {
+        var draft = await ServiceFor("customer:ahmed").CreateDraftAsync();
+
+        Assert.Null(draft.PolicyId);
+    }
+
+    [Fact]
+    public async Task Customer_can_choose_one_of_their_policies()
+    {
+        var draft = await ServiceFor("customer:ahmed", Policy1).CreateDraftAsync();
+
+        var updated = await ServiceFor("customer:ahmed", Policy1).SetPolicyAsync(draft.Id, Policy1);
+
+        Assert.Equal(Policy1, updated!.PolicyId);
+    }
+
+    [Fact]
+    public async Task A_policy_the_session_cannot_see_is_refused_and_nothing_changes()
+    {
+        var draft = await ServiceFor("customer:ahmed").CreateDraftAsync();
+
+        // The fake session sees no policy, so Policy4 (the company's) is outside its scope.
+        Assert.Null(await ServiceFor("customer:ahmed").SetPolicyAsync(draft.Id, Policy4));
+        Assert.Null((await ServiceFor("customer:ahmed").GetDraftAsync(draft.Id))!.PolicyId);
+    }
+
+    [Fact]
+    public async Task Choosing_a_policy_on_someone_elses_draft_is_not_found()
+    {
+        var draft = await ServiceFor("customer:ahmed").CreateDraftAsync();
+
+        Assert.Null(await ServiceFor("customer:salim", Policy1).SetPolicyAsync(draft.Id, Policy1));
     }
 }

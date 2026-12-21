@@ -28,6 +28,7 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         {
             Status = ClaimStatus.Draft,
             ReporterId = customer.Id,
+            PolicyId = customer.PolicyId,
             CreatedAt = now,
             LastActivityAt = now,
         };
@@ -61,6 +62,7 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         return claims
             .Select(c => new DraftSummary(
                 c.Id,
+                c.PolicyId,
                 c.CreatedAt,
                 c.LastActivityAt,
                 c.Facts.SingleOrDefault(f => f.Name == "description")?.Value))
@@ -110,9 +112,28 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         return ToResponse(claim);
     }
 
+    // After Option A sign-in the customer chooses which of their policies the claim is under.
+    // Null when the draft isn't theirs OR the session may not see that policy, so the
+    // controller answers 404 in both cases and never confirms that a policy id exists.
+    public async Task<DraftResponse?> SetPolicyAsync(Guid id, Guid policyId)
+    {
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id, ActiveSince());
+        if (claim == null || !await customer.CanSeePolicyAsync(policyId))
+        {
+            return null;
+        }
+
+        claim.PolicyId = policyId;
+        claim.LastActivityAt = DateTimeOffset.UtcNow;
+
+        await drafts.SaveChangesAsync();
+        return ToResponse(claim);
+    }
+
     private static DraftResponse ToResponse(Claim claim) => new(
         claim.Id,
         claim.Status.ToString(),
+        claim.PolicyId,
         claim.CreatedAt,
         claim.LastActivityAt,
         claim.Facts

@@ -152,8 +152,8 @@ No version covers the date (BR-POL-03): still `200`, with a flag, so the claim c
 ## 4. What other modules get from the session
 
 Other modules do not call `/session`. They ask for the current session in code, the same way
-T2 uses `ICurrentCustomer` today. When sign-in is real, T1 replaces the development stub with
-one that reads the token.
+T2 and T3 use `ICurrentCustomer`, which is backed by the real session: `[SignedIn]` on a
+controller reads the token (`401` without one) and hands the session to `SessionCustomer`.
 
 ```csharp
 public interface ICurrentSession
