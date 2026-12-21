@@ -56,6 +56,7 @@ builder.Services.AddSingleton<IDocumentStorage>(
     new LocalDocumentStorage(Path.Combine(builder.Environment.ContentRootPath, storagePath)));
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<DocumentService>();
+builder.Services.AddScoped<PersonnelDemoRepository>();
 
 var app = builder.Build();
 
