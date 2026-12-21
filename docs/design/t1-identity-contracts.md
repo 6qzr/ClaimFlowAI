@@ -90,7 +90,7 @@ Response `200`:
 
 ```json
 {
-  "token": "<signed token>",
+  "token": "<token>",
   "role": "customer-full",
   "expiresAt": "2026-12-20T10:30:00+04:00"
 }

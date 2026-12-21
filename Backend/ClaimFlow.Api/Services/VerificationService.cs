@@ -2,16 +2,19 @@ using System.Security.Cryptography;
 using System.Text;
 using ClaimFlow.Api.DTOs;
 using ClaimFlow.Api.Models;
-using Microsoft.EntityFrameworkCore;
+using ClaimFlow.Api.Repositories;
 
 namespace ClaimFlow.Api.Services;
 
 // What happened when the customer asked for a code.
 public enum StartOutcome { CodeSent, Failed, LockedOut }
 
-// Option A sign-in: mobile + licence -> 6-digit code -> session (BR-ID-01, BR-ID-03).
+// Sign-in: details -> 6-digit code -> session (BR-ID-01, BR-ID-02, BR-ID-03).
+//   Option A: mobile + licence  -> the session sees all of that customer's policies.
+//   Option B: policy number     -> the session sees only that one policy.
+// The rules live here; the queries live in the repositories.
 // TimeProvider gives "now", so tests can move the clock forward instead of waiting.
-public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvider clock)
+public class VerificationService(IIdentityRepository identity, IPolicyRepository policies, IOtpSender sms, TimeProvider clock)
 {
     // Business rules BR-ID-03 and BR-ID-04
     public static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(5);
@@ -20,20 +23,27 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
     public static readonly TimeSpan LockoutWindow = TimeSpan.FromMinutes(15);
     public static readonly TimeSpan SessionTimeout = TimeSpan.FromMinutes(30);
 
-    // Step 1: check mobile + licence, then send a code.
+    // Who the code is for: a customer (Option A) or a policy (Option B), and the mobile to text.
+    private record Target(string Method, Guid? CustomerId, Guid? PolicyId, string Mobile);
+
+    // Step 1: check the details, then send a code.
     public async Task<(StartOutcome Outcome, StartVerificationResponse? Challenge)> StartAsync(StartVerificationRequest request)
     {
-        var mobile = request.Mobile?.Trim() ?? "";
-        var licence = request.LicenceNumber?.Trim() ?? "";
-        var now = clock.GetUtcNow();
+        var target = request.Method?.Trim().ToUpperInvariant() switch
+        {
+            "A" => await FindByMobileAndLicenceAsync(request.Mobile, request.LicenceNumber),
+            "B" => await FindByPolicyNumberAsync(request.PolicyNumber),
+            _ => null,
+        };
 
-        // Both must belong to the same customer. If not, the caller gets the generic message.
-        var customer = await db.Customers.FirstOrDefaultAsync(c => c.Mobile == mobile && c.LicenceNumber == licence);
-        if (customer == null)
+        // Wrong details (or a missing method) get the same generic message.
+        if (target == null)
         {
             return (StartOutcome.Failed, null);
         }
 
+        var now = clock.GetUtcNow();
+        var mobile = target.Mobile;
         if (await IsLockedOutAsync(mobile, now))
         {
             return (StartOutcome.LockedOut, null);
@@ -44,8 +54,9 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
         var challenge = new OtpChallenge
         {
             Id = Guid.NewGuid(),
-            Method = "A",
-            CustomerId = customer.Id,
+            Method = target.Method,
+            CustomerId = target.CustomerId,
+            PolicyId = target.PolicyId,
             Mobile = mobile,
             CodeHash = "",
             Status = "pending",
@@ -54,8 +65,8 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
         };
         challenge.CodeHash = Hash(challenge.Id, code);
 
-        db.OtpChallenges.Add(challenge);
-        await db.SaveChangesAsync();
+        identity.AddChallenge(challenge);
+        await identity.SaveChangesAsync();
         sms.Send(mobile, code);
 
         return (StartOutcome.CodeSent, new StartVerificationResponse(challenge.Id, Mask(mobile), challenge.ExpiresAt));
@@ -65,7 +76,7 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
     public async Task<ConfirmVerificationResponse?> ConfirmAsync(ConfirmVerificationRequest request)
     {
         var now = clock.GetUtcNow();
-        var challenge = await db.OtpChallenges.FindAsync(request.ChallengeId);
+        var challenge = await identity.FindChallengeAsync(request.ChallengeId);
         if (challenge == null || challenge.Status != "pending")
         {
             return null;
@@ -75,51 +86,55 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
         if (now > challenge.ExpiresAt)
         {
             challenge.Status = "expired";
-            await db.SaveChangesAsync();
+            await identity.SaveChangesAsync();
             return null;
         }
 
         // Wrong code: count the attempt. The 3rd wrong attempt kills the code.
         if (!CodeMatches(challenge, request.Code ?? ""))
         {
-            await CountWrongAttemptAsync(challenge.Id);
+            await identity.CountWrongAttemptAsync(challenge.Id, MaxAttempts);
             return null;
         }
 
-        // Right code: mark it used in one update that only works while it is still pending.
-        // If two requests arrive at the same moment, only one of them gets a session.
-        var used = await db.OtpChallenges
-            .Where(c => c.Id == challenge.Id && c.Status == "pending" && c.Attempts < MaxAttempts)            
-            .ExecuteUpdateAsync(set => set.SetProperty(c => c.Status, "verified"));
-        if (used == 0)
+        // Right code: mark it used. Only one request can do this, so one code gives one session.
+        if (!await identity.MarkChallengeVerifiedAsync(challenge.Id, MaxAttempts))
         {
             return null;
         }
 
-        var session = await CreateSessionAsync(challenge.CustomerId!.Value, now);
-        return new ConfirmVerificationResponse(session.Id, session.Role, session.ExpiresAt);
+        var session = await CreateSessionAsync(challenge, now);
+        // The session id is the token: a random value nobody can guess.
+        return new ConfirmVerificationResponse(session.Id.ToString(), session.Role, session.ExpiresAt);
     }
 
-    // Adds 1 to the attempts inside the database, not in C#. Two wrong guesses at the same
-    // moment then can't both read "2 attempts" and slip a 4th guess through.
-    private async Task CountWrongAttemptAsync(Guid challengeId)
+    // Option A (BR-ID-01): the mobile and the licence must belong to the same customer.
+    private async Task<Target?> FindByMobileAndLicenceAsync(string? mobile, string? licence)
     {
-        await db.OtpChallenges
-            .Where(c => c.Id == challengeId && c.Status == "pending" && c.Attempts < MaxAttempts)
-            .ExecuteUpdateAsync(set => set.SetProperty(c => c.Attempts, c => c.Attempts + 1));
+        var customer = await identity.FindCustomerAsync(mobile?.Trim() ?? "", licence?.Trim() ?? "");
+        return customer == null ? null : new Target("A", customer.Id, null, customer.Mobile);
+    }
 
-        // The 3rd wrong attempt cancels the code.
-        await db.OtpChallenges
-            .Where(c => c.Id == challengeId && c.Status == "pending" && c.Attempts >= MaxAttempts)
-            .ExecuteUpdateAsync(set => set.SetProperty(c => c.Status, "cancelled"));
+    // Option B (BR-ID-02): the code goes to the policyholder's mobile,
+    // which is the company's mobile when a company holds the policy.
+    private async Task<Target?> FindByPolicyNumberAsync(string? policyNumber)
+    {
+        var policy = await policies.FindByNumberAsync(policyNumber?.Trim() ?? "");
+        if (policy == null)
+        {
+            return null;
+        }
+
+        var mobile = await identity.FindPolicyholderMobileAsync(policy);
+        return new Target("B", null, policy.Id, mobile);
     }
 
     // BR-ID-03: 3 codes within 15 minutes -> no new code until 15 minutes after the last one.
     private async Task<bool> IsLockedOutAsync(string mobile, DateTimeOffset now)
     {
-        // Load this mobile's codes and sort them here, not in SQL: SQLite (used in the tests)
-        // cannot sort by DateTimeOffset, and one mobile only has a few codes.
-        var codes = await db.OtpChallenges.Where(c => c.Mobile == mobile).ToListAsync();
+        // Sorted here, not in SQL: SQLite (used in the tests) cannot sort by DateTimeOffset,
+        // and one mobile only has a few codes.
+        var codes = await identity.ListChallengesForMobileAsync(mobile);
         var lastThree = codes.OrderByDescending(c => c.CreatedAt).Take(MaxCodesInWindow).ToList();
         if (lastThree.Count < MaxCodesInWindow)
         {
@@ -133,34 +148,17 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
         return tooManyTooFast && stillLocked;
     }
 
-    // BR-ID-05: an expired licence or registration is flagged, and the customer continues.
-    // The registry mocks (#117) add the discrepancy and "registry down" cases later.
-    private async Task<VerifiedSession> CreateSessionAsync(Guid customerId, DateTimeOffset now)
+    // Creates the session. Option A sees the customer; Option B sees only the policy.
+    private async Task<VerifiedSession> CreateSessionAsync(OtpChallenge challenge, DateTimeOffset now)
     {
-        // "Today" in Oman, not in UTC (like BR-INC-02). Oman is UTC+4 all year, with no daylight saving.
-        var today = DateOnly.FromDateTime(now.ToOffset(TimeSpan.FromHours(4)).DateTime);
-        var flags = new List<string>();
-
-        var customer = await db.Customers.FindAsync(customerId);
-        if (customer!.LicenceExpiry < today)
-        {
-            flags.Add("expired licence");
-        }
-
-        var ownedVehicles = from owner in db.VehicleOwners
-                            join vehicle in db.Vehicles on owner.VehicleId equals vehicle.Id
-                            where owner.CustomerId == customerId
-                            select vehicle;
-        if (await ownedVehicles.AnyAsync(v => v.RegistrationExpiry < today))
-        {
-            flags.Add("expired registration");
-        }
+        var flags = await FindFlagsAsync(challenge, now);
 
         var session = new VerifiedSession
         {
             Id = Guid.NewGuid(),
-            Role = "customer-full",
-            CustomerId = customerId,
+            Role = challenge.Method == "A" ? "customer-full" : "customer-policy-only",
+            CustomerId = challenge.CustomerId,
+            PolicyId = challenge.PolicyId,
             CreatedAt = now,
             LastActivityAt = now,
             ExpiresAt = now + SessionTimeout,
@@ -168,9 +166,38 @@ public class VerificationService(ClaimFlowContext db, IOtpSender sms, TimeProvid
             Flags = flags.Count == 0 ? null : string.Join(", ", flags),
         };
 
-        db.VerifiedSessions.Add(session);
-        await db.SaveChangesAsync();
+        identity.AddSession(session);
+        await identity.SaveChangesAsync();
         return session;
+    }
+
+    // BR-ID-05: an expired licence or registration is flagged, and the customer continues.
+    // The registry mocks (#117) add the discrepancy and "registry down" cases later.
+    private async Task<List<string>> FindFlagsAsync(OtpChallenge challenge, DateTimeOffset now)
+    {
+        // "Today" in Oman, not in UTC (like BR-INC-02). Oman is UTC+4 all year, with no daylight saving.
+        var today = DateOnly.FromDateTime(now.ToOffset(TimeSpan.FromHours(4)).DateTime);
+        var flags = new List<string>();
+
+        if (challenge.CustomerId is Guid customerId)
+        {
+            // Option A: the customer's licence, and the vehicles they own.
+            if (await identity.HasExpiredLicenceAsync(customerId, today))
+            {
+                flags.Add("expired licence");
+            }
+            if (await identity.CustomerHasExpiredRegistrationAsync(customerId, today))
+            {
+                flags.Add("expired registration");
+            }
+        }
+        else if (await identity.PolicyHasExpiredRegistrationAsync(challenge.PolicyId!.Value, today))
+        {
+            // Option B: no person is identified, so only the policy's vehicles are checked.
+            flags.Add("expired registration");
+        }
+
+        return flags;
     }
 
     // The challenge id is mixed in, so the same code gives a different hash on every challenge.

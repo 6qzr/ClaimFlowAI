@@ -1,0 +1,20 @@
+namespace ClaimFlow.Api.DTOs;
+
+// Shapes for the session and policy endpoints (docs/design/t1-identity-contracts.md).
+
+public record SessionResponse(string Role, string VerificationStatus, List<string> Flags, DateTimeOffset ExpiresAt);
+
+// One line in the policy list. Product and status come from the latest version.
+public record PolicySummaryResponse(Guid Id, string PolicyNumber, string ProductCode, string Status);
+
+// One policy with its latest version.
+public record PolicyDetailResponse(
+    Guid Id,
+    string PolicyNumber,
+    int VersionNumber,
+    string ProductCode,
+    string Status,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    Guid VehicleId,
+    decimal InsuredValue);
