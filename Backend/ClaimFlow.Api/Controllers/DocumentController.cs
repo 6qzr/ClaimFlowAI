@@ -80,4 +80,28 @@ public class DocumentController(DocumentService documents) : ControllerBase
 
         return result.Items;
     }
+
+    // Same categories as the checklist, for example ?categories=windscreen,theft
+    [HttpGet("claims/{claimId:guid}/readiness")]
+    public async Task<ActionResult<ReadinessResponse>> Readiness(Guid claimId, [FromQuery] string? categories)
+    {
+        var codes = (categories ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (codes.Length == 0)
+        {
+            return Problem("Give at least one claim category.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var result = await documents.GetReadinessAsync(claimId, codes);
+        if (result == null)
+        {
+            return NotFound();
+        }
+
+        if (result.Readiness == null)
+        {
+            return Problem(result.ErrorCode, statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return result.Readiness;
+    }
 }

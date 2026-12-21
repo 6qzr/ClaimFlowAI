@@ -10,8 +10,6 @@ namespace ClaimFlow.Api.Services;
 // claim or document doesn't exist OR belongs to someone else, so the controller answers 404.
 public class DocumentService(IDocumentRepository documents, IDocumentStorage storage, ICurrentCustomer customer)
 {
-    private const string WaitingReason = "Waiting for the automatic check";
-
     public const string ReplacedAtTheSameTime = "replaced_at_the_same_time";
 
     public async Task<UploadResult?> UploadAsync(Guid claimId, string documentTypeCode, string fileName, Stream content)
@@ -28,13 +26,14 @@ public class DocumentService(IDocumentRepository documents, IDocumentStorage sto
             return new UploadResult(null, saved.ErrorCode);
         }
 
+        var (status, reason) = MockDocumentCheck.Check(fileName);
         var document = new ClaimDocument
         {
             ClaimId = claim.Id,
             DocumentTypeCode = documentTypeCode,
             CurrentVersion = 1,
-            Status = DocumentStatus.ManualVerificationPending,
-            Reason = WaitingReason,
+            Status = status,
+            Reason = reason,
         };
         document.Files.Add(NewFile(1, saved.File, fileName));
 
@@ -44,7 +43,7 @@ public class DocumentService(IDocumentRepository documents, IDocumentStorage sto
     }
 
     // A replacement is the next version of the same document. Older versions stay for staff,
-    // and the new file waits for the check again.
+    // and the new file is checked again.
     public async Task<UploadResult?> ReplaceAsync(Guid documentId, string fileName, Stream content)
     {
         var document = await documents.FindOwnDocumentAsync(documentId, customer.Id);
@@ -60,8 +59,7 @@ public class DocumentService(IDocumentRepository documents, IDocumentStorage sto
         }
 
         document.CurrentVersion++;
-        document.Status = DocumentStatus.ManualVerificationPending;
-        document.Reason = WaitingReason;
+        (document.Status, document.Reason) = MockDocumentCheck.Check(fileName);
         document.Files.Add(NewFile(document.CurrentVersion, saved.File, fileName));
 
         try
@@ -118,6 +116,28 @@ public class DocumentService(IDocumentRepository documents, IDocumentStorage sto
             .ToList();
 
         return new ChecklistResult(items, null);
+    }
+
+    // Built from the checklist, so both always agree on what "complete" means.
+    public async Task<ReadinessResult?> GetReadinessAsync(Guid claimId, string[] categories)
+    {
+        var checklist = await GetChecklistAsync(claimId, categories);
+        if (checklist == null)
+        {
+            return null;
+        }
+
+        if (checklist.Items == null)
+        {
+            return new ReadinessResult(null, checklist.ErrorCode);
+        }
+
+        var items = checklist.Items;
+        return new ReadinessResult(new ReadinessResponse(
+            items.All(i => i.Complete),
+            [.. items.Where(i => !i.Complete).Select(i => i.DocumentTypeCode)],
+            [.. items.Where(i => i.Documents.Any(d => d.Status == nameof(DocumentStatus.NeedsReplacement))).Select(i => i.DocumentTypeCode)],
+            items.SelectMany(i => i.Documents).Count(d => d.Status == nameof(DocumentStatus.ManualVerificationPending))), null);
     }
 
     // The file is written before the database. If the save fails, remove the file again so

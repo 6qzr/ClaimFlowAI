@@ -146,7 +146,7 @@ Content-Type: application/json
 
 ### Document upload demo (T3). Uses the draft from createDraft above; the file bodies are synthetic.
 
-# A PDF: 201, version 1, waiting for the automatic check.
+# A PDF: 201, version 1, accepted by the mock check.
 # @name uploadReport
 POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/documents
 Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
@@ -206,7 +206,13 @@ GET {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.bo
 
 ###
 
-# Replace the police report: 200, version 2, waiting for the check again.
+# Readiness for intake: not ready yet, the list says what is still missing.
+# The mock check reads the file name: "blurry" needs replacement, "unclear" waits for a person.
+GET {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/readiness?categories=windscreen,theft
+
+###
+
+# Replace the police report: 200, version 2, checked again and accepted.
 POST {{ClaimFlow.Api_HostAddress}}/api/documents/{{uploadReport.response.body.$.id}}/files
 Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
 
