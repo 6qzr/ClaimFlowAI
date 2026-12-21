@@ -18,7 +18,7 @@ GET /api/admin/settings
   {
     "key": "upload.max_file_mb",
     "value": "10",
-    "updatedAt": "2026-12-16T07:00:00+00:00"
+    "updatedAt": "2026-12-16T00:00:00+00:00"
   }
 ]
 ```
@@ -54,13 +54,15 @@ PUT /api/admin/settings/{key}
 
 Values are always text. The reader turns them into numbers.
 
+`info_request.reminder_day` must stay below `info_request.max_days`. The API does not check this yet.
+
 ## 2. Event endpoint
 
 POST /api/admin/events
 
 ```json
 {
-  "type": "claim.submitted",
+  "type": "claim.received",
   "claimId": "6f1c2b9e-0000-4000-8000-000000000001"
 }
 ```
@@ -70,24 +72,28 @@ Answer: 202 Accepted
 ```json
 {
   "eventId": "a3d1c2e4-0000-4000-8000-000000000002",
-  "type": "claim.submitted",
+  "type": "claim.received",
   "claimId": "6f1c2b9e-0000-4000-8000-000000000001"
 }
 ```
 
 An empty `type` gives 400.
 
-### Event types (proposed)
+### Event types
 
-| Type | When | Sent by |
-|---|---|---|
-| claim.submitted | The customer submits a claim | T3 |
-| claim.info_requested | Staff ask the customer for more information | T4 |
-| claim.decided | A department approves or rejects a component | T4 |
+We use the names from T4's contract (`t4-personnel-contracts.md`, section 5).
+
+| Type | Sent by |
+|---|---|
+| claim.received | T3 |
+| component.routed | T4 |
+| claim.status_changed | T4 |
+| claim.documents_requested | T4 |
+| claim.closed | T4 |
 
 ## 3. Open questions
 
-- Who confirms the final list of event types? Needs the product owner, T3 and T4.
-- Should the endpoint check the type against the list above? Not yet, the list may change.
+- T4's example event uses `eventType` and `claimReference`. Our stub uses `type` and `claimId`. We need to agree one set of field names with T4.
+- Should the endpoint check the type against the list above? Not yet.
 - Departments, categories and routing rules are in `docs/product/assumed-business-rules.md`. They are not repeated here.
 - Only administrators may call these endpoints. There is no sign-in yet.
