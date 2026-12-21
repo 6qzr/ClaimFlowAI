@@ -2,6 +2,7 @@ using ClaimFlow.Api.Models;
 using ClaimFlow.Api.Enums;
 using ClaimFlow.Api.DTOs;
 using ClaimFlow.Api.Services;
+using ClaimFlow.Api.Repositories;
 
 namespace ClaimFlow.Api.Tests;
 
@@ -325,5 +326,50 @@ public class PersonnelAssignmentTests
         // Assert: Supervisor A should receive the new claim.
         Assert.NotNull(result);
         Assert.Equal(supervisorA.Id, result.AssignedUserId);
+    }
+    // Test that the supervisor response matches the queue contract.
+    [Fact]
+    public void SupervisorQueueReturnsDto()
+    {
+        var service = new PersonnelService();
+        var repository = new PersonnelDemoRepository();
+
+        var staff = repository.GetStaff("supervisor");
+
+        Assert.NotNull(staff);
+
+        var assignments = repository.GetAssignments();
+
+        var result = service.GetQueue(staff, assignments);
+
+        var assignment = Assert.Single(result);
+
+        var dto = repository.ToQueueDto(assignment);
+
+        Assert.Equal("AMN-2026-000123", dto.ClaimReference);
+        Assert.Equal("Received", dto.Status);
+    }
+    // Test that the department response includes component data.
+    [Fact]
+    public void DepartmentQueueReturnsDto()
+    {
+        var service = new PersonnelService();
+        var repository = new PersonnelDemoRepository();
+
+        var staff = repository.GetStaff("department");
+
+        Assert.NotNull(staff);
+
+        var assignments = repository.GetAssignments();
+
+        var result = service.GetQueue(staff, assignments);
+
+        var assignment = Assert.Single(result);
+
+        var dto = repository.ToQueueDto(assignment);
+
+        Assert.Equal("Own vehicle damage", dto.ComponentName);
+        Assert.Equal("InDepartment", dto.Status);
+        Assert.Equal("vehicle_assessment", dto.DepartmentCode);
     }
 }
