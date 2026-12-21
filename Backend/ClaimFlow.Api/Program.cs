@@ -30,6 +30,24 @@ builder.Services.AddCors(options =>
         .AllowAnyMethod()));
 builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
 builder.Services.AddScoped<IncidentService>();
+// T1 sign-in: the clock (tests replace it), the development SMS and the OTP logic.
+builder.Services.AddSingleton(TimeProvider.System);
+// The development sender writes the code to the log, so it is only used in Development.
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddSingleton<IOtpSender, DevelopmentOtpSender>();
+}
+else
+{
+    builder.Services.AddSingleton<IOtpSender, NoSmsOtpSender>();
+}
+builder.Services.AddScoped<IIdentityRepository, IdentityRepository>();
+builder.Services.AddScoped<IPolicyRepository, PolicyRepository>();
+builder.Services.AddScoped<VerificationService>();
+// T1 scoped access: who is calling (from the token) and the policies they may see.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<CurrentSession>();
+builder.Services.AddScoped<PolicyService>();
 // Development stand-in for T1's sign-in: who the caller is comes from the server.
 builder.Services.AddScoped<ICurrentCustomer, DevelopmentCustomer>();
 // Uploaded documents live in a private folder, relative to the project ("uploads/" is git-ignored).

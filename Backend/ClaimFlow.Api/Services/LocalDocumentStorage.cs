@@ -70,6 +70,16 @@ public class LocalDocumentStorage(string rootFolder) : IDocumentStorage
         return File.OpenRead(path);
     }
 
+    public void Delete(string key)
+    {
+        if (!Guid.TryParseExact(key, "N", out _))
+        {
+            throw new ArgumentException("Not a storage key.", nameof(key));
+        }
+
+        File.Delete(Path.Combine(rootFolder, key));
+    }
+
     private static string? DetectContentType(byte[] bytes)
     {
         foreach (var (contentType, signature) in AllowedTypes)
