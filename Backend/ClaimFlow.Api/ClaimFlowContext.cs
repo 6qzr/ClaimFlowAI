@@ -13,6 +13,8 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     public DbSet<IncidentFact> IncidentFacts => Set<IncidentFact>();
     public DbSet<IncidentMessage> IncidentMessages => Set<IncidentMessage>();
     public DbSet<Setting> Settings => Set<Setting>();
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<StaffUser> StaffUsers => Set<StaffUser>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
     public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
 
@@ -60,5 +62,13 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
             new Setting { Key = "upload.allowed_types", Value = "pdf,jpeg,png", UpdatedAt = date },
             new Setting { Key = "calendar.working_days", Value = "sun,mon,tue,wed,thu", UpdatedAt = date },
             new Setting { Key = "classification.min_confidence", Value = "0.6", UpdatedAt = date });
+
+        // Departments from BR-WF-03
+        modelBuilder.Entity<Department>().HasData(
+            new Department { Code = "vehicle_assessment", Name = "Vehicle assessment" },
+            new Department { Code = "third_party_review", Name = "Third-party review" },
+            new Department { Code = "special_investigation", Name = "Special investigation" },
+            new Department { Code = "roadside_service", Name = "Roadside service" },
+            new Department { Code = "general_review", Name = "General review" });
     }
 }
