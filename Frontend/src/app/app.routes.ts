@@ -7,6 +7,11 @@ import { DashboardPage } from './features/admin/dashboard-page';
 
 export const routes: Routes = [
   {
+    // The customer's landing page is the chat (trainer requirement, 7 Dec).
+    path: '',
+    loadComponent: () => import('./features/chat/chat-page').then((m) => m.ChatPage)
+  },
+  {
     path: 'personnel/supervisor',
     component: Supervisor
   },
