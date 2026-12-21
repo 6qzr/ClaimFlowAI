@@ -23,3 +23,5 @@ public record MessageResponse(int Seq, string Author, string Text, DateTimeOffse
 public record AddMessageRequest(string Text);
 
 public record SetFactRequest(string? Value);
+
+public record SetPolicyRequest(Guid PolicyId);

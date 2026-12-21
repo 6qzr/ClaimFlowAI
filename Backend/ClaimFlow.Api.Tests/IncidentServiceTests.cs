@@ -174,4 +174,32 @@ public class IncidentServiceTests : IDisposable
 
         Assert.Null(draft.PolicyId);
     }
+
+    [Fact]
+    public async Task Customer_can_choose_one_of_their_policies()
+    {
+        var draft = await ServiceFor("customer:ahmed", Policy1).CreateDraftAsync();
+
+        var updated = await ServiceFor("customer:ahmed", Policy1).SetPolicyAsync(draft.Id, Policy1);
+
+        Assert.Equal(Policy1, updated!.PolicyId);
+    }
+
+    [Fact]
+    public async Task A_policy_the_session_cannot_see_is_refused_and_nothing_changes()
+    {
+        var draft = await ServiceFor("customer:ahmed").CreateDraftAsync();
+
+        // The fake session sees no policy, so Policy4 (the company's) is outside its scope.
+        Assert.Null(await ServiceFor("customer:ahmed").SetPolicyAsync(draft.Id, Policy4));
+        Assert.Null((await ServiceFor("customer:ahmed").GetDraftAsync(draft.Id))!.PolicyId);
+    }
+
+    [Fact]
+    public async Task Choosing_a_policy_on_someone_elses_draft_is_not_found()
+    {
+        var draft = await ServiceFor("customer:ahmed").CreateDraftAsync();
+
+        Assert.Null(await ServiceFor("customer:salim", Policy1).SetPolicyAsync(draft.Id, Policy1));
+    }
 }
