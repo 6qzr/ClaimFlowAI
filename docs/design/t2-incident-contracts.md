@@ -12,7 +12,8 @@ synthetic data.
 
 | Rule | What the API does |
 |---|---|
-| The reporter comes from the server | The API reads the reporter from the signed-in session, never from the request body. Until T1's sign-in exists, a development stub returns one synthetic customer. |
+| The reporter comes from the server | The API reads the reporter from T1's signed-in session (`Authorization: Bearer <token>`), never from the request body: `customer:{customerId}` after Option A, `policy:{policyId}` after Option B. No valid session is `401`. |
+| The draft's policy | After Option B the draft starts with the session's one policy. After Option A `policyId` is `null` until the customer chooses one of their own policies. |
 | A customer never sees another customer's draft | A draft that belongs to someone else returns `404`, the same as a draft that does not exist, so its existence is not revealed. |
 | BR-INC-01 | Every write updates `lastActivityAt`. |
 | BR-INC-03 | A new draft starts with `incident_date`, `location` and `description` in state `Unknown` with no value. |
@@ -30,6 +31,7 @@ enum values are strings. Errors use the standard problem details format (`applic
 | `GET /drafts/{id}` | Resume a draft: facts and conversation | `200` with the draft | `401`, `404` |
 | `POST /drafts/{id}/messages` | Save one customer message | `201` with the draft | `400` empty text, `401`, `404` |
 | `PUT /drafts/{id}/facts/{name}` | Customer types or clears one fact | `200` with the draft | `400` unknown fact name, `401`, `404` |
+| `PUT /drafts/{id}/policy` | Choose the draft's policy, body `{ "policyId": "..." }` | `200` with the draft | `401`, `404` draft or policy not the customer's |
 
 Every endpoint except the list returns the whole draft, so the web app never has to merge partial
 updates. The list returns a short summary per draft; the web app then loads the one the customer picks.
@@ -47,6 +49,7 @@ other endpoints answer `404` for it, as if it were already deleted.
 {
   "id": "6f1c2b9e-0000-4000-8000-0000000000c1",
   "status": "Draft",
+  "policyId": null,
   "createdAt": "2026-12-16T09:15:00+04:00",
   "lastActivityAt": "2026-12-16T09:15:00+04:00",
   "facts": [
@@ -99,6 +102,7 @@ A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the 
 [
   {
     "id": "6f1c2b9e-0000-4000-8000-0000000000c1",
+    "policyId": "40000000-0000-0000-0000-000000000001",
     "createdAt": "2026-12-16T09:15:00+04:00",
     "lastActivityAt": "2026-12-16T09:20:00+04:00",
     "description": "A car hit mine while it was parked"
@@ -120,10 +124,11 @@ A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the 
 
 | Contract | Owner | Until it is real |
 |---|---|---|
-| The signed-in customer's ID | T1 | A development stub returns one synthetic customer ID |
+| The signed-in session (`CurrentSession`) | T1 | Real since #151 |
+| Which policies a session may see (`PolicyService`) | T1 | Real since #151 |
 
 ## 5. Open questions
 
 1. (PO) Besides the three facts in BR-INC-06, which facts should the draft ask for (other parties, police report, parked or moving)?
-2. (T1) Which claim from T1's session identifies the reporter: a customer ID, or a policy ID for a policy-only session?
+2. ~~(T1) Which claim from T1's session identifies the reporter?~~ Answered: the customer ID after Option A, the policy ID after Option B (see section 1).
 3. (T3, T4) Is this draft shape enough for your read-only views, or do you need a smaller summary endpoint?

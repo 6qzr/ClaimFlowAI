@@ -1,17 +1,24 @@
 @ClaimFlow.Api_HostAddress = http://localhost:5062
 
+# The incident (T2), document (T3) and policy (T1) requests need a signed-in session.
+# Sign in with the T1 requests below, then paste the "token" from the confirm answer here.
+@token = paste-the-token-here
+
 GET {{ClaimFlow.Api_HostAddress}}/health
 
 ###
 
-### Incident draft demo (T2). Send createDraft first: the next requests reuse its id.
+### Incident draft demo (T2). Sign in first (token above), then send createDraft: the next
+### requests reuse its id. After Option B the draft already has the policy; after Option A it's null.
 
 # @name createDraft
 POST {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts
+Authorization: Bearer {{token}}
 
 ###
 
 POST {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/messages
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "text": "A car hit mine while it was parked at City Centre Muscat" }
@@ -19,6 +26,7 @@ Content-Type: application/json
 ###
 
 PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/facts/location
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "value": "City Centre Muscat" }
@@ -27,16 +35,34 @@ Content-Type: application/json
 
 # Resume: the facts and the conversation come back.
 GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}
+Authorization: Bearer {{token}}
 
 ###
 
 # Coming back later: the customer's open drafts, newest first (an empty list if none).
+GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts
+Authorization: Bearer {{token}}
+
+###
+
+# Option A: choose the draft's policy. AMN-POL-0001 is Ahmed's: 200 with its policyId.
+# The company policy AMN-POL-0004 (id ending ...0004) is not his: 404, and nothing changes.
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/policy
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "policyId": "40000000-0000-0000-0000-000000000001" }
+
+###
+
+# No token: 401, for every draft and document request.
 GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts
 
 ###
 
 # A draft that doesn't exist (or belongs to someone else): 404.
 GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{token}}
 
 ###
 
@@ -84,8 +110,7 @@ Content-Type: application/json
 
 ###
 
-### Signed-in requests (T1). Copy the "token" from the confirm answer into @token below.
-@token = paste-the-token-here
+### Signed-in requests (T1). They use @token from the top of this file.
 
 GET {{ClaimFlow.Api_HostAddress}}/api/identity/session
 Authorization: Bearer {{token}}
@@ -149,6 +174,7 @@ Content-Type: application/json
 # A PDF: 201, version 1, waiting for the automatic check.
 # @name uploadReport
 POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/documents
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
 
 --ClaimFlowBoundary
@@ -166,6 +192,7 @@ Content-Type: application/pdf
 
 # An executable renamed to .jpg: 400 unsupported_file_type.
 POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/documents
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
 
 --ClaimFlowBoundary
@@ -183,6 +210,7 @@ MZ synthetic executable
 
 # A claim that doesn't exist (or belongs to someone else): 404.
 POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/00000000-0000-0000-0000-000000000001/documents
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
 
 --ClaimFlowBoundary
@@ -203,11 +231,13 @@ Content-Type: application/pdf
 # One combined checklist: the vehicle registration is listed once for both categories,
 # and the police report shows as uploaded.
 GET {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/checklist?categories=windscreen,theft
+Authorization: Bearer {{token}}
 
 ###
 
 # Replace the police report: 200, version 2, waiting for the check again.
 POST {{ClaimFlow.Api_HostAddress}}/api/documents/{{uploadReport.response.body.$.id}}/files
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=ClaimFlowBoundary
 
 --ClaimFlowBoundary
@@ -221,5 +251,6 @@ Content-Type: application/pdf
 
 # A category with no rules: 400 unknown_category.
 GET {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/checklist?categories=spaceship
+Authorization: Bearer {{token}}
 
 ###
