@@ -48,6 +48,9 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* A thin, see-through scrollbar so Windows doesn't draw a white bar over the background. */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(84, 70, 210, 0.35) transparent;
   padding: var(--space-3) var(--space-4) var(--space-4);
   display: flex;
   flex-direction: column;
