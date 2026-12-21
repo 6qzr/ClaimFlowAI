@@ -14,7 +14,7 @@ public enum StartOutcome { CodeSent, Failed, LockedOut }
 //   Option B: policy number     -> the session sees only that one policy.
 // The rules live here; the queries live in the repositories.
 // TimeProvider gives "now", so tests can move the clock forward instead of waiting.
-public class VerificationService(IIdentityRepository identity, IPolicyRepository policies, IOtpSender sms, TimeProvider clock)
+public class VerificationService(IIdentityRepository identity, IPolicyRepository policies, IdentityChecks checks, IOtpSender sms, TimeProvider clock)
 {
     // Business rules BR-ID-03 and BR-ID-04
     public static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(5);
@@ -151,7 +151,8 @@ public class VerificationService(IIdentityRepository identity, IPolicyRepository
     // Creates the session. Option A sees the customer; Option B sees only the policy.
     private async Task<VerifiedSession> CreateSessionAsync(OtpChallenge challenge, DateTimeOffset now)
     {
-        var flags = await FindFlagsAsync(challenge, now);
+        // BR-ID-05: registry and expiry checks. They never block the customer.
+        var result = await checks.CheckAsync(challenge, now);
 
         var session = new VerifiedSession
         {
@@ -162,42 +163,13 @@ public class VerificationService(IIdentityRepository identity, IPolicyRepository
             CreatedAt = now,
             LastActivityAt = now,
             ExpiresAt = now + SessionTimeout,
-            VerificationStatus = flags.Count == 0 ? "verified" : "flagged",
-            Flags = flags.Count == 0 ? null : string.Join(", ", flags),
+            VerificationStatus = result.Status,
+            Flags = result.Flags.Count == 0 ? null : string.Join(", ", result.Flags),
         };
 
         identity.AddSession(session);
         await identity.SaveChangesAsync();
         return session;
-    }
-
-    // BR-ID-05: an expired licence or registration is flagged, and the customer continues.
-    // The registry mocks (#117) add the discrepancy and "registry down" cases later.
-    private async Task<List<string>> FindFlagsAsync(OtpChallenge challenge, DateTimeOffset now)
-    {
-        // "Today" in Oman, not in UTC (like BR-INC-02). Oman is UTC+4 all year, with no daylight saving.
-        var today = DateOnly.FromDateTime(now.ToOffset(TimeSpan.FromHours(4)).DateTime);
-        var flags = new List<string>();
-
-        if (challenge.CustomerId is Guid customerId)
-        {
-            // Option A: the customer's licence, and the vehicles they own.
-            if (await identity.HasExpiredLicenceAsync(customerId, today))
-            {
-                flags.Add("expired licence");
-            }
-            if (await identity.CustomerHasExpiredRegistrationAsync(customerId, today))
-            {
-                flags.Add("expired registration");
-            }
-        }
-        else if (await identity.PolicyHasExpiredRegistrationAsync(challenge.PolicyId!.Value, today))
-        {
-            // Option B: no person is identified, so only the policy's vehicles are checked.
-            flags.Add("expired registration");
-        }
-
-        return flags;
     }
 
     // The challenge id is mixed in, so the same code gives a different hash on every challenge.

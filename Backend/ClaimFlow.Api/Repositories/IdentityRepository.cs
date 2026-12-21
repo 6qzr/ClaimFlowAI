@@ -13,12 +13,14 @@ public interface IIdentityRepository
     // The mobile that receives the code for a policy: the holder's (person or company).
     Task<string> FindPolicyholderMobileAsync(Policy policy);
 
-    // True when the customer's licence ended before "today".
-    Task<bool> HasExpiredLicenceAsync(Guid customerId, DateOnly today);
+    Task<Customer?> FindCustomerByIdAsync(Guid id);
 
-    // True when a vehicle the customer owns, or a vehicle on the policy, has an expired registration.
-    Task<bool> CustomerHasExpiredRegistrationAsync(Guid customerId, DateOnly today);
-    Task<bool> PolicyHasExpiredRegistrationAsync(Guid policyId, DateOnly today);
+    // The vehicles a customer owns, and the vehicles on a policy (for the registry checks).
+    Task<List<Vehicle>> ListVehiclesOwnedByAsync(Guid customerId);
+    Task<List<Vehicle>> ListVehiclesOnPolicyAsync(Guid policyId);
+
+    // The owner's name in our records: the person's full name or the company's name.
+    Task<string?> FindVehicleOwnerNameAsync(Guid vehicleId);
 
     void AddChallenge(OtpChallenge challenge);
     Task<OtpChallenge?> FindChallengeAsync(Guid id);
@@ -48,20 +50,34 @@ public class IdentityRepository(ClaimFlowContext db) : IIdentityRepository
             ? (await db.Customers.FindAsync(policy.PolicyholderCustomerId))!.Mobile
             : (await db.Companies.FindAsync(policy.PolicyholderCompanyId))!.Mobile;
 
-    public Task<bool> HasExpiredLicenceAsync(Guid customerId, DateOnly today) =>
-        db.Customers.AnyAsync(c => c.Id == customerId && c.LicenceExpiry < today);
+        public async Task<Customer?> FindCustomerByIdAsync(Guid id) => await db.Customers.FindAsync(id);
 
-    public Task<bool> CustomerHasExpiredRegistrationAsync(Guid customerId, DateOnly today) =>
+    public Task<List<Vehicle>> ListVehiclesOwnedByAsync(Guid customerId) =>
         (from owner in db.VehicleOwners
          join vehicle in db.Vehicles on owner.VehicleId equals vehicle.Id
-         where owner.CustomerId == customerId && vehicle.RegistrationExpiry < today
-         select vehicle).AnyAsync();
+         where owner.CustomerId == customerId
+         select vehicle).ToListAsync();
 
-    public Task<bool> PolicyHasExpiredRegistrationAsync(Guid policyId, DateOnly today) =>
+    // Distinct: a vehicle that appears in two versions of the policy is checked once.
+    public Task<List<Vehicle>> ListVehiclesOnPolicyAsync(Guid policyId) =>
         (from version in db.PolicyVersions
          join vehicle in db.Vehicles on version.VehicleId equals vehicle.Id
-         where version.PolicyId == policyId && vehicle.RegistrationExpiry < today
-         select vehicle).AnyAsync();
+         where version.PolicyId == policyId
+         select vehicle).Distinct().ToListAsync();
+
+    public async Task<string?> FindVehicleOwnerNameAsync(Guid vehicleId)
+    {
+        var owner = await db.VehicleOwners.FirstOrDefaultAsync(o => o.VehicleId == vehicleId);
+        if (owner?.CustomerId != null)
+        {
+            return (await db.Customers.FindAsync(owner.CustomerId))!.FullName;
+        }
+        if (owner?.CompanyId != null)
+        {
+            return (await db.Companies.FindAsync(owner.CompanyId))!.Name;
+        }
+        return null;
+    }
 
     public void AddChallenge(OtpChallenge challenge) => db.OtpChallenges.Add(challenge);
 

@@ -29,7 +29,9 @@ public class VerificationServiceTests : IDisposable
     private VerificationService NewService()
     {
         var db = NewContext();
-        return new(new IdentityRepository(db), new PolicyRepository(db), sms, clock);
+        var identity = new IdentityRepository(db);
+        var checks = new IdentityChecks(identity, new MockRegistryClient());
+        return new(identity, new PolicyRepository(db), checks, sms, clock);
     }
     private static StartVerificationRequest Ahmed => new("A", "+96891000001", "LIC-1001", null);
 
@@ -158,6 +160,43 @@ public class VerificationServiceTests : IDisposable
         var session = await NewContext().VerifiedSessions.SingleAsync();
         Assert.Equal("flagged", session.VerificationStatus);
         Assert.Equal("expired licence, expired registration", session.Flags);
+    }
+
+    
+    [Fact]
+    public async Task Matching_registry_gives_a_verified_session()
+    {
+        var id = await StartAhmedAsync();
+        await NewService().ConfirmAsync(new(id, sms.LastCode));
+
+        var session = await NewContext().VerifiedSessions.SingleAsync();
+        Assert.Equal("verified", session.VerificationStatus);
+        Assert.Null(session.Flags);
+    }
+
+    [Fact]
+    public async Task Registry_name_that_differs_is_flagged_as_a_discrepancy()
+    {
+        // The mock licence registry spells Maryam's name "Mariam".
+        var (_, challenge) = await NewService().StartAsync(new("A", "+96891000005", "LIC-1005", null));
+        await NewService().ConfirmAsync(new(challenge!.ChallengeId, sms.LastCode));
+
+        var session = await NewContext().VerifiedSessions.SingleAsync();
+        Assert.Equal("flagged", session.VerificationStatus);
+        Assert.Equal("registry discrepancy", session.Flags);
+    }
+
+    [Fact]
+    public async Task Registry_down_makes_the_session_pending_not_blocked()
+    {
+        // The mock licence registry is "down" for Khalid's licence.
+        var (_, challenge) = await NewService().StartAsync(new("A", "+96891000004", "LIC-1004", null));
+        var result = await NewService().ConfirmAsync(new(challenge!.ChallengeId, sms.LastCode));
+
+        Assert.NotNull(result);
+        var session = await NewContext().VerifiedSessions.SingleAsync();
+        Assert.Equal("pending", session.VerificationStatus);
+        Assert.Equal("registry unavailable", session.Flags);
     }
 
     [Fact]
