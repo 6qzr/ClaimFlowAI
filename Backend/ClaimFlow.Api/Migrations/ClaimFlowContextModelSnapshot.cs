@@ -232,6 +232,59 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.Department", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Code")
+                        .HasName("pk_departments");
+
+                    b.ToTable("departments", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "vehicle_assessment",
+                            IsActive = true,
+                            Name = "Vehicle assessment"
+                        },
+                        new
+                        {
+                            Code = "third_party_review",
+                            IsActive = true,
+                            Name = "Third-party review"
+                        },
+                        new
+                        {
+                            Code = "special_investigation",
+                            IsActive = true,
+                            Name = "Special investigation"
+                        },
+                        new
+                        {
+                            Code = "roadside_service",
+                            IsActive = true,
+                            Name = "Roadside service"
+                        },
+                        new
+                        {
+                            Code = "general_review",
+                            IsActive = true,
+                            Name = "General review"
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -774,6 +827,52 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.StaffUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DepartmentCode")
+                        .HasColumnType("text")
+                        .HasColumnName("department_code");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("display_name");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("username");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_users");
+
+                    b.HasIndex("DepartmentCode")
+                        .HasDatabaseName("ix_staff_users_department_code");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasDatabaseName("ix_staff_users_username");
+
+                    b.ToTable("staff_users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_staff_user_officer_department", "(role = 'department-officer') = (department_code IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.Vehicle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1112,6 +1211,14 @@ namespace ClaimFlow.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_policy_version_drivers_policy_versions_policy_version_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.StaffUser", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentCode")
+                        .HasConstraintName("fk_staff_users_departments_department_code");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.VehicleOwner", b =>
