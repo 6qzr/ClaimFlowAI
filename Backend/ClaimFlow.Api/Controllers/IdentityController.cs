@@ -8,7 +8,7 @@ namespace ClaimFlow.Api.Controllers;
 // No token, a wrong token or an expired session -> 401.
 [ApiController]
 [Route("api/identity")]
-public class IdentityController(CurrentSession currentSession, PolicyService policies) : ControllerBase
+public class IdentityController(CurrentSession currentSession, PolicyService policies, VehicleService vehicles) : ControllerBase
 {
     [HttpGet("session")]
     public async Task<ActionResult<SessionResponse>> GetSession()
@@ -22,6 +22,19 @@ public class IdentityController(CurrentSession currentSession, PolicyService pol
         // Flags are saved as "expired licence, expired registration"; the API returns a list.
         var flags = session.Flags?.Split(", ").ToList() ?? [];
         return Ok(new SessionResponse(session.Role, session.VerificationStatus, flags, session.ExpiresAt));
+    }
+
+    // The vehicles this session may see, each with the customer's link to it.
+    [HttpGet("vehicles")]
+    public async Task<ActionResult<List<VehicleResponse>>> ListVehicles()
+    {
+        var session = await currentSession.GetAsync();
+        if (session == null)
+        {
+            return Unauthorized();
+        }
+
+        return Ok(await vehicles.ListAsync(session));
     }
 
     [HttpGet("policies")]

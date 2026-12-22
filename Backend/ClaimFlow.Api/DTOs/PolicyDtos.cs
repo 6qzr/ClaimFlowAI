@@ -32,3 +32,7 @@ public record PolicyVersionResponse(
     Guid? VehicleId,
     decimal? InsuredValue,
     string? Flag);
+
+
+// A vehicle the session may see. Relationship: "owner", "policyholder", "authorised driver" or "insured".
+public record VehicleResponse(Guid Id, string PlateNumber, string Make, string Model, int Year, string Relationship);
