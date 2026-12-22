@@ -61,6 +61,66 @@ namespace ClaimFlow.Api.Migrations
                     b.ToTable("claims", (string)null);
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at");
+
+                    b.Property<Guid?>("AssignedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_user_id");
+
+                    b.Property<string>("AssignmentType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("assignment_type");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<Guid?>("ComponentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("component_id");
+
+                    b.Property<string>("DepartmentCode")
+                        .HasColumnType("text")
+                        .HasColumnName("department_code");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_claim_assignments");
+
+                    b.HasIndex("ClaimId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_claim_assignments_claim_id")
+                        .HasFilter("assignment_type = 'Supervisor' AND status IN ('Pending', 'Active')");
+
+                    b.HasIndex("ComponentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_claim_assignments_component_id")
+                        .HasFilter("assignment_type = 'Department' AND status IN ('Pending', 'Active')");
+
+                    b.ToTable("claim_assignments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_claim_assignment_type", "(assignment_type = 'Supervisor' AND component_id IS NULL) OR (assignment_type = 'Department' AND component_id IS NOT NULL AND department_code IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1099,6 +1159,16 @@ namespace ClaimFlow.Api.Migrations
                         .HasForeignKey("PolicyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_claims_policies_policy_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimAssignment", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Claim", null)
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_claim_assignments_claims_claim_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
