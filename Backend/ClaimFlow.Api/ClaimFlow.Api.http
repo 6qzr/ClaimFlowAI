@@ -169,6 +169,29 @@ Content-Type: application/json
 
 ###
 
+
+# Fatma: authorised driver of the company Hilux. BR-ID-07: with her own details she sees no policies
+# or vehicles; to report for the Hilux she signs in with Option B (AMN-POL-0004).
+
+POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
+Content-Type: application/json
+
+{ "method": "A", "mobile": "+96891000003", "licenceNumber": "LIC-1003" }
+
+###
+
+# The vehicles this session may see, each with its link: owner, policyholder or insured.
+GET {{ClaimFlow.Api_HostAddress}}/api/identity/vehicles
+Authorization: Bearer {{token}}
+
+###
+
+# Who may be chosen as the driver of AMN-POL-0004 (the company Hilux): Fatma and Khalid.
+GET {{ClaimFlow.Api_HostAddress}}/api/identity/policies/40000000-0000-0000-0000-000000000004/drivers
+Authorization: Bearer {{token}}
+
+###
+
 ### Document upload demo (T3). Uses the draft from createDraft above; the file bodies are synthetic.
 
 # A PDF: 201, version 1, accepted by the mock check.

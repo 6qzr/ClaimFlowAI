@@ -12,6 +12,7 @@ namespace ClaimFlow.Api.Tests;
 public class PolicyScopeTests : IDisposable
 {
     private static readonly Guid Ahmed = Guid.Parse("10000000-0000-0000-0000-000000000001");
+    private static readonly Guid Fatma = Guid.Parse("10000000-0000-0000-0000-000000000003");
     private static readonly Guid Policy1 = Guid.Parse("40000000-0000-0000-0000-000000000001"); // Ahmed's
     private static readonly Guid Policy4 = Guid.Parse("40000000-0000-0000-0000-000000000004"); // the company's
 
@@ -71,6 +72,48 @@ public class PolicyScopeTests : IDisposable
         Assert.Equal(["AMN-POL-0001", "AMN-POL-0005"], list.Select(p => p.PolicyNumber));
         // AMN-POL-0001 shows its latest version: comprehensive
         Assert.Equal("comprehensive", list[0].ProductCode);
+    }
+
+    [Fact]
+    public async Task Authorised_driver_does_not_see_the_company_policy_with_option_a()
+    {
+        // BR-ID-07: AMN-POL-0004 names Fatma as a driver, but it is the company's data.
+        // To report for the company car, she signs in with the policy number (Option B).
+        var session = await SaveSessionAsync("customer-full", Fatma, null);
+
+        var list = await NewPolicyService().ListAsync(session);
+
+        Assert.Empty(list);
+    }
+
+    [Fact]
+    public async Task Company_policy_lists_its_authorised_drivers_and_no_company()
+    {
+        var session = await SaveSessionAsync("customer-policy-only", null, Policy4);
+
+        var drivers = await NewPolicyService().ListDriversAsync(session, Policy4, null);
+
+        Assert.Equal(["Fatma Al Rawahi", "Khalid Al Amri"], drivers!.Select(d => d.FullName));
+        Assert.All(drivers!, d => Assert.Equal("authorised driver", d.Role));
+    }
+
+    [Fact]
+    public async Task Personal_policy_lists_the_policyholder_as_a_driver()
+    {
+        var session = await SaveSessionAsync("customer-full", Ahmed, null);
+
+        var drivers = await NewPolicyService().ListDriversAsync(session, Policy1, null);
+
+        var ahmed = Assert.Single(drivers!);
+        Assert.Equal("policyholder", ahmed.Role);
+    }
+
+    [Fact]
+    public async Task Drivers_of_someone_elses_policy_are_not_found()
+    {
+        var session = await SaveSessionAsync("customer-full", Ahmed, null);
+
+        Assert.Null(await NewPolicyService().ListDriversAsync(session, Policy4, null));
     }
 
     [Fact]

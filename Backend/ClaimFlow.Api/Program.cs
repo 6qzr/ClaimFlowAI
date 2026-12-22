@@ -51,6 +51,7 @@ builder.Services.AddScoped<VerificationService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CurrentSession>();
 builder.Services.AddScoped<PolicyService>();
+builder.Services.AddScoped<VehicleService>();
 // The caller of the incident and document endpoints is the signed-in session ([SignedIn]).
 builder.Services.AddScoped<SessionCustomer>();
 builder.Services.AddScoped<ICurrentCustomer>(services => services.GetRequiredService<SessionCustomer>());

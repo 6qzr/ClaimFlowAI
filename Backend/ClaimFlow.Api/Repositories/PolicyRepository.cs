@@ -18,6 +18,14 @@ public interface IPolicyRepository
 
     // Every version of the policy, oldest first (the policy history).
     Task<List<PolicyVersion>> ListVersionsAsync(Guid policyId);
+
+    // The authorised drivers named on one version.
+    Task<List<Customer>> ListDriversAsync(Guid policyVersionId);
+
+    // The policyholder when it is a person; null when a company holds the policy.
+    Task<Customer?> FindPolicyholderPersonAsync(Policy policy);
+
+    Task<Vehicle> FindVehicleAsync(Guid vehicleId);
 }
 
 public class PolicyRepository(ClaimFlowContext db) : IPolicyRepository
@@ -39,6 +47,17 @@ public class PolicyRepository(ClaimFlowContext db) : IPolicyRepository
             .OrderByDescending(v => v.VersionNumber)
             .FirstAsync();
 
+    public Task<List<Customer>> ListDriversAsync(Guid policyVersionId) =>
+        (from driver in db.PolicyVersionDrivers
+         join customer in db.Customers on driver.CustomerId equals customer.Id
+         where driver.PolicyVersionId == policyVersionId
+         orderby customer.FullName
+         select customer).ToListAsync();
+
+    public async Task<Customer?> FindPolicyholderPersonAsync(Policy policy) =>
+        policy.PolicyholderCustomerId == null ? null : await db.Customers.FindAsync(policy.PolicyholderCustomerId);
+
+    public async Task<Vehicle> FindVehicleAsync(Guid vehicleId) => (await db.Vehicles.FindAsync(vehicleId))!;
 
     public Task<List<PolicyVersion>> ListVersionsAsync(Guid policyId) =>
         db.PolicyVersions

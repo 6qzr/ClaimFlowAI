@@ -8,7 +8,7 @@ namespace ClaimFlow.Api.Controllers;
 // No token, a wrong token or an expired session -> 401.
 [ApiController]
 [Route("api/identity")]
-public class IdentityController(CurrentSession currentSession, PolicyService policies) : ControllerBase
+public class IdentityController(CurrentSession currentSession, PolicyService policies, VehicleService vehicles) : ControllerBase
 {
     [HttpGet("session")]
     public async Task<ActionResult<SessionResponse>> GetSession()
@@ -24,6 +24,19 @@ public class IdentityController(CurrentSession currentSession, PolicyService pol
         return Ok(new SessionResponse(session.Role, session.VerificationStatus, flags, session.ExpiresAt));
     }
 
+    // The vehicles this session may see, each with the customer's link to it.
+    [HttpGet("vehicles")]
+    public async Task<ActionResult<List<VehicleResponse>>> ListVehicles()
+    {
+        var session = await currentSession.GetAsync();
+        if (session == null)
+        {
+            return Unauthorized();
+        }
+
+        return Ok(await vehicles.ListAsync(session));
+    }
+
     [HttpGet("policies")]
     public async Task<ActionResult<List<PolicySummaryResponse>>> ListPolicies()
     {
@@ -34,6 +47,20 @@ public class IdentityController(CurrentSession currentSession, PolicyService pol
         }
 
         return Ok(await policies.ListAsync(session));
+    }
+
+    // Who may be chosen as the driver in a claim. Optional ?date= uses the version on that date.
+    [HttpGet("policies/{policyId:guid}/drivers")]
+    public async Task<ActionResult<List<DriverResponse>>> ListDrivers(Guid policyId, [FromQuery] DateOnly? date)
+    {
+        var session = await currentSession.GetAsync();
+        if (session == null)
+        {
+            return Unauthorized();
+        }
+
+        var drivers = await policies.ListDriversAsync(session, policyId, date);
+        return drivers == null ? NotFound() : Ok(drivers);
     }
 
 
