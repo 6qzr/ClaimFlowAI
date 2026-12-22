@@ -2,7 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
-import { authInterceptor } from './auth.interceptor';
+import { authInterceptor, isOurApi } from './auth.interceptor';
 import { CustomerSession } from './customer-session';
 
 describe('authInterceptor', () => {
@@ -41,6 +41,20 @@ describe('authInterceptor', () => {
     http.get('https://example.com/data').subscribe();
 
     expect(backend.expectOne(() => true).request.headers.has('Authorization')).toBe(false);
+  });
+});
+
+describe('isOurApi', () => {
+  it('with an API address, accepts only URLs under it', () => {
+    expect(isOurApi('http://localhost:5062/api/incidents', 'http://localhost:5062')).toBe(true);
+    expect(isOurApi('http://localhost:50620/api/incidents', 'http://localhost:5062')).toBe(false);
+    expect(isOurApi('https://example.com/data', 'http://localhost:5062')).toBe(false);
+  });
+
+  it('without an API address (production), accepts only relative URLs', () => {
+    expect(isOurApi('/api/incidents', '')).toBe(true);
+    expect(isOurApi('https://example.com/data', '')).toBe(false);
+    expect(isOurApi('//example.com/data', '')).toBe(false);
   });
 });
 
