@@ -12,6 +12,7 @@ namespace ClaimFlow.Api.Tests;
 public class PolicyScopeTests : IDisposable
 {
     private static readonly Guid Ahmed = Guid.Parse("10000000-0000-0000-0000-000000000001");
+    private static readonly Guid Fatma = Guid.Parse("10000000-0000-0000-0000-000000000003");
     private static readonly Guid Policy1 = Guid.Parse("40000000-0000-0000-0000-000000000001"); // Ahmed's
     private static readonly Guid Policy4 = Guid.Parse("40000000-0000-0000-0000-000000000004"); // the company's
 
@@ -71,6 +72,17 @@ public class PolicyScopeTests : IDisposable
         Assert.Equal(["AMN-POL-0001", "AMN-POL-0005"], list.Select(p => p.PolicyNumber));
         // AMN-POL-0001 shows its latest version: comprehensive
         Assert.Equal("comprehensive", list[0].ProductCode);
+    }
+
+    [Fact]
+    public async Task Authorised_driver_sees_the_policy_they_are_named_on()
+    {
+        // Fatma holds no policy, but the company's AMN-POL-0004 names her as a driver.
+        var session = await SaveSessionAsync("customer-full", Fatma, null);
+
+        var list = await NewPolicyService().ListAsync(session);
+
+        Assert.Equal(["AMN-POL-0004"], list.Select(p => p.PolicyNumber));
     }
 
     [Fact]

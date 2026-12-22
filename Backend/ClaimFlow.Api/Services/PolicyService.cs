@@ -71,13 +71,16 @@ public class PolicyService(IPolicyRepository policies)
         new(v.PolicyId, v.Id, v.VersionNumber, v.ProductCode, v.Status, v.StartDate, v.EndDate, v.VehicleId, v.InsuredValue, flag);
 
     // The scope rule in one place:
-    //   Option A (customer-full): the policies this customer holds.
+    //   Option A (customer-full): the policies this customer holds, and the policies
+    //     that name them as an authorised driver (BR-ID-06), e.g. Fatma and the company Hilux.
     //   Option B (customer-policy-only): only the one policy they signed in with.
     private async Task<List<Policy>> VisiblePoliciesAsync(VerifiedSession session)
     {
         if (session.Role == "customer-full")
         {
-            return await policies.ListHeldByCustomerAsync(session.CustomerId!.Value);
+            var held = await policies.ListHeldByCustomerAsync(session.CustomerId!.Value);
+            var driven = await policies.ListDrivenByCustomerAsync(session.CustomerId!.Value);
+            return held.Concat(driven).DistinctBy(p => p.Id).OrderBy(p => p.PolicyNumber).ToList();
         }
 
         var policy = await policies.FindAsync(session.PolicyId!.Value);
