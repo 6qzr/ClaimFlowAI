@@ -1,6 +1,5 @@
 using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Models;
-using ClaimFlow.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClaimFlow.Api;
@@ -86,16 +85,29 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
             new ClaimCategory { Code = "roadside_assistance", Name = "Roadside assistance" },
             new ClaimCategory { Code = "other_uncertain", Name = "Other / uncertain" });
 
-        // The same checklist T3 uses today (BR-DOC-01), so both start with identical rules
+        // BR-DOC-01 and BR-DOC-02. other_uncertain has none: a supervisor decides.
         modelBuilder.Entity<ChecklistRule>().HasData(
-            DocumentRules.ByCategory.SelectMany(category => category.Value.Select(rule => new ChecklistRule
-            {
-                CategoryCode = category.Key,
-                DocumentTypeCode = rule.DocumentTypeCode,
-                MinFiles = rule.MinFiles,
-                MaxFiles = rule.MaxFiles,
-                Alternative = rule.Alternative,
-            })));
+            new ChecklistRule { CategoryCode = "own_vehicle_damage", DocumentTypeCode = "police_report", MinFiles = 1, MaxFiles = 1, Alternative = "incident_report" },
+            new ChecklistRule { CategoryCode = "own_vehicle_damage", DocumentTypeCode = "driving_licence", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "own_vehicle_damage", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "own_vehicle_damage", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "third_party_damage", DocumentTypeCode = "police_report", MinFiles = 1, MaxFiles = 1, Alternative = "incident_report" },
+            new ChecklistRule { CategoryCode = "third_party_damage", DocumentTypeCode = "driving_licence", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "third_party_damage", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "third_party_damage", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "windscreen", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "windscreen", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "windscreen", DocumentTypeCode = "repair_estimate", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "fire", DocumentTypeCode = "incident_report", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "fire", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "fire", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "theft", DocumentTypeCode = "police_report", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "theft", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "flood", DocumentTypeCode = "incident_report", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "flood", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "flood", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "roadside_assistance", DocumentTypeCode = "service_receipt", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "roadside_assistance", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 });
 
         // BR-WF-03
         modelBuilder.Entity<RoutingRule>().HasData(

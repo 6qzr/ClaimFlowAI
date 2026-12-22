@@ -40,7 +40,7 @@ namespace ClaimFlow.Api.Migrations
                         column: x => x.department_code,
                         principalTable: "departments",
                         principalColumn: "code",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -56,12 +56,13 @@ namespace ClaimFlow.Api.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_checklist_rules", x => new { x.category_code, x.document_type_code });
+                    table.CheckConstraint("ck_checklist_rule_files", "min_files >= 1 AND max_files >= min_files");
                     table.ForeignKey(
                         name: "fk_checklist_rules_claim_categories_category_code",
                         column: x => x.category_code,
                         principalTable: "claim_categories",
                         principalColumn: "code",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.InsertData(

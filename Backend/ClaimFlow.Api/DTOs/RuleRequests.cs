@@ -1,6 +1,6 @@
 namespace ClaimFlow.Api.DTOs;
 
-public record CategoryRequest(string Code, string Name, bool IsActive);
+public record CategoryRequest(string Code, string Name, bool IsActive = true);
 
 public record ChecklistRuleRequest(int MinFiles, int MaxFiles, string? Alternative);
 

@@ -39,7 +39,7 @@ public class RulesController : ControllerBase
         var category = new ClaimCategory { Code = request.Code, Name = request.Name, IsActive = request.IsActive };
         db.ClaimCategories.Add(category);
         await db.SaveChangesAsync();
-        return Created("api/admin/categories/" + category.Code, category);
+        return Created("/api/admin/categories/" + category.Code, category);
     }
 
     [HttpPut("categories/{code}")]

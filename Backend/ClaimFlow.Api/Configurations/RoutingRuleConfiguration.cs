@@ -8,6 +8,7 @@ public class RoutingRuleConfiguration : IEntityTypeConfiguration<RoutingRule>
 {
     public void Configure(EntityTypeBuilder<RoutingRule> builder)
     {
-        builder.HasOne<Department>().WithMany().HasForeignKey(r => r.DepartmentCode);
+        // Departments are switched off, never deleted
+        builder.HasOne<Department>().WithMany().HasForeignKey(r => r.DepartmentCode).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ClaimFlow.Api.Migrations
 {
     [DbContext(typeof(ClaimFlowContext))]
-    [Migration("20261222053305_AddClaimRules")]
+    [Migration("20261222061321_AddClaimRules")]
     partial class AddClaimRules
     {
         /// <inheritdoc />
@@ -51,7 +51,10 @@ namespace ClaimFlow.Api.Migrations
                     b.HasKey("CategoryCode", "DocumentTypeCode")
                         .HasName("pk_checklist_rules");
 
-                    b.ToTable("checklist_rules", (string)null);
+                    b.ToTable("checklist_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_checklist_rule_files", "min_files >= 1 AND max_files >= min_files");
+                        });
 
                     b.HasData(
                         new
@@ -1427,7 +1430,7 @@ namespace ClaimFlow.Api.Migrations
                     b.HasOne("ClaimFlow.Api.Models.ClaimCategory", null)
                         .WithMany()
                         .HasForeignKey("CategoryCode")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_checklist_rules_claim_categories_category_code");
                 });
@@ -1558,7 +1561,7 @@ namespace ClaimFlow.Api.Migrations
                     b.HasOne("ClaimFlow.Api.Models.Department", null)
                         .WithMany()
                         .HasForeignKey("DepartmentCode")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_routing_rules_departments_department_code");
                 });
