@@ -57,10 +57,18 @@ provideChatStep(() => new SignInStep()),
 
 | Id | Owner | Status |
 |---|---|---|
-| `welcome` | T2 | Done. A signed-in customer goes to `incident`; others will go to `sign-in` |
+| `welcome` | T2 | Done. A signed-in customer goes to `incident` or `resume`; others will go to `sign-in` |
 | `sign-in` | T1 | To do. After the code is confirmed, call `CustomerSession.signIn(token)` |
 | `incident` | T2 | Done: what happened, when (confirmed, BR-INC-02), where, then a summary to change |
+| `resume` | T2 | Done: "Continue my report" lists open drafts; the chosen one continues at its first missing answer |
 | `documents` | T3 | To do |
+
+## Passing data between steps
+
+`ChatReply.next` is only a step id. When one step needs to tell the next one something, the
+two share a small root service. Example: `resume` puts the chosen draft in `DraftToResume`, and
+`incident` takes it in `start()`. `take()` empties it, so the next "Report an incident" starts a
+new draft.
 
 ## Signed-in API calls
 
@@ -79,6 +87,9 @@ Until T1's sign-in step is in the chat, development can start signed in:
   rule says what to do with a date after today, so the chat accepts it for now.
 
 ## Not in the shell yet
+
+- Showing the earlier conversation when a draft is continued. The step shows what was saved
+  ("So far: ...") instead; replaying old messages would need a way to add past messages.
 
 - Inline forms and cards inside the chat (sign-in fields, policy cards). The incident summary
   is a text message with quick replies for now; a card version can replace it later.
