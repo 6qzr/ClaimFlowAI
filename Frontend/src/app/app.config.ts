@@ -6,6 +6,7 @@ import { authInterceptor } from './core/auth.interceptor';
 import { CustomerSession } from './core/customer-session';
 import { provideChatStep } from './features/chat/chat-step';
 import { WelcomeStep } from './features/chat/welcome.step';
+import { IncidentStep } from './features/incident/incident.step';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -17,6 +18,7 @@ export const appConfig: ApplicationConfig = {
     // Development only: start signed in with ?token=... (see core/customer-session.ts).
     provideAppInitializer(() => inject(CustomerSession).useTokenFromUrlInDevelopment()),
     // Customer chat steps. Each area registers its own steps here (see features/chat/chat-step.ts).
-    provideChatStep(() => new WelcomeStep())
+    provideChatStep(() => new WelcomeStep()),
+    provideChatStep(() => new IncidentStep())
   ]
 };

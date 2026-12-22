@@ -1,0 +1,159 @@
+import { inject } from '@angular/core';
+import { ChatReply, ChatStep } from '../chat/chat-step';
+import { FactName, IncidentApi } from './incident-api';
+import { formatDate, resolveIncidentDate, todayInMuscat } from './incident-date';
+
+type Question = 'description' | 'date' | 'confirm-date' | 'location' | 'summary' | 'done';
+
+const QUESTIONS: Record<'description' | 'date' | 'location', ChatReply> = {
+  description: { messages: ['What happened? Tell me in your own words.'] },
+  date: { messages: ['When did it happen?'], quickReplies: ['Today', 'Yesterday'] },
+  location: { messages: ['Where did it happen? A street, a car park or a landmark is enough.'] },
+};
+
+const LOOKS_RIGHT = 'Looks right';
+const CHANGES: Record<string, 'description' | 'date' | 'location'> = {
+  'Change what happened': 'description',
+  'Change the date': 'date',
+  'Change the place': 'location',
+};
+
+// T2's step: one question at a time for the three facts BR-INC-06 needs (what happened, when,
+// where), then a summary the customer can change before going on. Every answer is saved to the
+// draft as soon as it is given (BR-INC-01). The date is confirmed before it is saved (BR-INC-02).
+// The step's position only moves after the API calls succeed, so "Try again" repeats the same question.
+export class IncidentStep implements ChatStep {
+  readonly id = 'incident';
+
+  private draftId = '';
+  private asking: Question = 'description';
+  // True while the customer changes one answer from the summary: afterwards, back to the summary.
+  private editing = false;
+  private pendingDate = '';
+  private readonly answers: Partial<Record<FactName, string>> = {};
+
+  constructor(
+    private readonly api: IncidentApi = inject(IncidentApi),
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  async start(): Promise<ChatReply> {
+    const draft = await this.api.createDraft();
+    this.draftId = draft.id;
+    this.asking = 'description';
+    return {
+      messages: [
+        "Let's record what happened. I'll ask three short questions, then show you a summary you can change.",
+        ...QUESTIONS.description.messages,
+      ],
+    };
+  }
+
+  async handle(text: string): Promise<ChatReply> {
+    switch (this.asking) {
+      case 'description':
+        await this.save(text, 'description', text);
+        return this.answered('description', text);
+
+      case 'date':
+        return this.readDate(text);
+
+      case 'confirm-date':
+        if (['yes', 'نعم'].includes(text.trim().toLowerCase())) {
+          await this.save(text, 'incident_date', this.pendingDate);
+          return this.answered('incident_date', this.pendingDate);
+        }
+        await this.save(text);
+        return this.ask('date');
+
+      case 'location':
+        await this.save(text, 'location', text);
+        return this.answered('location', text);
+
+      case 'summary':
+        return this.chooseFromSummary(text);
+
+      case 'done':
+        await this.save(text);
+        return { messages: ["Your report is saved. The next part isn't connected yet."] };
+    }
+  }
+
+  private async readDate(text: string): Promise<ChatReply> {
+    const date = resolveIncidentDate(text, todayInMuscat(this.now()));
+    await this.save(text);
+    if (!date) {
+      return {
+        messages: ["I couldn't read that date. Choose an option, or type it like 20/12/2026."],
+        quickReplies: QUESTIONS.date.quickReplies,
+      };
+    }
+    this.pendingDate = date;
+    this.asking = 'confirm-date';
+    return { messages: [`So it happened on ${formatDate(date)}. Is that right?`], quickReplies: ['Yes', 'No, change it'] };
+  }
+
+  private async chooseFromSummary(text: string): Promise<ChatReply> {
+    await this.save(text);
+    if (text === LOOKS_RIGHT) {
+      this.asking = 'done';
+      // Components (#118) come next; until then the conversation ends here.
+      return {
+        messages: ["Thanks, your report is saved. Next you'll choose what was damaged, but that part isn't connected yet."],
+      };
+    }
+    const change = CHANGES[text];
+    if (!change) {
+      return { messages: ['Please choose one of the options below.'], quickReplies: this.summaryChoices() };
+    }
+    this.editing = true;
+    return this.ask(change);
+  }
+
+  // Saves the fact (when the answer is one) and the customer's words. The fact goes first:
+  // saving it twice on a retry changes nothing, while the message is only added once both work.
+  private async save(text: string, fact?: FactName, value?: string): Promise<void> {
+    if (fact && value !== undefined) {
+      await this.api.setFact(this.draftId, fact, value.trim());
+    }
+    await this.api.addMessage(this.draftId, text);
+  }
+
+  private answered(fact: FactName, value: string): ChatReply {
+    this.answers[fact] = value.trim();
+    if (this.editing) {
+      this.editing = false;
+      return this.summary();
+    }
+    if (fact === 'description') {
+      return this.ask('date');
+    }
+    if (fact === 'incident_date') {
+      return this.ask('location');
+    }
+    return this.summary();
+  }
+
+  private ask(question: 'description' | 'date' | 'location'): ChatReply {
+    this.asking = question;
+    return QUESTIONS[question];
+  }
+
+  private summary(): ChatReply {
+    this.asking = 'summary';
+    return {
+      messages: [
+        "Here's your report so far:\n" +
+          `What happened: ${this.answers.description}\n` +
+          `When: ${formatDate(this.answers.incident_date!)}\n` +
+          `Where: ${this.answers.location}`,
+        'Is this right?',
+      ],
+      quickReplies: this.summaryChoices(),
+    };
+  }
+
+  private summaryChoices(): string[] {
+    return [LOOKS_RIGHT, ...Object.keys(CHANGES)];
+  }
+}
