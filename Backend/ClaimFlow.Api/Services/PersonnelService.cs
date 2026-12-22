@@ -7,7 +7,6 @@ namespace ClaimFlow.Api.Services;
 public class PersonnelService
 {
     // Check if the queue API is ready
-    // It stays false until the integration is complete
     public bool IsQueueReady()
     {
         return false;
@@ -25,10 +24,12 @@ public class PersonnelService
         }
 
         // Get only active and pending assignments
-        var openAssignments = assignments .Where(a =>a.Status == AssignmentStatus.Active ||a.Status == AssignmentStatus.Pending);
-           
+        var openAssignments = assignments.Where(a =>
+            a.Status == AssignmentStatus.Active ||
+            a.Status == AssignmentStatus.Pending);
+
         // Supervisors can only see their own assignments
-        if (staff.Role == "Supervisor")
+        if (staff.Role == PersonnelRoles.Supervisor)
         {
             return openAssignments
                 .Where(a =>
@@ -38,19 +39,26 @@ public class PersonnelService
         }
 
         // Senior supervisors can see all supervisor assignments
-        if (staff.Role == "SeniorSupervisor")
+        if (staff.Role == PersonnelRoles.SeniorSupervisor)
         {
-            return openAssignments.Where(a =>a.AssignmentType == AssignmentType.Supervisor).ToList();
+            return openAssignments
+                .Where(a =>
+                    a.AssignmentType == AssignmentType.Supervisor)
+                .ToList();
         }
 
-        // Department officers can only see assignments
-        // from their own department
-        if (staff.Role == "DepartmentOfficer" &&!string.IsNullOrWhiteSpace(staff.DepartmentCode))
+        // Department officers can only see their department assignments
+        if (staff.Role == PersonnelRoles.DepartmentOfficer &&
+            !string.IsNullOrWhiteSpace(staff.DepartmentCode))
         {
-            return openAssignments.Where(a =>a.AssignmentType == AssignmentType.Department &&a.DepartmentCode == staff.DepartmentCode).ToList();      
+            return openAssignments
+                .Where(a =>
+                    a.AssignmentType == AssignmentType.Department &&
+                    a.DepartmentCode == staff.DepartmentCode)
+                .ToList();
         }
 
-        // Deny access for unsupported roles or missing departments
+        // Deny access for unsupported roles
         throw new UnauthorizedAccessException();
     }
 
@@ -73,17 +81,19 @@ public class PersonnelService
             (a.Status == AssignmentStatus.Active ||
              a.Status == AssignmentStatus.Pending));
 
-        // Return the existing assignment to avoid duplication
+        // Prevent duplicate assignments
         if (existing != null)
         {
             return existing;
         }
 
         // BR-WF-02:
-        // Select an active supervisor with the fewest open claims
+        // Select the active supervisor with the fewest open claims
         // If equal, select the supervisor who waited the longest
         var supervisor = staff
-            .Where(s => s.Role == "Supervisor" && s.IsActive)
+            .Where(s =>
+                s.Role == PersonnelRoles.Supervisor &&
+                s.IsActive)
             .OrderBy(s => CountOpenClaims(s.Id, assignments))
             .ThenBy(s => GetLastAssignment(s.Id, assignments))
             .ThenBy(s => s.Id)
@@ -95,7 +105,7 @@ public class PersonnelService
             return null;
         }
 
-        // Create a new claim assignment
+        // Create a new assignment
         var assignment = new ClaimAssignment
         {
             Id = Guid.NewGuid(),
@@ -109,7 +119,6 @@ public class PersonnelService
         // Add the new assignment to the list
         assignments.Add(assignment);
 
-        // Return the created assignment
         return assignment;
     }
 
@@ -126,7 +135,6 @@ public class PersonnelService
     }
 
     // Get the date of the supervisor's last assignment
-    // If there are no previous assignments, return the earliest date
     private DateTimeOffset GetLastAssignment(
         Guid staffId,
         List<ClaimAssignment> assignments)
