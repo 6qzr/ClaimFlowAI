@@ -86,6 +86,36 @@ public class PolicyScopeTests : IDisposable
     }
 
     [Fact]
+    public async Task Company_policy_lists_its_authorised_drivers_and_no_company()
+    {
+        var session = await SaveSessionAsync("customer-policy-only", null, Policy4);
+
+        var drivers = await NewPolicyService().ListDriversAsync(session, Policy4, null);
+
+        Assert.Equal(["Fatma Al Rawahi", "Khalid Al Amri"], drivers!.Select(d => d.FullName));
+        Assert.All(drivers!, d => Assert.Equal("authorised driver", d.Role));
+    }
+
+    [Fact]
+    public async Task Personal_policy_lists_the_policyholder_as_a_driver()
+    {
+        var session = await SaveSessionAsync("customer-full", Ahmed, null);
+
+        var drivers = await NewPolicyService().ListDriversAsync(session, Policy1, null);
+
+        var ahmed = Assert.Single(drivers!);
+        Assert.Equal("policyholder", ahmed.Role);
+    }
+
+    [Fact]
+    public async Task Drivers_of_someone_elses_policy_are_not_found()
+    {
+        var session = await SaveSessionAsync("customer-full", Ahmed, null);
+
+        Assert.Null(await NewPolicyService().ListDriversAsync(session, Policy4, null));
+    }
+
+    [Fact]
     public async Task Option_b_sees_only_one_policy()
     {
         var session = await SaveSessionAsync("customer-policy-only", null, Policy4);

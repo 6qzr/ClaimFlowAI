@@ -49,6 +49,20 @@ public class IdentityController(CurrentSession currentSession, PolicyService pol
         return Ok(await policies.ListAsync(session));
     }
 
+    // Who may be chosen as the driver in a claim. Optional ?date= uses the version on that date.
+    [HttpGet("policies/{policyId:guid}/drivers")]
+    public async Task<ActionResult<List<DriverResponse>>> ListDrivers(Guid policyId, [FromQuery] DateOnly? date)
+    {
+        var session = await currentSession.GetAsync();
+        if (session == null)
+        {
+            return Unauthorized();
+        }
+
+        var drivers = await policies.ListDriversAsync(session, policyId, date);
+        return drivers == null ? NotFound() : Ok(drivers);
+    }
+
 
     // The policy history: every version, oldest first.
     [HttpGet("policies/{policyId:guid}/versions")]

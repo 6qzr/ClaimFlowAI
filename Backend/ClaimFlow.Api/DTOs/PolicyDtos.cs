@@ -36,3 +36,6 @@ public record PolicyVersionResponse(
 
 // A vehicle the session may see. Relationship: "owner", "policyholder", "authorised driver" or "insured".
 public record VehicleResponse(Guid Id, string PlateNumber, string Make, string Model, int Year, string Relationship);
+
+// A person who may be chosen as the driver in a claim. Role: "policyholder" or "authorised driver".
+public record DriverResponse(Guid CustomerId, string FullName, string Role);

@@ -64,6 +64,43 @@ public class PolicyService(IPolicyRepository policies)
             : ToResponse(version, null);
     }
 
+    // Who may be chosen as the driver in a claim (BR-COV-04: the driver must be the policyholder
+    // or an authorised driver named on the policy). With a date, the version in force that day
+    // is used; without one, the latest version. Null when outside the session's scope.
+    public async Task<List<DriverResponse>?> ListDriversAsync(VerifiedSession session, Guid policyId, DateOnly? date)
+    {
+        var policy = (await VisiblePoliciesAsync(session)).FirstOrDefault(p => p.Id == policyId);
+        if (policy == null)
+        {
+            return null;
+        }
+
+        var versions = await policies.ListVersionsAsync(policyId);
+        var version = date == null
+            ? versions.Last()
+            : versions.FirstOrDefault(v => v.StartDate <= date && date <= v.EndDate);
+
+        var drivers = new List<DriverResponse>();
+
+        // A person who holds the policy may drive; a company can't drive, so it is skipped.
+        var holder = await policies.FindPolicyholderPersonAsync(policy);
+        if (holder != null)
+        {
+            drivers.Add(new DriverResponse(holder.Id, holder.FullName, "policyholder"));
+        }
+
+        // No version on that date (BR-POL-03): only the policyholder is listed.
+        if (version != null)
+        {
+            foreach (var driver in await policies.ListDriversAsync(version.Id))
+            {
+                drivers.Add(new DriverResponse(driver.Id, driver.FullName, "authorised driver"));
+            }
+        }
+
+        return drivers;
+    }
+
     private async Task<bool> CanSeeAsync(VerifiedSession session, Guid policyId) =>
         (await VisiblePoliciesAsync(session)).Any(p => p.Id == policyId);
 
