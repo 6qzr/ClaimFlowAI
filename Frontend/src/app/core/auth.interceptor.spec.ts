@@ -55,6 +55,8 @@ describe('isOurApi', () => {
     expect(isOurApi('/api/incidents', '')).toBe(true);
     expect(isOurApi('https://example.com/data', '')).toBe(false);
     expect(isOurApi('//example.com/data', '')).toBe(false);
+    // Browsers read a backslash like a slash, so this one leaves the site too.
+    expect(isOurApi('/\\example.com/data', '')).toBe(false);
   });
 });
 

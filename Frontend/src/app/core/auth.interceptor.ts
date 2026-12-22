@@ -13,12 +13,13 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
 };
 
-// With an API address, the URL must be under it ("http://localhost:5062/...", not
-// "http://localhost:50620/..."). With none (production: same address as the web app),
-// only relative URLs count: "/api/..." but not "//other-site/..." or "https://...".
-export function isOurApi(url: string, apiBaseUrl: string): boolean {
-  if (apiBaseUrl) {
-    return url.startsWith(apiBaseUrl.replace(/\/$/, '') + '/');
-  }
-  return url.startsWith('/') && !url.startsWith('//');
+// Reads both addresses the way the browser will, then compares the site (scheme, host and
+// port) and the path. A plain text check misses tricks such as "/\\other-site", which the
+// browser sends to other-site. With no API address (production), the API is on the same site
+// as the web app.
+export function isOurApi(url: string, apiBaseUrl: string, pageOrigin = location.origin): boolean {
+  const target = new URL(url, pageOrigin);
+  const api = new URL(apiBaseUrl || '/', pageOrigin);
+  const apiPath = api.pathname.endsWith('/') ? api.pathname : api.pathname + '/';
+  return target.origin === api.origin && target.pathname.startsWith(apiPath);
 }
