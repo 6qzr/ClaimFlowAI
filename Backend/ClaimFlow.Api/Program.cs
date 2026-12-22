@@ -61,6 +61,7 @@ builder.Services.AddSingleton<IDocumentStorage>(
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<DocumentService>();
 builder.Services.AddScoped<PersonnelDemoRepository>();
+builder.Services.AddScoped<PersonnelRepository>();
 
 var app = builder.Build();
 
