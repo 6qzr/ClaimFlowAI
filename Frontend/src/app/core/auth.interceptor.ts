@@ -14,7 +14,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 };
 
 // Reads both addresses the way the browser will, then compares the site (scheme, host and
-// port) and the path. A plain text check misses tricks such as "/\\other-site", which the
+// port) and the path. A plain text check misses tricks such as "/\other-site", which the
 // browser sends to other-site. With no API address (production), the API is on the same site
 // as the web app.
 export function isOurApi(url: string, apiBaseUrl: string, pageOrigin = location.origin): boolean {
