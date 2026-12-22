@@ -19,14 +19,14 @@ public class PersonnelAssignmentTests
         var supervisorA = new PersonnelStaffFixture
         {
             Id = Guid.NewGuid(),
-            Role = "Supervisor",
+            Role = "supervisor",
             IsActive = true
         };
 
         var supervisorB = new PersonnelStaffFixture
         {
             Id = Guid.NewGuid(),
-            Role = "Supervisor",
+            Role = "supervisor",
             IsActive = true
         };
 
@@ -52,7 +52,7 @@ public class PersonnelAssignmentTests
         var result = service.AssignClaim(
             Guid.NewGuid(), staff, assignments);
 
-        // Assert: Supervisor B should receive the new claim.
+        // Assert
         Assert.NotNull(result);
         Assert.Equal(supervisorB.Id, result.AssignedUserId);
     }
@@ -67,7 +67,7 @@ public class PersonnelAssignmentTests
         var supervisor = new PersonnelStaffFixture
         {
             Id = Guid.NewGuid(),
-            Role = "Supervisor",
+            Role = "supervisor",
             IsActive = true
         };
 
@@ -79,6 +79,7 @@ public class PersonnelAssignmentTests
                 AssignmentType = AssignmentType.Supervisor,
                 Status = AssignmentStatus.Active
             },
+
             new ClaimAssignment
             {
                 AssignedUserId = Guid.NewGuid(),
@@ -90,7 +91,7 @@ public class PersonnelAssignmentTests
         // Act
         var result = service.GetQueue(supervisor, assignments);
 
-        // Assert: Only the supervisor's own claim is returned.
+        // Assert
         Assert.Single(result);
         Assert.Equal(supervisor.Id, result[0].AssignedUserId);
     }
@@ -105,7 +106,7 @@ public class PersonnelAssignmentTests
         var staff = new PersonnelStaffFixture
         {
             Id = Guid.NewGuid(),
-            Role = "SeniorSupervisor",
+            Role = "senior-supervisor",
             IsActive = true
         };
 
@@ -116,11 +117,13 @@ public class PersonnelAssignmentTests
                 AssignmentType = AssignmentType.Supervisor,
                 Status = AssignmentStatus.Active
             },
+
             new ClaimAssignment
             {
                 AssignmentType = AssignmentType.Supervisor,
                 Status = AssignmentStatus.Active
             },
+
             new ClaimAssignment
             {
                 AssignmentType = AssignmentType.Department,
@@ -131,7 +134,7 @@ public class PersonnelAssignmentTests
         // Act
         var result = service.GetQueue(staff, assignments);
 
-        // Assert: Only supervisor assignments are returned.
+        // Assert
         Assert.Equal(2, result.Count);
     }
 
@@ -146,7 +149,7 @@ public class PersonnelAssignmentTests
         var staff = new PersonnelStaffFixture
         {
             Id = Guid.NewGuid(),
-            Role = "DepartmentOfficer",
+            Role = "department-officer",
             DepartmentCode = "vehicle_assessment",
             IsActive = true
         };
@@ -159,6 +162,7 @@ public class PersonnelAssignmentTests
                 AssignmentType = AssignmentType.Department,
                 Status = AssignmentStatus.Active
             },
+
             new ClaimAssignment
             {
                 DepartmentCode = "general_review",
@@ -170,9 +174,10 @@ public class PersonnelAssignmentTests
         // Act
         var result = service.GetQueue(staff, assignments);
 
-        // Assert: Only the officer's department is returned.
+        // Assert
         Assert.Single(result);
-        Assert.Equal("vehicle_assessment",
+        Assert.Equal(
+            "vehicle_assessment",
             result[0].DepartmentCode);
     }
 
@@ -190,7 +195,7 @@ public class PersonnelAssignmentTests
             new PersonnelStaffFixture
             {
                 Id = Guid.NewGuid(),
-                Role = "Supervisor",
+                Role = "supervisor",
                 IsActive = true
             }
         };
@@ -204,7 +209,7 @@ public class PersonnelAssignmentTests
         var second = service.AssignClaim(
             claimId, staff, assignments);
 
-        // Assert: Only one assignment should exist.
+        // Assert
         Assert.NotNull(first);
         Assert.Same(first, second);
         Assert.Single(assignments);
@@ -219,13 +224,13 @@ public class PersonnelAssignmentTests
 
         var staff = new PersonnelStaffFixture
         {
-            Role = "Supervisor",
+            Role = "supervisor",
             IsActive = false
         };
 
         var assignments = new List<ClaimAssignment>();
 
-        // Act and Assert: Access should be denied.
+        // Act and Assert
         Assert.Throws<UnauthorizedAccessException>(() =>
             service.GetQueue(staff, assignments));
     }
@@ -246,7 +251,7 @@ public class PersonnelAssignmentTests
         var result = service.AssignClaim(
             Guid.NewGuid(), staff, assignments);
 
-        // Assert: The result is null and the list is empty.
+        // Assert
         Assert.Null(result);
         Assert.Empty(assignments);
     }
@@ -260,13 +265,13 @@ public class PersonnelAssignmentTests
 
         var staff = new PersonnelStaffFixture
         {
-            Role = "Administrator",
+            Role = "administrator",
             IsActive = true
         };
 
         var assignments = new List<ClaimAssignment>();
 
-        // Act and Assert: Access should be denied.
+        // Act and Assert
         Assert.Throws<UnauthorizedAccessException>(() =>
             service.GetQueue(staff, assignments));
     }
@@ -282,14 +287,14 @@ public class PersonnelAssignmentTests
         var supervisorA = new PersonnelStaffFixture
         {
             Id = Guid.NewGuid(),
-            Role = "Supervisor",
+            Role = "supervisor",
             IsActive = true
         };
 
         var supervisorB = new PersonnelStaffFixture
         {
             Id = Guid.NewGuid(),
-            Role = "Supervisor",
+            Role = "supervisor",
             IsActive = true
         };
 
@@ -310,6 +315,7 @@ public class PersonnelAssignmentTests
                 Status = AssignmentStatus.Active,
                 AssignedAt = DateTimeOffset.UtcNow.AddDays(-3)
             },
+
             new ClaimAssignment
             {
                 AssignedUserId = supervisorB.Id,
@@ -323,15 +329,19 @@ public class PersonnelAssignmentTests
         var result = service.AssignClaim(
             Guid.NewGuid(), staff, assignments);
 
-        // Assert: Supervisor A should receive the new claim.
+        // Assert
         Assert.NotNull(result);
         Assert.Equal(supervisorA.Id, result.AssignedUserId);
     }
-    // Test that the supervisor response matches the queue contract.
+
+    // Test 10: Check that the supervisor response
+    // matches the queue contract.
     [Fact]
     public void SupervisorQueueReturnsDto()
     {
+        // Arrange
         var service = new PersonnelService();
+
         var repository = new PersonnelDemoRepository();
 
         var staff = repository.GetStaff("supervisor");
@@ -340,20 +350,26 @@ public class PersonnelAssignmentTests
 
         var assignments = repository.GetAssignments();
 
+        // Act
         var result = service.GetQueue(staff, assignments);
 
         var assignment = Assert.Single(result);
 
         var dto = repository.ToQueueDto(assignment);
 
+        // Assert
         Assert.Equal("AMN-2026-000123", dto.ClaimReference);
         Assert.Equal("Received", dto.Status);
     }
-    // Test that the department response includes component data.
+
+    // Test 11: Check that the department response
+    // includes the correct component data.
     [Fact]
     public void DepartmentQueueReturnsDto()
     {
+        // Arrange
         var service = new PersonnelService();
+
         var repository = new PersonnelDemoRepository();
 
         var staff = repository.GetStaff("department");
@@ -362,12 +378,14 @@ public class PersonnelAssignmentTests
 
         var assignments = repository.GetAssignments();
 
+        // Act
         var result = service.GetQueue(staff, assignments);
 
         var assignment = Assert.Single(result);
 
         var dto = repository.ToQueueDto(assignment);
 
+        // Assert
         Assert.Equal("Own vehicle damage", dto.ComponentName);
         Assert.Equal("InDepartment", dto.Status);
         Assert.Equal("vehicle_assessment", dto.DepartmentCode);
