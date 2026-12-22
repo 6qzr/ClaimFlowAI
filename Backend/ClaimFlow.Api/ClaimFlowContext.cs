@@ -32,6 +32,9 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     public DbSet<OtpChallenge> OtpChallenges => Set<OtpChallenge>();
     public DbSet<VerifiedSession> VerifiedSessions => Set<VerifiedSession>();
 
+    // T4: personnel assignments
+    public DbSet<ClaimAssignment> ClaimAssignments => Set<ClaimAssignment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Loads every IEntityTypeConfiguration class in Configurations/.

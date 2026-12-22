@@ -25,3 +25,19 @@ dotnet test Backend/ClaimFlow.slnx
 - No real staff authentication.
 - No database persistence.
 - T5 integration and final migration are pending.
+
+## Database Persistence
+
+Claim assignments are stored in the PostgreSQL
+`claim_assignments` table.
+
+- Assignments reference an existing claim.
+- Duplicate open supervisor assignments are prevented.
+- Duplicate open department assignments are prevented.
+- Department assignments require a component and department code.
+- Assignment types and statuses are stored as text.
+- PersonnelRepository supports saving and retrieving assignments.
+- The demo endpoint continues to use sample data.
+
+Staff authentication and full workflow integration
+will be completed separately.
