@@ -40,4 +40,12 @@ describe('WelcomeStep', () => {
 
     expect(reply.next).toBe('incident');
   });
+
+  it('hands a signed-in customer over to their open reports', async () => {
+    TestBed.inject(CustomerSession).signIn('token');
+
+    const reply = await step.handle('Continue my report');
+
+    expect(reply.next).toBe('resume');
+  });
 });

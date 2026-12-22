@@ -1,4 +1,4 @@
-import { formatDate, resolveIncidentDate, todayInMuscat } from './incident-date';
+import { formatDate, formatDay, resolveIncidentDate, todayInMuscat } from './incident-date';
 
 describe('incident dates', () => {
   it("uses Muscat's date, not UTC's", () => {
@@ -25,5 +25,10 @@ describe('incident dates', () => {
 
   it('writes the date out for the confirmation question', () => {
     expect(formatDate('2026-12-20')).toBe('Sunday, 20 December 2026');
+  });
+
+  it('shows when a draft was last changed as the day in Muscat', () => {
+    // 21:30 UTC on the 20th is already 01:30 on the 21st in Muscat.
+    expect(formatDay('2026-12-20T21:30:00Z')).toBe('Mon 21 Dec');
   });
 });
