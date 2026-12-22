@@ -24,10 +24,11 @@ The `admin` schema follows design D9 (PR #60): one context per module, snake_cas
 | `product` | `code` PK, `name`, `is_active` |
 | `claim_category` | `code` PK, `name`, `is_active` |
 | `document_type` | `code` PK, `name` |
-| `document_rule` | `category_code` + `document_type_code` PK, `min_files`, `max_files` |
-| `routing_rule` | `id` PK, `category_code` or `flag` (exactly one), `department_code` |
+| `document_rule` | `category_code` + `document_type_code` PK, `min_files`, `max_files`, `alternative` (optional) |
+| `routing_rule` | `code` PK (a category code or a flag), `department_code` |
 | `setting` | `key` PK, `value`, `updated_at`, `updated_by` |
 
+- Built so far: `document_rule` is the table `checklist_rules`. `document_type` is not built yet, so document codes are plain text.
 - Rows are deactivated, never deleted, because old claims still refer to them.
 - `role` uses the staff values of the access-roles spec. Sign-in and tokens are not T5's.
 
@@ -58,7 +59,7 @@ customer ID type; times are `timestamptz`; counts are `int`; flags are `boolean`
 | `department`, `product`, `claim_category`, `document_type` | `code` is lowercase snake_case and never changes | Other modules store it |
 | `staff_user` | `department_code` is set if and only if `role` is `department-officer` | access-roles: officers belong to one department |
 | `document_rule` | foreign keys to category and document type; `0 < min_files <= max_files` | Rejects an impossible checklist |
-| `routing_rule` | exactly one of `category_code` and `flag`; each unique when set | One destination per category or flag |
+| `routing_rule` | `code` is the key | One destination per category or flag |
 | `setting` | the API accepts only seeded keys and checks each value's type and range | A typo cannot create a silent setting |
 | `notification` | unique (`event_id`, `recipient_id`); index (`recipient_id`, `created_at`) | Deduplication and fast inbox reads |
 | `delivery_attempt` | unique (`notification_id`, `attempt_no`) | A retry is recorded once |
