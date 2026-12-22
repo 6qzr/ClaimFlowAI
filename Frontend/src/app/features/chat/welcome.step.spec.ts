@@ -1,7 +1,13 @@
+import { TestBed } from '@angular/core/testing';
+import { CustomerSession } from '../../core/customer-session';
 import { WelcomeStep } from './welcome.step';
 
 describe('WelcomeStep', () => {
-  const step = new WelcomeStep();
+  let step: WelcomeStep;
+
+  beforeEach(() => {
+    step = TestBed.runInInjectionContext(() => new WelcomeStep());
+  });
 
   it('says what it can do and offers three ways to start', async () => {
     const reply = await step.start();
@@ -25,5 +31,13 @@ describe('WelcomeStep', () => {
 
     expect(reply.messages[0]).toContain('choose one of the options');
     expect(reply.quickReplies).toHaveLength(3);
+  });
+
+  it('hands a signed-in customer over to the incident step', async () => {
+    TestBed.inject(CustomerSession).signIn('token');
+
+    const reply = await step.handle('Report an incident');
+
+    expect(reply.next).toBe('incident');
   });
 });

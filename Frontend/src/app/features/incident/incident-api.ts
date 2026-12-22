@@ -1,0 +1,36 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+
+// The draft as the API returns it (docs/design/t2-incident-contracts.md).
+export interface Draft {
+  id: string;
+  status: string;
+  policyId: string | null;
+  facts: { name: FactName; value: string | null; state: string }[];
+}
+
+// The facts BR-INC-06 needs before the customer can leave the draft.
+export type FactName = 'incident_date' | 'location' | 'description';
+
+// Calls the incident draft API. Promises, because chat steps are Promise-based.
+// The auth interceptor adds the session token; the API answers 401 without one.
+@Injectable({ providedIn: 'root' })
+export class IncidentApi {
+  private readonly http = inject(HttpClient);
+  private readonly drafts = `${environment.apiBaseUrl}/api/incidents/drafts`;
+
+  createDraft(): Promise<Draft> {
+    return firstValueFrom(this.http.post<Draft>(this.drafts, null));
+  }
+
+  // Keeps the customer's words in the draft's conversation.
+  addMessage(draftId: string, text: string): Promise<Draft> {
+    return firstValueFrom(this.http.post<Draft>(`${this.drafts}/${draftId}/messages`, { text }));
+  }
+
+  setFact(draftId: string, name: FactName, value: string): Promise<Draft> {
+    return firstValueFrom(this.http.put<Draft>(`${this.drafts}/${draftId}/facts/${name}`, { value }));
+  }
+}

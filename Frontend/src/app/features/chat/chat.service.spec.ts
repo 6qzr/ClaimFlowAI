@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ChatService } from './chat.service';
-import { ChatReply, ChatStep, provideChatStep } from './chat-step';
+import { CHAT_STEPS, ChatReply, ChatStep, provideChatStep } from './chat-step';
 
 // A step whose answers each test decides.
 class FakeStep implements ChatStep {
@@ -139,6 +139,29 @@ describe('ChatService', () => {
     await chat.send('Report');
 
     expect(chat.quickReplies()).toEqual(['Report', 'Continue']);
+  });
+
+  it('stays on the step when the next one fails to start, so the message can be retried', async () => {
+    let apiUp = false;
+    const chat = setUp(
+      new FakeStep('welcome', { messages: [] }, async () => ({ messages: [], next: 'incident' })),
+      new FakeStep('incident', { messages: ['What happened?'] }),
+    );
+    const incident = TestBed.inject(CHAT_STEPS).find((s) => s.id === 'incident')!;
+    vi.spyOn(incident, 'start').mockImplementation(async () => {
+      if (!apiUp) throw new Error('API down');
+      return { messages: ['What happened?'] };
+    });
+    await chat.start();
+
+    await chat.send('Report an incident');
+    const failed = chat.messages()[0];
+    expect(chat.canRetry(failed)).toBe(true);
+
+    apiUp = true;
+    await chat.retry(failed.id);
+
+    expect(chat.messages().map((m) => m.text)).toEqual(['Report an incident', 'What happened?']);
   });
 
   it('ignores an empty message', async () => {

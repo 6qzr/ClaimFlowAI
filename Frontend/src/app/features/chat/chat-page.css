@@ -110,6 +110,8 @@
   border: var(--border-card);
   box-shadow: var(--shadow-card);
   font-size: 15px;
+  /* Keeps the line breaks of multi-line messages, such as the incident summary. */
+  white-space: pre-line;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
