@@ -15,6 +15,17 @@ GET /api/personnel/queue
 - Senior supervisors see all supervisor queues.
 - Department officers see their assigned components.
 
+### Staff Roles
+
+The personnel queue uses the same role names as T5:
+
+- `supervisor`
+- `senior-supervisor`
+- `department-officer`
+
+Administrators cannot access the personnel queue.
+Inactive staff cannot access the queue.
+
 ### Supervisor Response
 
 ```json

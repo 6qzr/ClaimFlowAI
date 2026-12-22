@@ -12,7 +12,7 @@ public class PersonnelDemoRepository
     private readonly Guid supervisorB =
         Guid.Parse("22222222-2222-4222-8222-222222222222");
 
-    // Return a synthetic staff member for the demo.
+    // Return a sample staff member for the demo
     public PersonnelStaffFixture? GetStaff(string scenario)
     {
         if (scenario == "supervisor")
@@ -21,7 +21,7 @@ public class PersonnelDemoRepository
             {
                 Id = supervisorA,
                 Name = "Supervisor A",
-                Role = "Supervisor",
+                Role = PersonnelRoles.Supervisor,
                 IsActive = true
             };
         }
@@ -31,7 +31,7 @@ public class PersonnelDemoRepository
             return new PersonnelStaffFixture
             {
                 Name = "Senior Supervisor",
-                Role = "SeniorSupervisor",
+                Role = PersonnelRoles.SeniorSupervisor,
                 IsActive = true
             };
         }
@@ -41,7 +41,7 @@ public class PersonnelDemoRepository
             return new PersonnelStaffFixture
             {
                 Name = "Department Officer",
-                Role = "DepartmentOfficer",
+                Role = PersonnelRoles.DepartmentOfficer,
                 DepartmentCode = "vehicle_assessment",
                 IsActive = true
             };
@@ -50,7 +50,7 @@ public class PersonnelDemoRepository
         return null;
     }
 
-    // Return synthetic assignments for testing.
+    // Return sample assignments for testing
     public List<ClaimAssignment> GetAssignments()
     {
         return new List<ClaimAssignment>
@@ -88,35 +88,40 @@ public class PersonnelDemoRepository
             }
         };
     }
-    // Convert a demo assignment into queue response data.
-public PersonnelQueueDto ToQueueDto(ClaimAssignment assignment)
-{
-    var reference = assignment.ClaimId.ToString() switch
+
+    // Convert a demo assignment into queue response data
+    public PersonnelQueueDto ToQueueDto(ClaimAssignment assignment)
     {
-        "33333333-3333-4333-8333-333333333333"
-            => "AMN-2026-000123",
+        var reference = assignment.ClaimId.ToString() switch
+        {
+            "33333333-3333-4333-8333-333333333333"
+                => "AMN-2026-000123",
 
-        "44444444-4444-4444-8444-444444444444"
-            => "AMN-2026-000124",
+            "44444444-4444-4444-8444-444444444444"
+                => "AMN-2026-000124",
 
-        "55555555-5555-4555-8555-555555555555"
-            => "AMN-2026-000125",
+            "55555555-5555-4555-8555-555555555555"
+                => "AMN-2026-000125",
 
-        _ => throw new InvalidOperationException(
-            "Unknown demo claim.")
-    };
+            _ => throw new InvalidOperationException(
+                "Unknown demo claim.")
+        };
 
-    bool isDepartment =  assignment.AssignmentType == AssignmentType.Department;
-      
+        bool isDepartment =
+            assignment.AssignmentType == AssignmentType.Department;
 
-    return new PersonnelQueueDto
-    {
-        ClaimId = assignment.ClaimId,
-        ComponentId = assignment.ComponentId,
-        ClaimReference = reference,
-        ComponentName = isDepartment ? "Own vehicle damage" : null,
-        Status = isDepartment ? "InDepartment" : "Received",
-        DepartmentCode = assignment.DepartmentCode
-    };
-}
+        return new PersonnelQueueDto
+        {
+            ClaimId = assignment.ClaimId,
+            ComponentId = assignment.ComponentId,
+            ClaimReference = reference,
+            ComponentName = isDepartment
+                ? "Own vehicle damage"
+                : null,
+            Status = isDepartment
+                ? "InDepartment"
+                : "Received",
+            DepartmentCode = assignment.DepartmentCode
+        };
+    }
 }
