@@ -1,5 +1,6 @@
 using ClaimFlow.Api.Data;
 using ClaimFlow.Api.Models;
+using ClaimFlow.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClaimFlow.Api;
@@ -15,6 +16,9 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<StaffUser> StaffUsers => Set<StaffUser>();
+    public DbSet<ClaimCategory> ClaimCategories => Set<ClaimCategory>();
+    public DbSet<ChecklistRule> ChecklistRules => Set<ChecklistRule>();
+    public DbSet<RoutingRule> RoutingRules => Set<RoutingRule>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
     public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
 
@@ -70,5 +74,41 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
             new Department { Code = "special_investigation", Name = "Special investigation" },
             new Department { Code = "roadside_service", Name = "Roadside service" },
             new Department { Code = "general_review", Name = "General review" });
+
+        // Category codes are the ones agreed with T2 (docs/design/t5-data-models.md)
+        modelBuilder.Entity<ClaimCategory>().HasData(
+            new ClaimCategory { Code = "own_vehicle_damage", Name = "Own vehicle damage" },
+            new ClaimCategory { Code = "third_party_damage", Name = "Third-party damage" },
+            new ClaimCategory { Code = "windscreen", Name = "Windscreen" },
+            new ClaimCategory { Code = "fire", Name = "Fire" },
+            new ClaimCategory { Code = "theft", Name = "Theft" },
+            new ClaimCategory { Code = "flood", Name = "Flood" },
+            new ClaimCategory { Code = "roadside_assistance", Name = "Roadside assistance" },
+            new ClaimCategory { Code = "other_uncertain", Name = "Other / uncertain" });
+
+        // The same checklist T3 uses today (BR-DOC-01), so both start with identical rules
+        modelBuilder.Entity<ChecklistRule>().HasData(
+            DocumentRules.ByCategory.SelectMany(category => category.Value.Select(rule => new ChecklistRule
+            {
+                CategoryCode = category.Key,
+                DocumentTypeCode = rule.DocumentTypeCode,
+                MinFiles = rule.MinFiles,
+                MaxFiles = rule.MaxFiles,
+                Alternative = rule.Alternative,
+            })));
+
+        // BR-WF-03
+        modelBuilder.Entity<RoutingRule>().HasData(
+            new RoutingRule { Code = "own_vehicle_damage", DepartmentCode = "vehicle_assessment" },
+            new RoutingRule { Code = "windscreen", DepartmentCode = "vehicle_assessment" },
+            new RoutingRule { Code = "fire", DepartmentCode = "vehicle_assessment" },
+            new RoutingRule { Code = "flood", DepartmentCode = "vehicle_assessment" },
+            new RoutingRule { Code = "third_party_damage", DepartmentCode = "third_party_review" },
+            new RoutingRule { Code = "theft", DepartmentCode = "special_investigation" },
+            new RoutingRule { Code = "suspicious_evidence", DepartmentCode = "special_investigation" },
+            new RoutingRule { Code = "inconsistent_evidence", DepartmentCode = "special_investigation" },
+            new RoutingRule { Code = "roadside_assistance", DepartmentCode = "roadside_service" },
+            new RoutingRule { Code = "other_uncertain", DepartmentCode = "general_review" },
+            new RoutingRule { Code = "policy_verification_pending", DepartmentCode = "general_review" });
     }
 }
