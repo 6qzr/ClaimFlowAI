@@ -76,9 +76,12 @@ export class ChatService {
       // A wrong id in ChatReply.next is a programming mistake, so fail loudly.
       throw new Error(`No chat step is registered with the id '${id}'.`);
     }
+    // Switch only once the step has started: if start() fails (the API is down), the
+    // conversation stays where it was, so the customer's message can be sent again.
+    const reply = await step.start();
     this.current = step;
     this.stepId.set(step.id);
-    await this.apply(await step.start());
+    await this.apply(reply);
   }
 
   private async apply(reply: ChatReply): Promise<void> {
