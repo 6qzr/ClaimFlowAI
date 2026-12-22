@@ -39,6 +39,17 @@ describe('IncidentApi', () => {
     await fact;
   });
 
+  it('lists the open drafts and loads one', async () => {
+    const summaries = [{ id: 'd1', lastActivityAt: '2026-12-21T06:00:00Z', description: null }];
+    const list = api.listDrafts();
+    backend.expectOne({ method: 'GET', url: base }).flush(summaries);
+    expect(await list).toEqual(summaries);
+
+    const loaded = api.getDraft('d1');
+    backend.expectOne({ method: 'GET', url: `${base}/d1` }).flush(draft);
+    expect(await loaded).toEqual(draft);
+  });
+
   it('rejects when the API fails, so the chat can offer "Try again"', async () => {
     const created = api.createDraft();
     backend.expectOne(base).flush(null, { status: 503, statusText: 'Unavailable' });
