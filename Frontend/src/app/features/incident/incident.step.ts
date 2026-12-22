@@ -30,7 +30,7 @@ export class IncidentStep implements ChatStep {
   // True while the customer changes one answer from the summary: afterwards, back to the summary.
   private editing = false;
   private pendingDate = '';
-  private readonly answers: Partial<Record<FactName, string>> = {};
+  private answers: Partial<Record<FactName, string>> = {};
 
   constructor(
     private readonly api: IncidentApi = inject(IncidentApi),
@@ -39,8 +39,12 @@ export class IncidentStep implements ChatStep {
 
   async start(): Promise<ChatReply> {
     const draft = await this.api.createDraft();
+    // The app keeps one instance of each step, so a new report starts from nothing.
     this.draftId = draft.id;
     this.asking = 'description';
+    this.editing = false;
+    this.pendingDate = '';
+    this.answers = {};
     return {
       messages: [
         "Let's record what happened. I'll ask three short questions, then show you a summary you can change.",

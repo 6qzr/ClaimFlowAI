@@ -61,6 +61,16 @@ describe('IncidentStep', () => {
     expect(summary[0]).toContain('When: Sunday, 20 December 2026');
   });
 
+  it('starts a new report from nothing, even if the last one stopped half way', async () => {
+    await answerAll();
+    await step.handle('Change the date');
+
+    await step.start();
+    const next = await step.handle('My windscreen cracked');
+
+    expect(next.messages[0]).toBe('When did it happen?');
+  });
+
   it('saves the date only after the customer confirms it (BR-INC-02)', async () => {
     await step.start();
     await step.handle('A car hit mine');
