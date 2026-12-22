@@ -1,3 +1,5 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { DraftToResume } from './draft-to-resume';
 import { Draft, FactName, IncidentApi } from './incident-api';
 import { IncidentStep } from './incident.step';
 
@@ -6,10 +8,20 @@ class FakeApi {
   facts: Partial<Record<FactName, string>> = {};
   messages: string[] = [];
   down = false;
+  created = 0;
+  // Drafts that getDraft() can load, by id. A missing id answers 404, like the API.
+  saved: Record<string, Draft> = {};
   private readonly draft: Draft = { id: 'd1', status: 'Draft', policyId: null, facts: [] };
+
+  async getDraft(id: string): Promise<Draft> {
+    if (this.down) throw new Error('API down');
+    if (!this.saved[id]) throw new HttpErrorResponse({ status: 404 });
+    return this.saved[id];
+  }
 
   async createDraft(): Promise<Draft> {
     if (this.down) throw new Error('API down');
+    this.created++;
     return this.draft;
   }
   async addMessage(_id: string, text: string): Promise<Draft> {
@@ -29,11 +41,22 @@ describe('IncidentStep', () => {
   const now = () => new Date('2026-12-21T06:00:00Z');
   let api: FakeApi;
   let step: IncidentStep;
+  let toResume: DraftToResume;
 
   beforeEach(async () => {
     api = new FakeApi();
-    step = new IncidentStep(api as unknown as IncidentApi, now);
+    toResume = new DraftToResume();
+    step = new IncidentStep(api as unknown as IncidentApi, now, toResume);
   });
+
+  function savedDraft(facts: Partial<Record<FactName, string>>, state = 'Confirmed'): Draft {
+    return {
+      id: 'd7',
+      status: 'Draft',
+      policyId: null,
+      facts: (Object.keys(facts) as FactName[]).map((name) => ({ name, value: facts[name]!, state })),
+    };
+  }
 
   async function answerAll(): Promise<string[]> {
     await step.start();
@@ -69,6 +92,66 @@ describe('IncidentStep', () => {
     const next = await step.handle('My windscreen cracked');
 
     expect(next.messages[0]).toBe('When did it happen?');
+  });
+
+  it('continues a chosen draft at the first missing answer', async () => {
+    api.saved['d7'] = savedDraft({ description: 'A car hit mine' });
+    toResume.choose('d7');
+
+    const reply = await step.start();
+
+    expect(api.created).toBe(0);
+    expect(reply.messages).toEqual([
+      "Welcome back. Let's carry on with your report.",
+      'So far:\nWhat happened: A car hit mine',
+      'When did it happen?',
+    ]);
+    expect(reply.quickReplies).toEqual(['Today', 'Yesterday']);
+
+    await step.handle('Yesterday');
+    await step.handle('Yes');
+    const summary = await step.handle('Muttrah');
+    expect(summary.messages[0]).toContain('What happened: A car hit mine');
+    expect(api.facts).toEqual({ incident_date: '2026-12-20', location: 'Muttrah' });
+  });
+
+  it('shows the summary when the chosen draft already has every answer', async () => {
+    api.saved['d7'] = savedDraft({ description: 'A car hit mine', incident_date: '2026-12-20', location: 'Muttrah' });
+    toResume.choose('d7');
+
+    const reply = await step.start();
+
+    expect(reply.messages[0]).toBe('Welcome back.');
+    expect(reply.messages[1]).toContain('When: Sunday, 20 December 2026');
+    expect(reply.quickReplies?.[0]).toBe('Looks right');
+  });
+
+  it('asks again for answers that were never confirmed', async () => {
+    api.saved['d7'] = savedDraft({ description: 'A guess' }, 'Unknown');
+    toResume.choose('d7');
+
+    const reply = await step.start();
+
+    expect(reply.messages).toEqual(["Welcome back. Let's carry on with your report.", 'What happened? Tell me in your own words.']);
+  });
+
+  it('starts a new draft next time, once the chosen one has been opened', async () => {
+    api.saved['d7'] = savedDraft({ description: 'A car hit mine' });
+    toResume.choose('d7');
+    await step.start();
+
+    await step.start();
+
+    expect(api.created).toBe(1);
+  });
+
+  it('goes back to the list when the chosen draft has expired', async () => {
+    toResume.choose('gone');
+
+    const reply = await step.start();
+
+    expect(reply.messages[0]).toContain('may have expired');
+    expect(reply.next).toBe('resume');
   });
 
   it('saves the date only after the customer confirms it (BR-INC-02)', async () => {

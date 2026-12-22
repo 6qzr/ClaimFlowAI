@@ -29,9 +29,12 @@ export class WelcomeStep implements ChatStep {
         quickReplies: this.choices,
       };
     }
-    // A signed-in customer reporting an incident goes straight to the incident step.
-    if (choice === 'Report an incident' && this.session.isSignedIn()) {
+    // A signed-in customer goes straight to the incident step, or to their open reports.
+    if (this.session.isSignedIn() && choice === 'Report an incident') {
       return { messages: [], next: 'incident' };
+    }
+    if (this.session.isSignedIn() && choice === 'Continue my report') {
+      return { messages: [], next: 'resume' };
     }
     // Everyone else starts with sign-in. When T1's sign-in step is registered,
     // this becomes: return { messages: [], next: 'sign-in' };

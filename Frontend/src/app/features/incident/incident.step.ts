@@ -1,6 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { ChatReply, ChatStep } from '../chat/chat-step';
-import { FactName, IncidentApi } from './incident-api';
+import { DraftToResume } from './draft-to-resume';
+import { Draft, FactName, IncidentApi } from './incident-api';
 import { formatDate, resolveIncidentDate, todayInMuscat } from './incident-date';
 
 type Question = 'description' | 'date' | 'confirm-date' | 'location' | 'summary' | 'done';
@@ -10,6 +12,13 @@ const QUESTIONS: Record<'description' | 'date' | 'location', ChatReply> = {
   date: { messages: ['When did it happen?'], quickReplies: ['Today', 'Yesterday'] },
   location: { messages: ['Where did it happen? A street, a car park or a landmark is enough.'] },
 };
+
+// The order the questions are asked in, and the question for each fact.
+const FACT_ORDER: [FactName, 'description' | 'date' | 'location'][] = [
+  ['description', 'description'],
+  ['incident_date', 'date'],
+  ['location', 'location'],
+];
 
 const LOOKS_RIGHT = 'Looks right';
 const CHANGES: Record<string, 'description' | 'date' | 'location'> = {
@@ -35,17 +44,30 @@ export class IncidentStep implements ChatStep {
   constructor(
     private readonly api: IncidentApi = inject(IncidentApi),
     private readonly now: () => Date = () => new Date(),
+    private readonly toResume: DraftToResume = inject(DraftToResume),
   ) {}
 
   async start(): Promise<ChatReply> {
-    const draft = await this.api.createDraft();
-    // The app keeps one instance of each step, so a new report starts from nothing.
+    const resumeId = this.toResume.take();
+    let draft: Draft;
+    try {
+      draft = resumeId ? await this.api.getDraft(resumeId) : await this.api.createDraft();
+    } catch (error) {
+      // Expired (30 days, BR-INC-01) between the list and the choice: show the list again.
+      if (resumeId && error instanceof HttpErrorResponse && error.status === 404) {
+        return { messages: ["I couldn't open that report. It may have expired."], next: 'resume' };
+      }
+      throw error;
+    }
+
+    // The app keeps one instance of each step, so every report starts from nothing.
     this.draftId = draft.id;
     this.asking = 'description';
     this.editing = false;
     this.pendingDate = '';
     this.answers = {};
-    return {
+
+    return resumeId ? this.resume(draft) : {
       messages: [
         "Let's record what happened. I'll ask three short questions, then show you a summary you can change.",
         ...QUESTIONS.description.messages,
@@ -81,6 +103,32 @@ export class IncidentStep implements ChatStep {
         await this.save(text);
         return { messages: ["Your report is saved. The next part isn't connected yet."] };
     }
+  }
+
+  // Picks up where the customer stopped: the answers already saved, then the first missing one.
+  // Only Confirmed facts count; a fact the AI suggests later must be confirmed first.
+  private resume(draft: Draft): ChatReply {
+    for (const fact of draft.facts) {
+      if (fact.state === 'Confirmed' && fact.value) {
+        this.answers[fact.name] = fact.value;
+      }
+    }
+    const missing = FACT_ORDER.find(([fact]) => !this.answers[fact]);
+    if (!missing) {
+      const summary = this.summary();
+      return { ...summary, messages: ['Welcome back.', ...summary.messages] };
+    }
+
+    const known = FACT_ORDER.filter(([fact]) => this.answers[fact]).map(([fact]) => this.line(fact));
+    const question = this.ask(missing[1]);
+    return {
+      messages: [
+        "Welcome back. Let's carry on with your report.",
+        ...(known.length ? ['So far:\n' + known.join('\n')] : []),
+        ...question.messages,
+      ],
+      quickReplies: question.quickReplies,
+    };
   }
 
   private async readDate(text: string): Promise<ChatReply> {
@@ -147,14 +195,23 @@ export class IncidentStep implements ChatStep {
     this.asking = 'summary';
     return {
       messages: [
-        "Here's your report so far:\n" +
-          `What happened: ${this.answers.description}\n` +
-          `When: ${formatDate(this.answers.incident_date!)}\n` +
-          `Where: ${this.answers.location}`,
+        "Here's your report so far:\n" + FACT_ORDER.map(([fact]) => this.line(fact)).join('\n'),
         'Is this right?',
       ],
       quickReplies: this.summaryChoices(),
     };
+  }
+
+  private line(fact: FactName): string {
+    const value = this.answers[fact]!;
+    switch (fact) {
+      case 'description':
+        return `What happened: ${value}`;
+      case 'incident_date':
+        return `When: ${formatDate(value)}`;
+      case 'location':
+        return `Where: ${value}`;
+    }
   }
 
   private summaryChoices(): string[] {

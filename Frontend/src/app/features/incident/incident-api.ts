@@ -11,6 +11,13 @@ export interface Draft {
   facts: { name: FactName; value: string | null; state: string }[];
 }
 
+// One open draft in the "Continue my report" list. description is null until the customer gives one.
+export interface DraftSummary {
+  id: string;
+  lastActivityAt: string;
+  description: string | null;
+}
+
 // The facts BR-INC-06 needs before the customer can leave the draft.
 export type FactName = 'incident_date' | 'location' | 'description';
 
@@ -23,6 +30,16 @@ export class IncidentApi {
 
   createDraft(): Promise<Draft> {
     return firstValueFrom(this.http.post<Draft>(this.drafts, null));
+  }
+
+  // The customer's open drafts, most recently active first. Expired drafts are left out (BR-INC-01).
+  listDrafts(): Promise<DraftSummary[]> {
+    return firstValueFrom(this.http.get<DraftSummary[]>(this.drafts));
+  }
+
+  // One draft with its facts. 404 when it has expired or isn't this customer's.
+  getDraft(draftId: string): Promise<Draft> {
+    return firstValueFrom(this.http.get<Draft>(`${this.drafts}/${draftId}`));
   }
 
   // Keeps the customer's words in the draft's conversation.
