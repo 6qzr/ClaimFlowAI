@@ -170,7 +170,9 @@ Content-Type: application/json
 ###
 
 
-# Fatma: authorised driver of the company Hilux. After signing in, she sees AMN-POL-0004 and the Hilux.
+# Fatma: authorised driver of the company Hilux. BR-ID-07: with her own details she sees no policies
+# or vehicles; to report for the Hilux she signs in with Option B (AMN-POL-0004).
+
 POST {{ClaimFlow.Api_HostAddress}}/api/identity/verification/start
 Content-Type: application/json
 
@@ -178,7 +180,7 @@ Content-Type: application/json
 
 ###
 
-# The vehicles this session may see, each with its link: owner, policyholder, authorised driver or insured.
+# The vehicles this session may see, each with its link: owner, policyholder or insured.
 GET {{ClaimFlow.Api_HostAddress}}/api/identity/vehicles
 Authorization: Bearer {{token}}
 

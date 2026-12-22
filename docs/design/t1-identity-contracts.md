@@ -17,6 +17,7 @@ so you can try them as soon as the endpoints exist.
 | BR-ID-03 | OTP: 6 digits, valid 5 minutes, 3 attempts. 3 codes for the same identifier in 15 minutes → 15-minute lockout. A wrong mobile, licence or policy number gets the **same** message as any other failure, so the API never reveals who is a customer. |
 | BR-ID-04 | A session expires after 30 minutes without activity. Every request resets the 30 minutes. |
 | BR-ID-05 | Expired licence, expired registration or a registry mismatch: flag it and continue. Registry down: verification `pending`, continue. |
+| BR-ID-07 | An authorised driver who is not the policyholder sees nothing of that policy with Option A; to report on it, they use Option B (policy number). |
 | The customer comes from the server | After sign-in, the API reads who the customer is from the token. No endpoint accepts a customer id in the body or the URL. |
 | Out of scope = not found | A policy or vehicle outside the session's scope returns `404`, the same as one that does not exist. |
 
@@ -31,7 +32,7 @@ details (`application/problem+json`), like T2's contract. Every endpoint except 
 | `POST /verification/start` | Start sign-in (Option A or B) and send the OTP | `200` challenge | `400` generic, `429` lockout |
 | `POST /verification/confirm` | Check the OTP and create the session | `200` token | `400` generic |
 | `GET /session` | The signed-in customer's session | `200` | `401` |
-| `GET /vehicles` | Vehicles this session may see, each with `relationship`: owner, policyholder, authorised driver or insured | `200` list | `401` |
+| `GET /vehicles` | Vehicles this session may see, each with `relationship`: owner, policyholder, or insured | `200` list | `401` |
 | `GET /policies` | Policies this session may see | `200` list | `401` |
 | `GET /policies/{policyId}` | One policy with its current version | `200` | `401`, `404` |
 | `GET /policies/{policyId}/version?date=YYYY-MM-DD` | The version active on a date (the incident date) | `200` | `400` bad date, `401`, `404` |
@@ -180,7 +181,7 @@ and `PolicyId` for an Option B session, always taken from the session, never fro
 | Lapsed policy | Ahmed's AMN-POL-0005 | `status: lapsed` |
 | Registry discrepancy | A: `+96891000005` + `LIC-1005` (Maryam) | Signs in; `verificationStatus: flagged`, `registry discrepancy` |
 | Registry down | A: `+96891000004` + `LIC-1004` (Khalid) | Signs in; `verificationStatus: pending`, `registry unavailable` |
-| Authorised driver | A: `+96891000003` + `LIC-1003` (Fatma) | Sees AMN-POL-0004 and the Hilux as `authorised driver` |
+| Authorised driver | A: `+96891000003` + `LIC-1003` (Fatma) | Sees no policies or vehicles (BR-ID-07); to report for the Hilux she uses B: `AMN-POL-0004` |
 | Wrong details | A: `+96891000001` + `LIC-9999` | `400` generic message |
 
 ## 6. Open questions

@@ -58,13 +58,12 @@ public class VehicleServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Authorised_driver_sees_the_company_vehicle_they_may_drive()
+    public async Task Authorised_driver_does_not_see_the_company_vehicle_with_option_a()
     {
+        // BR-ID-07: being named as a driver gives no access through her own details.
         var vehicles = await NewVehicleService().ListAsync(Session("customer-full", Fatma, null));
 
-        var hilux = Assert.Single(vehicles);
-        Assert.Equal("3001 C", hilux.PlateNumber);
-        Assert.Equal("authorised driver", hilux.Relationship);
+        Assert.Empty(vehicles);
     }
 
     [Fact]

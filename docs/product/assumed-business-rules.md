@@ -81,6 +81,10 @@ verification **pending** and continue.
 **BR-ID-06:** Party roles are distinct: policyholder, registered owner (an individual or a
 company), authorized driver, and reporter (the verified person reporting the claim).
 
+**BR-ID-07:** An authorised driver who is not the policyholder gets no access to that policy
+through their own details (Option A). To report a claim on it, they sign in with the policy
+number (Option B), using the code sent to the policyholder.
+
 ## 4. Incidents and drafts (BR-INC)
 
 **BR-INC-01:** A draft is saved after every meaningful interaction and **expires after 30 days

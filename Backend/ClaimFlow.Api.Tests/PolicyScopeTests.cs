@@ -75,14 +75,15 @@ public class PolicyScopeTests : IDisposable
     }
 
     [Fact]
-    public async Task Authorised_driver_sees_the_policy_they_are_named_on()
+    public async Task Authorised_driver_does_not_see_the_company_policy_with_option_a()
     {
-        // Fatma holds no policy, but the company's AMN-POL-0004 names her as a driver.
+        // BR-ID-07: AMN-POL-0004 names Fatma as a driver, but it is the company's data.
+        // To report for the company car, she signs in with the policy number (Option B).
         var session = await SaveSessionAsync("customer-full", Fatma, null);
 
         var list = await NewPolicyService().ListAsync(session);
 
-        Assert.Equal(["AMN-POL-0004"], list.Select(p => p.PolicyNumber));
+        Assert.Empty(list);
     }
 
     [Fact]

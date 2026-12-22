@@ -5,7 +5,8 @@ using ClaimFlow.Api.Repositories;
 namespace ClaimFlow.Api.Services;
 
 // The vehicles a session may see, and how the customer is linked to each one (BR-ID-06).
-//   Option A: vehicles they own, vehicles on policies they hold, and vehicles they are named to drive.
+//   Option A: vehicles they own and vehicles on policies they hold. Being an authorised driver
+//     gives no access (BR-ID-07).
 //   Option B: only the vehicle on the one policy they signed in with.
 public class VehicleService(IIdentityRepository identity, IPolicyRepository policies)
 {
@@ -24,10 +25,6 @@ public class VehicleService(IIdentityRepository identity, IPolicyRepository poli
             foreach (var policy in await policies.ListHeldByCustomerAsync(customerId))
             {
                 Add(result, await VehicleOnLatestVersionAsync(policy), "policyholder");
-            }
-            foreach (var policy in await policies.ListDrivenByCustomerAsync(customerId))
-            {
-                Add(result, await VehicleOnLatestVersionAsync(policy), "authorised driver");
             }
         }
         else
@@ -48,7 +45,7 @@ public class VehicleService(IIdentityRepository identity, IPolicyRepository poli
         return await policies.FindVehicleAsync(latest.VehicleId);
     }
 
-    // Each vehicle appears once, with its first (strongest) link: owner, then policyholder, then driver.
+    // Each vehicle appears once, with its first (strongest) link: owner, then policyholder.
     private static void Add(List<VehicleResponse> list, Vehicle v, string relationship)
     {
         if (list.All(x => x.Id != v.Id))
