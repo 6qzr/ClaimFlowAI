@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClaimFlow.Api.Repositories;
 
-public class PersonnelRepository
+public class PersonnelRepository : IPersonnelRepository
 {
     private readonly ClaimFlowContext _context;
 
