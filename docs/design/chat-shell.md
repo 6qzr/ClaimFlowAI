@@ -57,13 +57,30 @@ provideChatStep(() => new SignInStep()),
 
 | Id | Owner | Status |
 |---|---|---|
-| `welcome` | T2 | Done. Hands over to `sign-in` once it exists |
-| `sign-in` | T1 | To do |
-| `incident` | T2 | To do |
+| `welcome` | T2 | Done. A signed-in customer goes to `incident`; others will go to `sign-in` |
+| `sign-in` | T1 | To do. After the code is confirmed, call `CustomerSession.signIn(token)` |
+| `incident` | T2 | Done: what happened, when (confirmed, BR-INC-02), where, then a summary to change |
 | `documents` | T3 | To do |
+
+## Signed-in API calls
+
+`core/customer-session.ts` keeps the token from T1's sign-in, and `core/auth.interceptor.ts`
+adds `Authorization: Bearer <token>` to every call to our API (never to other sites). A step's
+service just uses `HttpClient`; it never handles the token itself.
+
+Until T1's sign-in step is in the chat, development can start signed in:
+
+1. Sign in with the T1 requests in `Backend/ClaimFlow.Api/ClaimFlow.Api.http` and copy the `token`.
+2. Open `http://localhost:4200/?token=<token>`. This only works in development builds.
+
+## Open questions
+
+- (PO) Should a future incident date be refused? The date is confirmed by the customer, but no
+  rule says what to do with a date after today, so the chat accepts it for now.
 
 ## Not in the shell yet
 
-- Inline forms and cards inside the chat (sign-in fields, policy cards, the summary card).
+- Inline forms and cards inside the chat (sign-in fields, policy cards). The incident summary
+  is a text message with quick replies for now; a card version can replace it later.
   The first step that needs one adds it to the shell, with the shell owner reviewing.
 - The desktop layout with the explanation beside the chat, and the car illustration.
