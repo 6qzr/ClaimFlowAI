@@ -91,7 +91,25 @@ We use the names from T4's contract (`t4-personnel-contracts.md`, section 5).
 | claim.documents_requested | T4 |
 | claim.closed | T4 |
 
-## 3. Open questions
+## 3. Categories, checklist and routing
+
+| Method and path | What it does |
+|---|---|
+| GET, POST /api/admin/categories | List or add claim categories |
+| PUT /api/admin/categories/{code} | Rename or switch off a category |
+| GET /api/admin/document-rules | List the documents each category needs |
+| PUT /api/admin/document-rules/{category}/{documentType} | Add or change one rule |
+| GET /api/admin/routing-rules | List which department gets each category or flag |
+| PUT /api/admin/routing-rules/{code} | Change the department |
+
+```json
+{ "categoryCode": "own_vehicle_damage", "documentTypeCode": "police_report",
+  "minFiles": 1, "maxFiles": 1, "alternative": "incident_report" }
+```
+
+T3's checklist still reads its list from code. Moving it to these rules is a follow-up with T3.
+
+## 4. Open questions
 
 - T4's example event uses `eventType` and `claimReference`. Our stub uses `type` and `claimId`. We need to agree one set of field names with T4.
 - Should the endpoint check the type against the list above? Not yet.

@@ -23,6 +23,188 @@ namespace ClaimFlow.Api.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ChecklistRule", b =>
+                {
+                    b.Property<string>("CategoryCode")
+                        .HasColumnType("text")
+                        .HasColumnName("category_code");
+
+                    b.Property<string>("DocumentTypeCode")
+                        .HasColumnType("text")
+                        .HasColumnName("document_type_code");
+
+                    b.Property<string>("Alternative")
+                        .HasColumnType("text")
+                        .HasColumnName("alternative");
+
+                    b.Property<int>("MaxFiles")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_files");
+
+                    b.Property<int>("MinFiles")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_files");
+
+                    b.HasKey("CategoryCode", "DocumentTypeCode")
+                        .HasName("pk_checklist_rules");
+
+                    b.ToTable("checklist_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_checklist_rule_files", "min_files >= 1 AND max_files >= min_files");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            CategoryCode = "own_vehicle_damage",
+                            DocumentTypeCode = "police_report",
+                            Alternative = "incident_report",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "own_vehicle_damage",
+                            DocumentTypeCode = "driving_licence",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "own_vehicle_damage",
+                            DocumentTypeCode = "vehicle_registration",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "own_vehicle_damage",
+                            DocumentTypeCode = "damage_photo",
+                            MaxFiles = 10,
+                            MinFiles = 2
+                        },
+                        new
+                        {
+                            CategoryCode = "third_party_damage",
+                            DocumentTypeCode = "police_report",
+                            Alternative = "incident_report",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "third_party_damage",
+                            DocumentTypeCode = "driving_licence",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "third_party_damage",
+                            DocumentTypeCode = "vehicle_registration",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "third_party_damage",
+                            DocumentTypeCode = "damage_photo",
+                            MaxFiles = 10,
+                            MinFiles = 2
+                        },
+                        new
+                        {
+                            CategoryCode = "windscreen",
+                            DocumentTypeCode = "damage_photo",
+                            MaxFiles = 10,
+                            MinFiles = 2
+                        },
+                        new
+                        {
+                            CategoryCode = "windscreen",
+                            DocumentTypeCode = "vehicle_registration",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "windscreen",
+                            DocumentTypeCode = "repair_estimate",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "fire",
+                            DocumentTypeCode = "incident_report",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "fire",
+                            DocumentTypeCode = "vehicle_registration",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "fire",
+                            DocumentTypeCode = "damage_photo",
+                            MaxFiles = 10,
+                            MinFiles = 2
+                        },
+                        new
+                        {
+                            CategoryCode = "theft",
+                            DocumentTypeCode = "police_report",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "theft",
+                            DocumentTypeCode = "vehicle_registration",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "flood",
+                            DocumentTypeCode = "incident_report",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "flood",
+                            DocumentTypeCode = "vehicle_registration",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "flood",
+                            DocumentTypeCode = "damage_photo",
+                            MaxFiles = 10,
+                            MinFiles = 2
+                        },
+                        new
+                        {
+                            CategoryCode = "roadside_assistance",
+                            DocumentTypeCode = "service_receipt",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        },
+                        new
+                        {
+                            CategoryCode = "roadside_assistance",
+                            DocumentTypeCode = "vehicle_registration",
+                            MaxFiles = 1,
+                            MinFiles = 1
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.Claim", b =>
                 {
                     b.Property<Guid>("Id")
@@ -59,6 +241,77 @@ namespace ClaimFlow.Api.Migrations
                         .HasDatabaseName("ix_claims_policy_id");
 
                     b.ToTable("claims", (string)null);
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimCategory", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Code")
+                        .HasName("pk_claim_categories");
+
+                    b.ToTable("claim_categories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "own_vehicle_damage",
+                            IsActive = true,
+                            Name = "Own vehicle damage"
+                        },
+                        new
+                        {
+                            Code = "third_party_damage",
+                            IsActive = true,
+                            Name = "Third-party damage"
+                        },
+                        new
+                        {
+                            Code = "windscreen",
+                            IsActive = true,
+                            Name = "Windscreen"
+                        },
+                        new
+                        {
+                            Code = "fire",
+                            IsActive = true,
+                            Name = "Fire"
+                        },
+                        new
+                        {
+                            Code = "theft",
+                            IsActive = true,
+                            Name = "Theft"
+                        },
+                        new
+                        {
+                            Code = "flood",
+                            IsActive = true,
+                            Name = "Flood"
+                        },
+                        new
+                        {
+                            Code = "roadside_assistance",
+                            IsActive = true,
+                            Name = "Roadside assistance"
+                        },
+                        new
+                        {
+                            Code = "other_uncertain",
+                            IsActive = true,
+                            Name = "Other / uncertain"
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
@@ -744,6 +997,83 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.RoutingRule", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<string>("DepartmentCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("department_code");
+
+                    b.HasKey("Code")
+                        .HasName("pk_routing_rules");
+
+                    b.HasIndex("DepartmentCode")
+                        .HasDatabaseName("ix_routing_rules_department_code");
+
+                    b.ToTable("routing_rules", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "own_vehicle_damage",
+                            DepartmentCode = "vehicle_assessment"
+                        },
+                        new
+                        {
+                            Code = "windscreen",
+                            DepartmentCode = "vehicle_assessment"
+                        },
+                        new
+                        {
+                            Code = "fire",
+                            DepartmentCode = "vehicle_assessment"
+                        },
+                        new
+                        {
+                            Code = "flood",
+                            DepartmentCode = "vehicle_assessment"
+                        },
+                        new
+                        {
+                            Code = "third_party_damage",
+                            DepartmentCode = "third_party_review"
+                        },
+                        new
+                        {
+                            Code = "theft",
+                            DepartmentCode = "special_investigation"
+                        },
+                        new
+                        {
+                            Code = "suspicious_evidence",
+                            DepartmentCode = "special_investigation"
+                        },
+                        new
+                        {
+                            Code = "inconsistent_evidence",
+                            DepartmentCode = "special_investigation"
+                        },
+                        new
+                        {
+                            Code = "roadside_assistance",
+                            DepartmentCode = "roadside_service"
+                        },
+                        new
+                        {
+                            Code = "other_uncertain",
+                            DepartmentCode = "general_review"
+                        },
+                        new
+                        {
+                            Code = "policy_verification_pending",
+                            DepartmentCode = "general_review"
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.Setting", b =>
                 {
                     b.Property<string>("Key")
@@ -1092,6 +1422,16 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ChecklistRule", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.ClaimCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_checklist_rules_claim_categories_category_code");
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.Claim", b =>
                 {
                     b.HasOne("ClaimFlow.Api.Models.Policy", null)
@@ -1211,6 +1551,16 @@ namespace ClaimFlow.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_policy_version_drivers_policy_versions_policy_version_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.RoutingRule", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_routing_rules_departments_department_code");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.StaffUser", b =>

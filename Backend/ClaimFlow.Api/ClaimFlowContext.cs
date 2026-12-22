@@ -15,6 +15,9 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<StaffUser> StaffUsers => Set<StaffUser>();
+    public DbSet<ClaimCategory> ClaimCategories => Set<ClaimCategory>();
+    public DbSet<ChecklistRule> ChecklistRules => Set<ChecklistRule>();
+    public DbSet<RoutingRule> RoutingRules => Set<RoutingRule>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
     public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
 
@@ -70,5 +73,54 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
             new Department { Code = "special_investigation", Name = "Special investigation" },
             new Department { Code = "roadside_service", Name = "Roadside service" },
             new Department { Code = "general_review", Name = "General review" });
+
+        // Category codes are the ones agreed with T2 (docs/design/t5-data-models.md)
+        modelBuilder.Entity<ClaimCategory>().HasData(
+            new ClaimCategory { Code = "own_vehicle_damage", Name = "Own vehicle damage" },
+            new ClaimCategory { Code = "third_party_damage", Name = "Third-party damage" },
+            new ClaimCategory { Code = "windscreen", Name = "Windscreen" },
+            new ClaimCategory { Code = "fire", Name = "Fire" },
+            new ClaimCategory { Code = "theft", Name = "Theft" },
+            new ClaimCategory { Code = "flood", Name = "Flood" },
+            new ClaimCategory { Code = "roadside_assistance", Name = "Roadside assistance" },
+            new ClaimCategory { Code = "other_uncertain", Name = "Other / uncertain" });
+
+        // BR-DOC-01 and BR-DOC-02. other_uncertain has none: a supervisor decides.
+        modelBuilder.Entity<ChecklistRule>().HasData(
+            new ChecklistRule { CategoryCode = "own_vehicle_damage", DocumentTypeCode = "police_report", MinFiles = 1, MaxFiles = 1, Alternative = "incident_report" },
+            new ChecklistRule { CategoryCode = "own_vehicle_damage", DocumentTypeCode = "driving_licence", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "own_vehicle_damage", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "own_vehicle_damage", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "third_party_damage", DocumentTypeCode = "police_report", MinFiles = 1, MaxFiles = 1, Alternative = "incident_report" },
+            new ChecklistRule { CategoryCode = "third_party_damage", DocumentTypeCode = "driving_licence", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "third_party_damage", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "third_party_damage", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "windscreen", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "windscreen", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "windscreen", DocumentTypeCode = "repair_estimate", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "fire", DocumentTypeCode = "incident_report", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "fire", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "fire", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "theft", DocumentTypeCode = "police_report", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "theft", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "flood", DocumentTypeCode = "incident_report", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "flood", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "flood", DocumentTypeCode = "damage_photo", MinFiles = 2, MaxFiles = 10 },
+            new ChecklistRule { CategoryCode = "roadside_assistance", DocumentTypeCode = "service_receipt", MinFiles = 1, MaxFiles = 1 },
+            new ChecklistRule { CategoryCode = "roadside_assistance", DocumentTypeCode = "vehicle_registration", MinFiles = 1, MaxFiles = 1 });
+
+        // BR-WF-03
+        modelBuilder.Entity<RoutingRule>().HasData(
+            new RoutingRule { Code = "own_vehicle_damage", DepartmentCode = "vehicle_assessment" },
+            new RoutingRule { Code = "windscreen", DepartmentCode = "vehicle_assessment" },
+            new RoutingRule { Code = "fire", DepartmentCode = "vehicle_assessment" },
+            new RoutingRule { Code = "flood", DepartmentCode = "vehicle_assessment" },
+            new RoutingRule { Code = "third_party_damage", DepartmentCode = "third_party_review" },
+            new RoutingRule { Code = "theft", DepartmentCode = "special_investigation" },
+            new RoutingRule { Code = "suspicious_evidence", DepartmentCode = "special_investigation" },
+            new RoutingRule { Code = "inconsistent_evidence", DepartmentCode = "special_investigation" },
+            new RoutingRule { Code = "roadside_assistance", DepartmentCode = "roadside_service" },
+            new RoutingRule { Code = "other_uncertain", DepartmentCode = "general_review" },
+            new RoutingRule { Code = "policy_verification_pending", DepartmentCode = "general_review" });
     }
 }
