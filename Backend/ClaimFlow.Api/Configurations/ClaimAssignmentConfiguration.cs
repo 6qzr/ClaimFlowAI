@@ -26,6 +26,18 @@ public class ClaimAssignmentConfiguration
             .HasForeignKey(a => a.ClaimId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Link the assignment to an existing staff user
+        builder.HasOne<StaffUser>()
+        .WithMany()
+        .HasForeignKey(a => a.AssignedUserId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+        // Link the assignment to an existing department
+        builder.HasOne<Department>()
+        .WithMany()
+        .HasForeignKey(a => a.DepartmentCode)
+        .OnDelete(DeleteBehavior.Restrict);
+
         // Prevent two open supervisor assignments
         // for the same claim
         builder.HasIndex(a => a.ClaimId)
