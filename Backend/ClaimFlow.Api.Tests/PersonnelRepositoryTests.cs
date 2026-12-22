@@ -11,6 +11,8 @@ public class PersonnelRepositoryTests : IDisposable
     private readonly SqliteConnection connection =
         new("DataSource=:memory:;Foreign Keys=True");
 
+    private readonly Guid staffId = Guid.NewGuid();
+
     public PersonnelRepositoryTests()
     {
         connection.Open();
@@ -18,6 +20,20 @@ public class PersonnelRepositoryTests : IDisposable
         using var db = NewContext();
 
         db.Database.EnsureCreated();
+
+        // Add a test supervisor
+        var staff = new StaffUser
+        {
+            Id = staffId,
+            Username = "test-supervisor",
+            DisplayName = "Test Supervisor",
+            Role = "supervisor",
+            IsActive = true
+        };
+
+        db.StaffUsers.Add(staff);
+
+        db.SaveChanges();
     }
 
     // Create a test database context
@@ -65,14 +81,14 @@ public class PersonnelRepositoryTests : IDisposable
         {
             Id = Guid.NewGuid(),
             ClaimId = claimId,
-            AssignedUserId = Guid.NewGuid(),
+            AssignedUserId = staffId,
             AssignmentType = AssignmentType.Supervisor,
             Status = AssignmentStatus.Active,
             AssignedAt = DateTimeOffset.UtcNow
         };
     }
 
-    // Test 1: Save an assignment and read it from the database
+    // Test 1: Save and read an assignment
     [Fact]
     public async Task SaveAndGetAssignment()
     {
@@ -97,14 +113,17 @@ public class PersonnelRepositoryTests : IDisposable
                 assignment.Id);
 
             Assert.NotNull(result);
+
             Assert.Equal(claimId, result.ClaimId);
+
             Assert.Equal(assignment.AssignedUserId,
                 result.AssignedUserId);
+
             Assert.Equal(AssignmentStatus.Active, result.Status);
         }
     }
 
-    // Test 2: Return assignments for the requested claim only
+    // Test 2: Return assignments for one claim only
     [Fact]
     public async Task GetAssignmentsForClaim()
     {
@@ -126,7 +145,7 @@ public class PersonnelRepositoryTests : IDisposable
         Assert.Equal(claimA, result[0].ClaimId);
     }
 
-    // Test 3: Prevent duplicate open supervisor assignments
+    // Test 3: Prevent duplicate supervisor assignments
     [Fact]
     public async Task DatabasePreventsDuplicateAssignment()
     {
@@ -146,7 +165,7 @@ public class PersonnelRepositoryTests : IDisposable
             repository.SaveChangesAsync());
     }
 
-    // Test 4: Allow a new assignment after the old one is completed
+    // Test 4: Allow a new assignment after completion
     [Fact]
     public async Task NewAssignmentAfterCompletion()
     {
@@ -173,57 +192,105 @@ public class PersonnelRepositoryTests : IDisposable
 
         Assert.Equal(2, result.Count);
     }
-    //Test 5 — Prevent duplicate department assignments
+
+    // Test 5: Prevent duplicate department assignments
     [Fact]
-public async Task DatabasePreventsDuplicateDepartmentAssignment()
-{
-    var claimId = await CreateClaim();
-    var componentId = Guid.NewGuid();
+    public async Task DatabasePreventsDuplicateDepartmentAssignment()
+    {
+        var claimId = await CreateClaim();
+        var componentId = Guid.NewGuid();
 
-    using var db = NewContext();
+        using var db = NewContext();
 
-    var repository = new PersonnelRepository(db);
+        var repository = new PersonnelRepository(db);
 
-    var first = CreateAssignment(claimId);
+        var first = CreateAssignment(claimId);
 
-    first.ComponentId = componentId;
-    first.AssignmentType = AssignmentType.Department;
-    first.DepartmentCode = "vehicle_assessment";
+        first.AssignedUserId = null;
+        first.ComponentId = componentId;
+        first.AssignmentType = AssignmentType.Department;
+        first.DepartmentCode = "vehicle_assessment";
 
-    repository.Add(first);
+        repository.Add(first);
 
-    await repository.SaveChangesAsync();
+        await repository.SaveChangesAsync();
 
-    var second = CreateAssignment(claimId);
+        var second = CreateAssignment(claimId);
 
-    second.ComponentId = componentId;
-    second.AssignmentType = AssignmentType.Department;
-    second.DepartmentCode = "vehicle_assessment";
+        second.AssignedUserId = null;
+        second.ComponentId = componentId;
+        second.AssignmentType = AssignmentType.Department;
+        second.DepartmentCode = "vehicle_assessment";
 
-    repository.Add(second);
+        repository.Add(second);
 
-    await Assert.ThrowsAsync<DbUpdateException>(() =>
-        repository.SaveChangesAsync());
-}
-//Test 6 — Department assignment requires a component
-[Fact]
-public async Task DepartmentAssignmentRequiresComponent()
-{
-    var claimId = await CreateClaim();
+        await Assert.ThrowsAsync<DbUpdateException>(() =>
+            repository.SaveChangesAsync());
+    }
 
-    using var db = NewContext();
+    // Test 6: Department assignment requires a component
+    [Fact]
+    public async Task DepartmentAssignmentRequiresComponent()
+    {
+        var claimId = await CreateClaim();
 
-    var repository = new PersonnelRepository(db);
+        using var db = NewContext();
 
-    var assignment = CreateAssignment(claimId);
+        var repository = new PersonnelRepository(db);
 
-    assignment.AssignmentType = AssignmentType.Department;
-    assignment.DepartmentCode = "vehicle_assessment";
-    assignment.ComponentId = null;
+        var assignment = CreateAssignment(claimId);
 
-    repository.Add(assignment);
+        assignment.AssignedUserId = null;
+        assignment.AssignmentType = AssignmentType.Department;
+        assignment.DepartmentCode = "vehicle_assessment";
+        assignment.ComponentId = null;
 
-    await Assert.ThrowsAsync<DbUpdateException>(() =>
-        repository.SaveChangesAsync());
-}
+        repository.Add(assignment);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() =>
+            repository.SaveChangesAsync());
+    }
+
+    // Test 7: Prevent assignment to a staff user that does not exist
+    [Fact]
+    public async Task AssignmentRequiresExistingStaffUser()
+    {
+        var claimId = await CreateClaim();
+
+        using var db = NewContext();
+
+        var repository = new PersonnelRepository(db);
+
+        var assignment = CreateAssignment(claimId);
+
+        assignment.AssignedUserId = Guid.NewGuid();
+
+        repository.Add(assignment);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() =>
+            repository.SaveChangesAsync());
+    }
+
+    // Test 8: Prevent assignment to a department that does not exist
+    [Fact]
+    public async Task AssignmentRequiresExistingDepartment()
+    {
+        var claimId = await CreateClaim();
+
+        using var db = NewContext();
+
+        var repository = new PersonnelRepository(db);
+
+        var assignment = CreateAssignment(claimId);
+
+        assignment.AssignedUserId = null;
+        assignment.ComponentId = Guid.NewGuid();
+        assignment.AssignmentType = AssignmentType.Department;
+        assignment.DepartmentCode = "unknown_department";
+
+        repository.Add(assignment);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() =>
+            repository.SaveChangesAsync());
+    }
 }
