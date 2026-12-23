@@ -57,8 +57,9 @@ provideChatStep(() => new SignInStep()),
 
 | Id | Owner | Status |
 |---|---|---|
-| `welcome` | T2 | Done. A signed-in customer goes to `incident` or `resume`; others will go to `sign-in` |
-| `sign-in` | T1 | To do. After the code is confirmed, call `CustomerSession.signIn(token)` |
+| `welcome` | T2 | Done. A signed-in customer goes straight to their choice; others go to `sign-in` first |
+| `sign-in` | T1 | Done: Option A (mobile + licence) or B (policy number), then the 6-digit code; calls `CustomerSession.signIn(token)` and goes on to the welcome choice (`AfterSignIn`) |
+| `policies` | T1 | Done: "Ask about my policy" lists the policies the session may see |
 | `incident` | T2 | Done: what happened, when (confirmed, BR-INC-02), where, then a summary to change |
 | `resume` | T2 | Done: "Continue my report" lists open drafts; the chosen one continues at its first missing answer |
 | `documents` | T3 | To do |
