@@ -12,7 +12,7 @@ public class PersonnelDemoRepository
     private readonly Guid supervisorB =
         Guid.Parse("22222222-2222-4222-8222-222222222222");
 
-    // Return sample staff
+    // Return a sample staff member for the demo
     public PersonnelStaffFixture? GetStaff(string scenario)
     {
         if (scenario == "supervisor")
@@ -50,7 +50,7 @@ public class PersonnelDemoRepository
         return null;
     }
 
-    // Return sample assignments
+    // Return sample assignments for testing
     public List<ClaimAssignment> GetAssignments()
     {
         return new List<ClaimAssignment>
@@ -89,7 +89,7 @@ public class PersonnelDemoRepository
         };
     }
 
-    // Convert assignment data into queue data
+    // Convert a demo assignment into queue response data
     public PersonnelQueueDto ToQueueDto(ClaimAssignment assignment)
     {
         var reference = assignment.ClaimId.ToString() switch
