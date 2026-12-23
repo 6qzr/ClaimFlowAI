@@ -1,3 +1,4 @@
+using System.Globalization;
 using ClaimFlow.Api.DTOs;
 using ClaimFlow.Api.Enums;
 using ClaimFlow.Api.Models;
@@ -20,6 +21,25 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
     public const int ExpiryDays = 30;
 
     private static DateTimeOffset ActiveSince() => DateTimeOffset.UtcNow.AddDays(-ExpiryDays);
+
+    // BR-INC-02 and BR-INC-09: the incident date is a real date written YYYY-MM-DD (the web app
+    // resolves "yesterday" and asks the customer to confirm it) and it can't be after today.
+    // Returns why the value is refused, or null when it is fine.
+    public static string? IncidentDateProblem(string value, DateOnly today)
+    {
+        if (!DateOnly.TryParseExact(value.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            return "The incident date must be a real date written YYYY-MM-DD.";
+        }
+        return date > today ? "The incident date can't be after today." : null;
+    }
+
+    // Today in Oman, wherever the server runs (BR-INC-02).
+    public static DateOnly TodayInMuscat()
+    {
+        var muscat = TimeZoneInfo.FindSystemTimeZoneById("Asia/Muscat");
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, muscat).DateTime);
+    }
 
     public async Task<DraftResponse> CreateDraftAsync()
     {

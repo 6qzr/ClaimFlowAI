@@ -202,4 +202,16 @@ public class IncidentServiceTests : IDisposable
 
         Assert.Null(await ServiceFor("customer:salim", Policy1).SetPolicyAsync(draft.Id, Policy1));
     }
+
+    // Today is 23 Dec 2026 in these cases, so the rule doesn't depend on the clock.
+    [Theory]
+    [InlineData("2026-12-23", null)]
+    [InlineData("2026-12-20", null)]
+    [InlineData("2026-12-24", "The incident date can't be after today.")]
+    [InlineData("2026-02-31", "The incident date must be a real date written YYYY-MM-DD.")]
+    [InlineData("yesterday", "The incident date must be a real date written YYYY-MM-DD.")]
+    public void Refuses_an_incident_date_that_is_not_real_or_after_today(string value, string? problem)
+    {
+        Assert.Equal(problem, IncidentService.IncidentDateProblem(value, new DateOnly(2026, 12, 23)));
+    }
 }
