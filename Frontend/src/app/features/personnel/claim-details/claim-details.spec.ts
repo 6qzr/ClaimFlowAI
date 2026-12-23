@@ -292,15 +292,22 @@ describe('ClaimDetails', () => {
       expect(lastRequest).toBeUndefined();
     });
 
-  // Test 11: Hide escalation for an already escalated claim
-  it('should hide escalate for an already escalated claim',
-    async () => {
+ // Test 11: Hide escalation for an already escalated claim
+it('should hide escalate for an already escalated claim',
+  async () => {
 
-      claim.isEscalated = true;
+    claim.isEscalated = true;
 
-      const { harness } = await openClaim('senior');
+    const { harness } = await openClaim('senior');
 
-      expect(harness.routeNativeElement?.textContent)
-        .not.toContain('Escalate');
-    });
+    const buttons = Array.from(
+      harness.routeNativeElement!.querySelectorAll('button')
+    );
+
+    const escalateButton = buttons.find(
+      button => button.textContent?.trim() === 'Escalate'
+    );
+
+    expect(escalateButton).toBeUndefined();
+  });
 });
