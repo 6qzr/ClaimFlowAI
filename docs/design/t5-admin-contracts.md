@@ -68,7 +68,7 @@ POST /api/admin/events
 }
 ```
 
-The sender picks `eventId`. The answer repeats the request.
+The endpoint works in Development only until there is a sign-in. The sender picks `eventId`. The answer repeats the request.
 
 | Result | When |
 |---|---|
