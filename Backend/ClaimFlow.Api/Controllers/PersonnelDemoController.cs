@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using ClaimFlow.Api.Services;
 using ClaimFlow.Api.Repositories;
-
+using ClaimFlow.Api.DTOs;
+using ClaimFlow.Api.Enums;
 namespace ClaimFlow.Api.Controllers;
 
 [ApiController]
@@ -102,5 +103,73 @@ public class PersonnelDemoController : ControllerBase
         var details = _repository.ToClaimDetailsDto(assignment);
 
         return Ok(details);
+    }
+        // Perform a supervisor workflow action
+    [HttpPost("claims/{reference}/transitions")]
+    public IActionResult ApplyTransition(
+        string reference,
+        [FromBody] PersonnelTransitionRequestDto request,
+        [FromServices] PersonnelTransitionService transitionService,
+        string scenario = "supervisor",
+        Guid? componentId = null)
+    {
+        // Allow demo requests only in Development
+        if (!_environment.IsDevelopment())
+        {
+            return NotFound();
+        }
+
+        // Get the sample staff member
+        var staff = _repository.GetStaff(scenario);
+
+        if (staff == null)
+        {
+            return Problem(
+                title: "Invalid demo scenario.",
+                statusCode: 400);
+        }
+
+        // Allow supervisor roles only
+        if (!staff.IsActive ||
+            (staff.Role != PersonnelRoles.Supervisor &&
+             staff.Role != PersonnelRoles.SeniorSupervisor))
+        {
+            return Problem(
+                title: "Access denied.",
+                statusCode: 403);
+        }
+
+        try
+        {
+            // Validate and apply the transition
+            var result = _repository.ApplyTransition(
+                staff,
+                reference,
+                request,
+                transitionService,
+                componentId);
+
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return NotFound();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return Problem(
+                title: ex.Message,
+                statusCode: 400);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Problem(
+                title: ex.Message,
+                statusCode: 409);
+        }
     }
 }
