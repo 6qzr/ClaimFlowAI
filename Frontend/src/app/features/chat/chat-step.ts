@@ -14,6 +14,8 @@ export interface ChatReply {
   // The first quick reply is shown as the main choice ("Yes", "Looks right"). Set this when the
   // options are equal, such as a list of categories, so none of them looks recommended.
   equalReplies?: boolean;
+  // Shows an "Attach file" button. The chosen file goes to the step's handleFile().
+  attach?: boolean;
   // Id of the step that takes over after this reply.
   next?: string;
 }
@@ -26,6 +28,8 @@ export interface ChatStep {
   // Called with each customer message while this step is active.
   // Throw (or reject) when the API call fails: the chat marks the message "Not sent".
   handle(text: string): Promise<ChatReply>;
+  // Called with the file the customer attached. Needed only by steps that set ChatReply.attach.
+  handleFile?(file: File): Promise<ChatReply>;
 }
 
 export const CHAT_STEPS = new InjectionToken<ChatStep[]>('CHAT_STEPS');

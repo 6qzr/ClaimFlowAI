@@ -15,7 +15,6 @@ export class ComponentsStep implements ChatStep {
 
   private categories: Category[] = [];
   private chosen: string[] = [];
-  private finished = false;
 
   constructor(
     private readonly api: IncidentApi = inject(IncidentApi),
@@ -26,7 +25,6 @@ export class ComponentsStep implements ChatStep {
     this.categories = await this.api.listCategories();
     // A resumed report shows what was already chosen.
     this.chosen = this.current.components.filter((code) => this.categories.some((c) => c.code === code));
-    this.finished = false;
     return {
       messages: [
         'What was damaged? Choose everything that applies, one at a time.',
@@ -39,11 +37,6 @@ export class ComponentsStep implements ChatStep {
 
   async handle(text: string): Promise<ChatReply> {
     const answer = text.trim().toLowerCase();
-    if (this.finished) {
-      await this.api.addMessage(this.current.id, text);
-      return { messages: ["Your report is saved. The next part isn't connected yet."] };
-    }
-
     if (answer === START_OVER.toLowerCase()) {
       this.chosen = [];
       return { messages: ['No problem. What was damaged?'], quickReplies: this.choices(), equalReplies: true };
@@ -54,14 +47,14 @@ export class ComponentsStep implements ChatStep {
         return { messages: ['Choose at least one thing that was damaged.'], quickReplies: this.choices(), equalReplies: true };
       }
       await this.api.addMessage(this.current.id, text);
-      this.finished = true;
       return {
         messages: [
           `Thanks. Your report covers: ${this.names(this.chosen)}.`,
           // BR-COV-03: "Other / uncertain" always goes to a person.
           ...(this.chosen.includes(OTHER) ? ["Someone from our team will look at the part you weren't sure about."] : []),
-          "Next you'll add photos and documents, but that part isn't connected yet.",
         ],
+        // T3's step lists the documents these components need.
+        next: 'documents',
       };
     }
 

@@ -46,6 +46,34 @@ describe('ChatService', () => {
     expect(chat.firstReplyIsMain()).toBe(false);
   });
 
+  it('sends an attached file to the step, and keeps it for "Try again"', async () => {
+    const file = new File(['x'], 'report.pdf');
+    const received: File[] = [];
+    let down = true;
+    const step: ChatStep = {
+      id: 'welcome',
+      start: async () => ({ messages: [], attach: true }),
+      handle: async () => ({ messages: [] }),
+      handleFile: async (f) => {
+        if (down) throw new Error('API down');
+        received.push(f);
+        return { messages: ['Received'] };
+      },
+    };
+    const chat = setUp(step);
+    await chat.start();
+
+    await chat.sendFile(file);
+    expect(chat.messages()[0]).toMatchObject({ text: 'report.pdf', status: 'failed' });
+    expect(chat.attach()).toBe(true);
+
+    down = false;
+    await chat.retry(chat.messages()[0].id);
+    expect(received).toEqual([file]);
+    expect(chat.messages().map((m) => m.text)).toEqual(['report.pdf', 'Received']);
+    expect(chat.attach()).toBe(false);
+  });
+
   it("shows the customer's message, then the step's reply", async () => {
     const chat = setUp(
       new FakeStep('welcome', { messages: [] }, async (text) => ({ messages: [`You said ${text}`] })),
