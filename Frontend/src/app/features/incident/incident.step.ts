@@ -10,7 +10,8 @@ type Question = 'description' | 'date' | 'confirm-date' | 'location' | 'summary'
 
 const QUESTIONS: Record<'description' | 'date' | 'location', ChatReply> = {
   description: { messages: ['What happened? Tell me in your own words.'] },
-  date: { messages: ['When did it happen?'], quickReplies: ['Today', 'Yesterday'] },
+  // Neither day is more likely, so neither button looks recommended.
+  date: { messages: ['When did it happen?'], quickReplies: ['Today', 'Yesterday'], equalReplies: true },
   location: { messages: ['Where did it happen? A street, a car park or a landmark is enough.'] },
 };
 
@@ -136,6 +137,7 @@ export class IncidentStep implements ChatStep {
         ...question.messages,
       ],
       quickReplies: question.quickReplies,
+      equalReplies: question.equalReplies,
     };
   }
 
@@ -146,6 +148,7 @@ export class IncidentStep implements ChatStep {
       return {
         messages: ["I couldn't read that date. Choose an option, or type it like 20/12/2026."],
         quickReplies: QUESTIONS.date.quickReplies,
+        equalReplies: true,
       };
     }
     if (date > todayInMuscat(this.now())) {
@@ -153,6 +156,7 @@ export class IncidentStep implements ChatStep {
       return {
         messages: [`${formatDate(date)} is after today. When did it happen?`],
         quickReplies: QUESTIONS.date.quickReplies,
+        equalReplies: true,
       };
     }
     this.pendingDate = date;

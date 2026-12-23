@@ -11,6 +11,9 @@ export interface ChatReply {
   messages: string[];
   // Buttons under the last message. Tapping one sends its text as the customer's message.
   quickReplies?: string[];
+  // The first quick reply is shown as the main choice ("Yes", "Looks right"). Set this when the
+  // options are equal, such as a list of categories, so none of them looks recommended.
+  equalReplies?: boolean;
   // Id of the step that takes over after this reply.
   next?: string;
 }

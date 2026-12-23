@@ -44,6 +44,8 @@ describe('ComponentsStep', () => {
 
     expect(reply.messages[0]).toBe('What was damaged? Choose everything that applies, one at a time.');
     expect(reply.quickReplies).toEqual(['Theft', 'Windscreen', 'Other / uncertain']);
+    // No category should look like the recommended answer.
+    expect(reply.equalReplies).toBe(true);
   });
 
   it('saves each choice and offers only what is left', async () => {

@@ -30,6 +30,22 @@ describe('ChatService', () => {
     expect(chat.quickReplies()).toEqual(['Report']);
   });
 
+  it('shows the first quick reply as the main choice unless the step says the options are equal', async () => {
+    const chat = setUp(
+      new FakeStep('welcome', { messages: [], quickReplies: ['Yes', 'No'] }, async () => ({
+        messages: [],
+        quickReplies: ['Fire', 'Theft'],
+        equalReplies: true,
+      })),
+    );
+    await chat.start();
+    expect(chat.firstReplyIsMain()).toBe(true);
+
+    await chat.send('No');
+
+    expect(chat.firstReplyIsMain()).toBe(false);
+  });
+
   it("shows the customer's message, then the step's reply", async () => {
     const chat = setUp(
       new FakeStep('welcome', { messages: [] }, async (text) => ({ messages: [`You said ${text}`] })),

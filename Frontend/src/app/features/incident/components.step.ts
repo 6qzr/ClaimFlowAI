@@ -33,6 +33,7 @@ export class ComponentsStep implements ChatStep {
         ...(this.chosen.length ? [`So far: ${this.names(this.chosen)}.`] : []),
       ],
       quickReplies: this.choices(),
+      equalReplies: true,
     };
   }
 
@@ -45,12 +46,12 @@ export class ComponentsStep implements ChatStep {
 
     if (answer === START_OVER.toLowerCase()) {
       this.chosen = [];
-      return { messages: ['No problem. What was damaged?'], quickReplies: this.choices() };
+      return { messages: ['No problem. What was damaged?'], quickReplies: this.choices(), equalReplies: true };
     }
 
     if (answer === DONE.toLowerCase()) {
       if (this.chosen.length === 0) {
-        return { messages: ['Choose at least one thing that was damaged.'], quickReplies: this.choices() };
+        return { messages: ['Choose at least one thing that was damaged.'], quickReplies: this.choices(), equalReplies: true };
       }
       await this.api.addMessage(this.current.id, text);
       this.finished = true;
@@ -66,7 +67,7 @@ export class ComponentsStep implements ChatStep {
 
     const category = this.categories.find((c) => c.name.toLowerCase() === answer);
     if (!category || this.chosen.includes(category.code)) {
-      return { messages: ['Please choose one of the options below.'], quickReplies: this.choices() };
+      return { messages: ['Please choose one of the options below.'], quickReplies: this.choices(), equalReplies: true };
     }
 
     // Saved before it counts, so "Try again" repeats the same tap if the API fails.
@@ -75,7 +76,7 @@ export class ComponentsStep implements ChatStep {
     await this.api.addMessage(this.current.id, text);
     this.chosen = list;
     this.current.components = list;
-    return { messages: [`Added: ${category.name}. Anything else?`], quickReplies: this.choices() };
+    return { messages: [`Added: ${category.name}. Anything else?`], quickReplies: this.choices(), equalReplies: true };
   }
 
   // The categories not chosen yet, then the ways to finish.

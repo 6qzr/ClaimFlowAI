@@ -15,6 +15,8 @@ export class ChatService {
 
   readonly messages = signal<ChatMessage[]>([]);
   readonly quickReplies = signal<string[]>([]);
+  // False when the step said its quick replies are equal (ChatReply.equalReplies).
+  readonly firstReplyIsMain = signal(true);
   // True while a step is working (the page shows the typing dots and blocks sending).
   readonly busy = signal(false);
 
@@ -57,6 +59,7 @@ export class ChatService {
     }
     // Kept so they can come back if the step fails: the customer may want to choose again.
     const offered = this.quickReplies();
+    const firstIsMain = this.firstReplyIsMain();
     this.quickReplies.set([]);
     this.busy.set(true);
     try {
@@ -65,6 +68,7 @@ export class ChatService {
     } catch {
       this.setStatus(message.id, 'failed');
       this.quickReplies.set(offered);
+      this.firstReplyIsMain.set(firstIsMain);
     } finally {
       this.busy.set(false);
     }
@@ -89,6 +93,7 @@ export class ChatService {
       this.add('bot', text);
     }
     this.quickReplies.set(reply.quickReplies ?? []);
+    this.firstReplyIsMain.set(!reply.equalReplies);
     if (reply.next) {
       await this.runStep(reply.next);
     }
