@@ -1,0 +1,91 @@
+<div class="container">
+
+  <a [routerLink]="scenario === 'department'
+      ? '/personnel/department'
+      : '/personnel/supervisor'">
+    Back to Dashboard
+  </a>
+
+  <h1>Claim Details</h1>
+
+  @if (loading()) {
+    <p>Loading claim details...</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (claim(); as item) {
+
+    <div class="details">
+
+      <h2>Claim Information</h2>
+
+      <p><strong>Reference:</strong> {{ item.claimReference }}</p>
+
+      <p><strong>Status:</strong> {{ item.status }}</p>
+
+      <p><strong>Incident Date:</strong> {{ item.incidentDate }}</p>
+
+      <p><strong>Location:</strong> {{ item.location }}</p>
+
+      <p><strong>Description:</strong> {{ item.description }}</p>
+
+    </div>
+
+    <h2>Components</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        @for (component of item.components; track component.componentId) {
+          <tr>
+            <td>{{ component.name }}</td>
+            <td>{{ component.status }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="2">No components available.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <h2>Documents</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Document</th>
+          <th>File Name</th>
+          <th>Status</th>
+          <th>Reason</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        @for (document of item.documents; track $index) {
+          <tr>
+            <td>{{ document.name }}</td>
+            <td>{{ document.fileName }}</td>
+            <td>{{ document.status }}</td>
+            <td>{{ document.reason }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">No documents available.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+  }
+
+</div>

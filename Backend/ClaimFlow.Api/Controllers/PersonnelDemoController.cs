@@ -37,7 +37,9 @@ public class PersonnelDemoController : ControllerBase
         // Return a standard error response
         if (staff == null)
         {
-            return Problem(title: "Invalid demo scenario.",statusCode: 400);
+            return Problem(
+                title: "Invalid demo scenario.",
+                statusCode: 400);
         }
 
         var assignments = _repository.GetAssignments();
@@ -46,8 +48,59 @@ public class PersonnelDemoController : ControllerBase
         var result = _service.GetQueue(staff, assignments);
 
         // Convert assignments to queue DTOs
-        var queue = result.Select(a => _repository.ToQueueDto(a)).ToList();
+        var queue = result
+            .Select(a => _repository.ToQueueDto(a))
+            .ToList();
 
         return Ok(queue);
+    }
+
+    // Return details for a selected claim
+    [HttpGet("claims/{reference}")]
+    public IActionResult GetClaimDetails(
+        string reference,
+        string scenario = "supervisor")
+    {
+        // Allow demo requests only in Development
+        if (!_environment.IsDevelopment())
+        {
+            return NotFound();
+        }
+
+        // Get the sample staff member
+        var staff = _repository.GetStaff(scenario);
+
+        if (staff == null)
+        {
+            return Problem(
+                title: "Invalid demo scenario.",
+                statusCode: 400);
+        }
+
+        // Get sample assignments
+        var assignments = _repository.GetAssignments();
+
+        // Find the claim using its reference
+        var claim = assignments.FirstOrDefault(a =>
+            _repository.ToQueueDto(a).ClaimReference == reference);
+
+        if (claim == null)
+        {
+            return NotFound();
+        }
+
+        // Check if staff can access the claim
+        var assignment = _service.GetClaimAssignment(
+            claim.ClaimId, staff, assignments);
+
+        if (assignment == null)
+        {
+            return NotFound();
+        }
+
+        // Get claim details and documents
+        var details = _repository.ToClaimDetailsDto(assignment);
+
+        return Ok(details);
     }
 }

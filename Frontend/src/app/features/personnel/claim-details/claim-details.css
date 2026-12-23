@@ -1,0 +1,100 @@
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: var(--space-6);
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+}
+
+h1 {
+  font-size: 30px;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-top: 24px;
+}
+
+/* Back button */
+a {
+  display: inline-block;
+  padding: 12px 20px;
+  background: var(--gradient-primary);
+  color: white;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-primary);
+  text-decoration: none;
+}
+
+/* Claim information card */
+.details {
+  background: var(--surface-card);
+  border: var(--border-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.details h2 {
+  margin-top: 0;
+}
+
+.details p {
+  line-height: 1.7;
+}
+
+/* Components and documents tables */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 24px;
+}
+
+th {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+th, td {
+  padding: 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-line);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background: var(--color-primary-tint);
+}
+
+/* Error message */
+.error {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  padding: 16px;
+  border-radius: var(--radius-card);
+}
+
+/* Small screens */
+@media (max-width: 600px) {
+  .container {
+    padding: var(--space-4);
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}

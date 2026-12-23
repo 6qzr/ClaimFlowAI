@@ -62,6 +62,22 @@ public class PersonnelService
         throw new UnauthorizedAccessException();
     }
 
+        // Find a claim within the staff member's assigned queue
+    public ClaimAssignment? GetClaimAssignment(
+        Guid claimId,
+        PersonnelStaffFixture staff,
+        List<ClaimAssignment> assignments)
+    {
+        // Get only assignments that the staff member can access
+        var queue = GetQueue(staff, assignments);
+
+        // Find the requested claim
+        var assignment = queue.FirstOrDefault(a =>
+            a.ClaimId == claimId);
+
+        return assignment;
+    }
+
     // Assign a new claim to an available supervisor
     public ClaimAssignment? AssignClaim(
         Guid claimId,

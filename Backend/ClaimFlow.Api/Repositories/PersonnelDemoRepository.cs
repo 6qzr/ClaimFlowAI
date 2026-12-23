@@ -124,4 +124,80 @@ public class PersonnelDemoRepository
             DepartmentCode = assignment.DepartmentCode
         };
     }
+
+    // Return sample claim details
+    public PersonnelClaimDetailsDto ToClaimDetailsDto(
+        ClaimAssignment assignment)
+    {
+        var queueItem = ToQueueDto(assignment);
+
+        bool isDepartment =
+            assignment.AssignmentType == AssignmentType.Department;
+
+        // Get the component ID
+        Guid componentId;
+
+        if (assignment.ComponentId.HasValue)
+        {
+            componentId = assignment.ComponentId.Value;
+        }
+        else if (queueItem.ClaimReference == "AMN-2026-000123")
+        {
+            componentId = Guid.Parse(
+                "77777777-7777-4777-8777-777777777777");
+        }
+        else
+        {
+            componentId = Guid.Parse(
+                "88888888-8888-4888-8888-888888888888");
+        }
+
+        return new PersonnelClaimDetailsDto
+        {
+            ClaimId = assignment.ClaimId,
+            ClaimReference = queueItem.ClaimReference,
+
+            Status = isDepartment
+                ? "DepartmentalProcessing"
+                : "Received",
+
+            IncidentDate = "2026-12-14",
+            Location = "Muscat",
+            Description = "Car accident with vehicle damage",
+
+            // Claim components
+            Components = new List<PersonnelComponentDto>
+            {
+                new PersonnelComponentDto
+                {
+                    ComponentId = componentId,
+                    Name = "Own vehicle damage",
+
+                    Status = isDepartment
+                        ? "InDepartment"
+                        : "PendingRouting"
+                }
+            },
+
+            // Claim documents
+            Documents = new List<PersonnelEvidenceDto>
+            {
+                new PersonnelEvidenceDto
+                {
+                    Name = "Police report",
+                    FileName = "police-report.pdf",
+                    Status = "AcceptedForIntake",
+                    Reason = "Clear document"
+                },
+
+                new PersonnelEvidenceDto
+                {
+                    Name = "Vehicle photo",
+                    FileName = "vehicle.jpg",
+                    Status = "ManualVerificationPending",
+                    Reason = "Needs staff review"
+                }
+            }
+        };
+    }
 }
