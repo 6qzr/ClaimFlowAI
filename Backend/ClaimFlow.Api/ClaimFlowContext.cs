@@ -18,6 +18,8 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     public DbSet<ClaimCategory> ClaimCategories => Set<ClaimCategory>();
     public DbSet<ChecklistRule> ChecklistRules => Set<ChecklistRule>();
     public DbSet<RoutingRule> RoutingRules => Set<RoutingRule>();
+    public DbSet<ClaimEvent> ClaimEvents => Set<ClaimEvent>();
+    public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
     public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
 
