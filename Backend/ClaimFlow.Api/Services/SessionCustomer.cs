@@ -23,4 +23,20 @@ public class SessionCustomer(PolicyService policies) : ICurrentCustomer
 
     // T1's PolicyService already answers "may this session see this policy?"; reuse it.
     public async Task<bool> CanSeePolicyAsync(Guid policyId) => await policies.GetAsync(Session, policyId) != null;
+
+    public const string NoActivePolicy = "no active policy on incident date";
+    public const string PolicyLapsed = "policy lapsed on incident date";
+
+    // T1 finds the version in force that day. A superseded version still counts: it was the
+    // version in force on its own dates (BR-POL-05). Out of scope can't happen for the draft's own
+    // policy, but if it did, a person checks it rather than the claim passing unchecked.
+    public async Task<string?> PolicyFlagOnAsync(Guid policyId, DateOnly incidentDate)
+    {
+        var version = await policies.GetVersionOnDateAsync(Session, policyId, incidentDate);
+        if (version == null || version.VersionId == null)
+        {
+            return NoActivePolicy;
+        }
+        return version.Status is "lapsed" or "cancelled" ? PolicyLapsed : null;
+    }
 }

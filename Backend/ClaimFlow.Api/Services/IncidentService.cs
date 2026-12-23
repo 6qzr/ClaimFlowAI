@@ -127,6 +127,10 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         fact.Source = FactSource.Customer;
         fact.SourceText = null;
         claim.LastActivityAt = DateTimeOffset.UtcNow;
+        if (name == "incident_date")
+        {
+            await RecheckPolicyAsync(claim);
+        }
 
         await drafts.SaveChangesAsync();
         return ToResponse(claim);
@@ -145,15 +149,27 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
 
         claim.PolicyId = policyId;
         claim.LastActivityAt = DateTimeOffset.UtcNow;
+        await RecheckPolicyAsync(claim);
 
         await drafts.SaveChangesAsync();
         return ToResponse(claim);
+    }
+
+    // BR-POL-02: once the incident date is confirmed, the version in force that day decides.
+    // A date or policy that isn't known yet means nothing to check yet.
+    private async Task RecheckPolicyAsync(Claim claim)
+    {
+        var date = claim.Facts.Single(f => f.Name == "incident_date").Value;
+        claim.PolicyFlag = claim.PolicyId is { } policyId && DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var incidentDate)
+            ? await customer.PolicyFlagOnAsync(policyId, incidentDate)
+            : null;
     }
 
     private static DraftResponse ToResponse(Claim claim) => new(
         claim.Id,
         claim.Status.ToString(),
         claim.PolicyId,
+        claim.PolicyFlag,
         claim.CreatedAt,
         claim.LastActivityAt,
         claim.Facts

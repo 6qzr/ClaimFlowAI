@@ -3,10 +3,12 @@ namespace ClaimFlow.Api.DTOs;
 // What the API returns for a draft: the claim, its facts and its conversation.
 // Enums are sent as text ("Unknown", "Customer") to match the contract (#98).
 // PolicyId is null until the customer has chosen a policy (always set after Option B).
+// PolicyFlag says why a person must check the policy (BR-POL-03, BR-POL-05); null when it's fine.
 public record DraftResponse(
     Guid Id,
     string Status,
     Guid? PolicyId,
+    string? PolicyFlag,
     DateTimeOffset CreatedAt,
     DateTimeOffset LastActivityAt,
     List<FactResponse> Facts,

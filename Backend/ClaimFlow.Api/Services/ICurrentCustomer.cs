@@ -14,4 +14,8 @@ public interface ICurrentCustomer
 
     // True when the session may see this policy (T1's scope rule, BR-ID-01 and BR-ID-02).
     Task<bool> CanSeePolicyAsync(Guid policyId);
+
+    // Whether the policy was in force on the incident date: null when it was, otherwise the flag
+    // a person must check (BR-POL-03: no version that day; BR-POL-05: the version was lapsed).
+    Task<string?> PolicyFlagOnAsync(Guid policyId, DateOnly incidentDate);
 }
