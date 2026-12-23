@@ -1,3 +1,4 @@
+using ClaimFlow.Api.Enums;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,7 +21,7 @@ public class MetricsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> Get(DateOnly? from, DateOnly? to, string? department)
+    public async Task<IActionResult> Get(DateOnly? from, DateOnly? to, string? department, string? category)
     {
         if (from > to)
         {
@@ -31,7 +32,7 @@ public class MetricsController : ControllerBase
         var submitted = await (
             from s in db.ClaimSubmissions
             join c in db.Claims on s.ClaimId equals c.Id
-            select new { s.SubmittedAt, c.PolicyFlag, Categories = c.Components.Select(x => x.CategoryCode).ToList() }
+            select new { s.ClaimId, s.SubmittedAt, c.PolicyFlag, Categories = c.Components.Select(x => x.CategoryCode).ToList() }
         ).ToListAsync();
 
         var routing = await db.RoutingRules.ToDictionaryAsync(r => r.Code, r => r.DepartmentCode);
@@ -41,6 +42,7 @@ public class MetricsController : ControllerBase
             .Select(s => new
             {
                 Day = DateOnly.FromDateTime(s.SubmittedAt.ToOffset(Oman).Date),
+                s.ClaimId,
                 s.Categories,
                 // BR-WF-03: each damaged part has a department; a policy flag adds general review
                 Departments = s.Categories
@@ -53,9 +55,22 @@ public class MetricsController : ControllerBase
             .Where(c => from == null || c.Day >= from)
             .Where(c => to == null || c.Day <= to)
             .Where(c => department == null || c.Departments.Contains(department))
+            .Where(c => category == null || c.Categories.Contains(category))
             .ToList();
 
         var ages = claims.Select(c => today.DayNumber - c.Day.DayNumber).ToList();
+
+        // Open supervisor assignments (T4) on the claims that passed the filters
+        var ids = claims.Select(c => c.ClaimId).ToHashSet();
+        var assignments = await db.ClaimAssignments
+            .Where(a => a.AssignmentType == AssignmentType.Supervisor && a.AssignedUserId != null)
+            .Where(a => a.Status == AssignmentStatus.Pending || a.Status == AssignmentStatus.Active)
+            .ToListAsync();
+        var names = await db.StaffUsers.ToDictionaryAsync(u => u.Id, u => u.DisplayName);
+        var bySupervisor = assignments
+            .Where(a => ids.Contains(a.ClaimId))
+            .CountBy(a => names.GetValueOrDefault(a.AssignedUserId!.Value) ?? a.AssignedUserId.Value.ToString())
+            .ToDictionary();
 
         return Ok(new Metrics(
             claims.Count,
@@ -67,7 +82,9 @@ public class MetricsController : ControllerBase
                 ["3-7 days"] = ages.Count(a => a is > 2 and <= 7),
                 ["8-14 days"] = ages.Count(a => a is > 7 and <= 14),
                 ["over 14 days"] = ages.Count(a => a > 14),
-            }));
+            },
+            claims.OrderBy(c => c.Day).CountBy(c => c.Day.ToString("yyyy-MM-dd")).ToDictionary(),
+            bySupervisor));
     }
 }
 
@@ -76,4 +93,6 @@ public record Metrics(
     int OpenClaims,
     Dictionary<string, int> ByCategory,
     Dictionary<string, int> ByDepartment,
-    Dictionary<string, int> ByAge);
+    Dictionary<string, int> ByAge,
+    Dictionary<string, int> ByDay,
+    Dictionary<string, int> BySupervisor);

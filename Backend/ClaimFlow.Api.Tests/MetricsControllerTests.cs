@@ -40,8 +40,8 @@ public class MetricsControllerTests : IDisposable
         db.ClaimSubmissions.Add(new ClaimSubmission { ClaimId = claim.Id, SubmittedAt = DateTimeOffset.Parse(submittedAt) });
     }
 
-    private async Task<Metrics> Get(DateOnly? from = null, DateOnly? to = null, string? department = null) =>
-        (Metrics)((OkObjectResult)await new MetricsController(db).Get(from, to, department)).Value!;
+    private async Task<Metrics> Get(DateOnly? from = null, DateOnly? to = null, string? department = null, string? category = null) =>
+        (Metrics)((OkObjectResult)await new MetricsController(db).Get(from, to, department, category)).Value!;
 
     [Fact]
     public async Task Counts_submitted_claims_but_not_drafts()
@@ -64,9 +64,39 @@ public class MetricsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Filters_by_category_and_counts_per_day()
+    {
+        var metrics = await Get(category: "theft");
+
+        Assert.Equal(1, metrics.OpenClaims);
+        Assert.Equal(1, metrics.ByDay["2026-12-10"]);
+    }
+
+    [Fact]
+    public async Task Counts_open_work_per_supervisor()
+    {
+        var supervisor = Guid.NewGuid();
+        db.StaffUsers.Add(new StaffUser { Id = supervisor, Username = "sara", DisplayName = "Sara", Role = "supervisor" });
+        var claimId = db.ClaimSubmissions.AsEnumerable().First().ClaimId;
+        foreach (var status in new[] { AssignmentStatus.Active, AssignmentStatus.Completed })
+        {
+            db.ClaimAssignments.Add(new ClaimAssignment
+            {
+                Id = Guid.NewGuid(), ClaimId = claimId, AssignedUserId = supervisor,
+                AssignmentType = AssignmentType.Supervisor, Status = status,
+            });
+        }
+        db.SaveChanges();
+
+        var metrics = await Get();
+
+        Assert.Equal(1, metrics.BySupervisor["Sara"]);
+    }
+
+    [Fact]
     public async Task Rejects_a_backwards_date_range()
     {
-        var result = await new MetricsController(db).Get(new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 1), null);
+        var result = await new MetricsController(db).Get(new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 1), null, null);
 
         Assert.Equal(400, ((ObjectResult)result).StatusCode);
     }
