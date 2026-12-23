@@ -12,7 +12,8 @@ public record DraftResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset LastActivityAt,
     List<FactResponse> Facts,
-    List<MessageResponse> Messages);
+    List<MessageResponse> Messages,
+    List<string> Components);
 
 // One line per open draft in the "continue where you left off" list. The full draft
 // comes from GET /drafts/{id}; Description is null until the customer gives one.
@@ -27,3 +28,9 @@ public record AddMessageRequest(string Text);
 public record SetFactRequest(string? Value);
 
 public record SetPolicyRequest(Guid PolicyId);
+
+// A category the customer can choose as a component, e.g. { "code": "windscreen", "name": "Windscreen" }.
+public record CategoryResponse(string Code, string Name);
+
+// The full list of components the customer confirmed; it replaces the previous list.
+public record SetComponentsRequest(List<string> CategoryCodes);

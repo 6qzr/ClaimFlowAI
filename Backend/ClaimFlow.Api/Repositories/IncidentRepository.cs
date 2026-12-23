@@ -14,6 +14,7 @@ public class IncidentRepository(ClaimFlowContext db) : IIncidentRepository
         db.Claims
             .Include(c => c.Facts)
             .Include(c => c.Messages)
+            .Include(c => c.Components)
             .SingleOrDefaultAsync(c => c.Id == id
                                     && c.ReporterId == reporterId
                                     && c.Status == ClaimStatus.Draft
@@ -28,6 +29,9 @@ public class IncidentRepository(ClaimFlowContext db) : IIncidentRepository
                      && c.LastActivityAt >= activeSince)
             .OrderByDescending(c => c.LastActivityAt)
             .ToListAsync();
+
+    public Task<List<ClaimCategory>> ListActiveCategoriesAsync() =>
+        db.ClaimCategories.Where(c => c.IsActive).ToListAsync();
 
     public Task SaveChangesAsync() => db.SaveChangesAsync();
 }

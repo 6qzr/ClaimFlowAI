@@ -41,6 +41,28 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, muscat).DateTime);
     }
 
+    // "Other / uncertain" (BR-COV-03) goes last, so customers look at the clear choices first.
+    public const string OtherUncertain = "other_uncertain";
+
+    public async Task<List<CategoryResponse>> ListCategoriesAsync() =>
+        (await drafts.ListActiveCategoriesAsync())
+            .OrderBy(c => c.Code == OtherUncertain)
+            .ThenBy(c => c.Name)
+            .Select(c => new CategoryResponse(c.Code, c.Name))
+            .ToList();
+
+    // BR-INC-06 needs at least one component, and each one must be a category that is switched on.
+    // Returns why the list is refused, or null when it is fine.
+    public static string? ComponentsProblem(IReadOnlyCollection<string> codes, IEnumerable<string> activeCodes)
+    {
+        if (codes.Count == 0)
+        {
+            return "Choose at least one thing that was damaged.";
+        }
+        var unknown = codes.Except(activeCodes).ToList();
+        return unknown.Count > 0 ? $"Unknown claim category: {string.Join(", ", unknown)}." : null;
+    }
+
     public async Task<DraftResponse> CreateDraftAsync()
     {
         var now = DateTimeOffset.UtcNow;
@@ -136,6 +158,29 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         return ToResponse(claim);
     }
 
+    // Replaces the draft's components with this list (BR-INC-04). A category chosen twice is kept
+    // once; components still chosen keep their row, so later references to them stay valid.
+    public async Task<DraftResponse?> SetComponentsAsync(Guid id, IReadOnlyCollection<string> codes)
+    {
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id, ActiveSince());
+        if (claim == null)
+        {
+            return null;
+        }
+
+        var wanted = codes.Distinct().ToList();
+        claim.Components.RemoveAll(c => !wanted.Contains(c.CategoryCode));
+        var now = DateTimeOffset.UtcNow;
+        foreach (var code in wanted.Where(code => claim.Components.All(c => c.CategoryCode != code)))
+        {
+            claim.Components.Add(new ClaimComponent { CategoryCode = code, Status = ComponentStatus.Confirmed, CreatedAt = now });
+        }
+        claim.LastActivityAt = now;
+
+        await drafts.SaveChangesAsync();
+        return ToResponse(claim);
+    }
+
     // After Option A sign-in the customer chooses which of their policies the claim is under.
     // Null when the draft isn't theirs OR the session may not see that policy, so the
     // controller answers 404 in both cases and never confirms that a policy id exists.
@@ -179,5 +224,10 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         claim.Messages
             .OrderBy(m => m.Seq)
             .Select(m => new MessageResponse(m.Seq, m.Author.ToString(), m.Text, m.CreatedAt))
+            .ToList(),
+        claim.Components
+            .OrderBy(c => c.CreatedAt)
+            .ThenBy(c => c.CategoryCode)
+            .Select(c => c.CategoryCode)
             .ToList());
 }

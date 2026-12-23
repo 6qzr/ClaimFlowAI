@@ -15,5 +15,8 @@ public interface IIncidentRepository
     // This reporter's drafts that have not expired, most recently active first.
     Task<List<Claim>> ListOwnDraftsAsync(string reporterId, DateTimeOffset activeSince);
 
+    // T5's categories that are switched on, for the customer to choose from.
+    Task<List<ClaimCategory>> ListActiveCategoriesAsync();
+
     Task SaveChangesAsync();
 }
