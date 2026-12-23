@@ -460,6 +460,32 @@ namespace ClaimFlow.Api.Migrations
                     b.ToTable("claim_documents", (string)null);
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_claim_events");
+
+                    b.ToTable("claim_events", (string)null);
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.Company", b =>
                 {
                     b.Property<Guid>("Id")
@@ -785,6 +811,50 @@ namespace ClaimFlow.Api.Migrations
                         .HasDatabaseName("ix_incident_messages_claim_id_seq");
 
                     b.ToTable("incident_messages", (string)null);
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("RecipientId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("recipient_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notifications");
+
+                    b.HasIndex("EventId", "RecipientId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notifications_event_id_recipient_id");
+
+                    b.ToTable("notifications", (string)null);
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.OtpChallenge", b =>
