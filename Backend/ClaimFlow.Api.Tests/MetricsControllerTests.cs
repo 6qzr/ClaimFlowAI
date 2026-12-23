@@ -1,6 +1,7 @@
 using ClaimFlow.Api.Controllers;
 using ClaimFlow.Api.Enums;
 using ClaimFlow.Api.Models;
+using ClaimFlow.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +42,7 @@ public class MetricsControllerTests : IDisposable
     }
 
     private async Task<Metrics> Get(DateOnly? from = null, DateOnly? to = null, string? department = null, string? category = null) =>
-        (Metrics)((OkObjectResult)await new MetricsController(db).Get(from, to, department, category)).Value!;
+        (Metrics)((OkObjectResult)await new MetricsController(new MetricsService(db)).Get(from, to, department, category)).Value!;
 
     [Fact]
     public async Task Counts_submitted_claims_but_not_drafts()
@@ -96,7 +97,7 @@ public class MetricsControllerTests : IDisposable
     [Fact]
     public async Task Rejects_a_backwards_date_range()
     {
-        var result = await new MetricsController(db).Get(new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 1), null, null);
+        var result = await new MetricsController(new MetricsService(db)).Get(new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 1), null, null);
 
         Assert.Equal(400, ((ObjectResult)result).StatusCode);
     }

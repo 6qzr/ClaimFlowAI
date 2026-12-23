@@ -18,6 +18,8 @@ builder.Services.AddDbContext<ClaimFlowContext>(options =>
            .UseSnakeCaseNamingConvention());
 builder.Services.AddHealthChecks().AddDbContextCheck<ClaimFlowContext>();
 builder.Services.AddScoped<PersonnelService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<MetricsService>();
 
 // CORS: browsers may call the API only from the web app's own address(es).
 // The list comes from configuration (appsettings.Development.json for local work),
