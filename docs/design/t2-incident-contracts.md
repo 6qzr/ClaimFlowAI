@@ -30,7 +30,7 @@ enum values are strings. Errors use the standard problem details format (`applic
 | `GET /drafts` | List the customer's open drafts, most recently active first | `200` with a list (empty if none) | `401` |
 | `GET /drafts/{id}` | Resume a draft: facts and conversation | `200` with the draft | `401`, `404` |
 | `POST /drafts/{id}/messages` | Save one customer message | `201` with the draft | `400` empty text, `401`, `404` |
-| `PUT /drafts/{id}/facts/{name}` | Customer types or clears one fact | `200` with the draft | `400` unknown fact name, `401`, `404` |
+| `PUT /drafts/{id}/facts/{name}` | Customer types or clears one fact | `200` with the draft | `400` unknown fact name, or an `incident_date` that isn't `YYYY-MM-DD` or is after today in Muscat (BR-INC-09), `401`, `404` |
 | `PUT /drafts/{id}/policy` | Choose the draft's policy, body `{ "policyId": "..." }` | `200` with the draft | `401`, `404` draft or policy not the customer's |
 
 Every endpoint except the list returns the whole draft, so the web app never has to merge partial
@@ -50,6 +50,7 @@ other endpoints answer `404` for it, as if it were already deleted.
   "id": "6f1c2b9e-0000-4000-8000-0000000000c1",
   "status": "Draft",
   "policyId": null,
+  "policyFlag": null,
   "createdAt": "2026-12-16T09:15:00+04:00",
   "lastActivityAt": "2026-12-16T09:15:00+04:00",
   "facts": [
@@ -126,6 +127,22 @@ A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the 
 |---|---|---|
 | The signed-in session (`CurrentSession`) | T1 | Real since #151 |
 | Which policies a session may see (`PolicyService`) | T1 | Real since #151 |
+| The version in force on a date (`PolicyService.GetVersionOnDateAsync`) | T1 | Real since #153 |
+
+### The policy on the incident date (BR-POL-02, BR-POL-03, BR-POL-05)
+
+Whenever the incident date or the policy changes, the API asks T1 for the version in force on
+that date and sets `policyFlag`:
+
+| Version on the incident date | `policyFlag` |
+|---|---|
+| Active, or superseded (it was the version in force then) | `null` |
+| None | `"no active policy on incident date"` |
+| Lapsed or cancelled | `"policy lapsed on incident date"` |
+
+A flag never blocks the customer: the chat tells them a person will check their cover. Until the
+draft has both a confirmed date and a policy, `policyFlag` is `null` (nothing to check yet).
+After Option A the draft gets its policy when the customer chooses it, and the check runs then.
 
 ## 5. Open questions
 

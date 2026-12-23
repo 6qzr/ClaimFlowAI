@@ -55,6 +55,46 @@ Content-Type: application/json
 
 ###
 
+# The policy on the incident date (BR-POL-02, -03, -05). After choosing AMN-POL-0001 above,
+# send each date and look at "policyFlag" in the answer:
+#   2026-12-20 -> null (active version)
+#   2026-08-15 -> null (superseded version, but it was in force then)
+#   2026-06-30 -> "no active policy on incident date" (before the policy started)
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/facts/incident_date
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "value": "2026-06-30" }
+
+###
+
+# Ahmed's lapsed AMN-POL-0005 (2025): choose it, then send the date below.
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/policy
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "policyId": "40000000-0000-0000-0000-000000000005" }
+
+###
+
+# -> "policy lapsed on incident date"
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/facts/incident_date
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "value": "2025-06-01" }
+
+###
+
+# A date after today: 400 and nothing is saved (BR-INC-09).
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/facts/incident_date
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "value": "2099-01-01" }
+
+###
+
 # No token: 401, for every draft and document request.
 GET {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts
 

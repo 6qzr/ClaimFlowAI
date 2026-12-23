@@ -220,6 +220,10 @@ namespace ClaimFlow.Api.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_activity_at");
 
+                    b.Property<string>("PolicyFlag")
+                        .HasColumnType("text")
+                        .HasColumnName("policy_flag");
+
                     b.Property<Guid?>("PolicyId")
                         .HasColumnType("uuid")
                         .HasColumnName("policy_id");

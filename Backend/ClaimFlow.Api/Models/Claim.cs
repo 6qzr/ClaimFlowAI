@@ -17,6 +17,11 @@ public class Claim
     // has one policy); after Option A the customer chooses one of theirs. Null until then.
     public Guid? PolicyId { get; set; }
 
+    // Why the policy needs a person to check it (BR-POL-03, BR-POL-05), e.g. "no active policy
+    // on incident date". Null when the policy was in force, or before the date and policy are known.
+    // Worked out again whenever the incident date or the policy changes (BR-POL-02).
+    public string? PolicyFlag { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     // Drafts expire after 30 days without activity (BR-INC-01).

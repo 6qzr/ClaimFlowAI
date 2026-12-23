@@ -8,6 +8,8 @@ export interface Draft {
   id: string;
   status: string;
   policyId: string | null;
+  // Why a person must check the policy (BR-POL-03, BR-POL-05); null when it was in force.
+  policyFlag?: string | null;
   facts: { name: FactName; value: string | null; state: string }[];
 }
 

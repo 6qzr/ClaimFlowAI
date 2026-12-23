@@ -48,6 +48,7 @@ public class DocumentServiceTests : IDisposable
     private record FixedCustomer(string Id, Guid? PolicyId = null) : ICurrentCustomer
     {
         public Task<bool> CanSeePolicyAsync(Guid policyId) => Task.FromResult(policyId == PolicyId);
+        public Task<string?> PolicyFlagOnAsync(Guid policyId, DateOnly incidentDate) => Task.FromResult<string?>(null);
     }
 
     // A real repository whose save always fails, to check what is left in the storage folder.

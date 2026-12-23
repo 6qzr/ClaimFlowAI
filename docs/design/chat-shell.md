@@ -82,11 +82,6 @@ Until T1's sign-in step is in the chat, development can start signed in:
 1. Sign in with the T1 requests in `Backend/ClaimFlow.Api/ClaimFlow.Api.http` and copy the `token`.
 2. Open `http://localhost:4200/?token=<token>`. This only works in development builds.
 
-## Open questions
-
-- (PO) Should a future incident date be refused? The date is confirmed by the customer, but no
-  rule says what to do with a date after today, so the chat accepts it for now.
-
 ## Not in the shell yet
 
 - Showing the earlier conversation when a draft is continued. The step shows what was saved

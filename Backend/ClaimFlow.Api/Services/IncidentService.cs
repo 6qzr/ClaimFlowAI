@@ -1,3 +1,4 @@
+using System.Globalization;
 using ClaimFlow.Api.DTOs;
 using ClaimFlow.Api.Enums;
 using ClaimFlow.Api.Models;
@@ -20,6 +21,25 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
     public const int ExpiryDays = 30;
 
     private static DateTimeOffset ActiveSince() => DateTimeOffset.UtcNow.AddDays(-ExpiryDays);
+
+    // BR-INC-02 and BR-INC-09: the incident date is a real date written YYYY-MM-DD (the web app
+    // resolves "yesterday" and asks the customer to confirm it) and it can't be after today.
+    // Returns why the value is refused, or null when it is fine.
+    public static string? IncidentDateProblem(string value, DateOnly today)
+    {
+        if (!DateOnly.TryParseExact(value.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            return "The incident date must be a real date written YYYY-MM-DD.";
+        }
+        return date > today ? "The incident date can't be after today." : null;
+    }
+
+    // Today in Oman, wherever the server runs (BR-INC-02).
+    public static DateOnly TodayInMuscat()
+    {
+        var muscat = TimeZoneInfo.FindSystemTimeZoneById("Asia/Muscat");
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, muscat).DateTime);
+    }
 
     public async Task<DraftResponse> CreateDraftAsync()
     {
@@ -107,6 +127,10 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         fact.Source = FactSource.Customer;
         fact.SourceText = null;
         claim.LastActivityAt = DateTimeOffset.UtcNow;
+        if (name == "incident_date")
+        {
+            await RecheckPolicyAsync(claim);
+        }
 
         await drafts.SaveChangesAsync();
         return ToResponse(claim);
@@ -125,15 +149,27 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
 
         claim.PolicyId = policyId;
         claim.LastActivityAt = DateTimeOffset.UtcNow;
+        await RecheckPolicyAsync(claim);
 
         await drafts.SaveChangesAsync();
         return ToResponse(claim);
+    }
+
+    // BR-POL-02: once the incident date is confirmed, the version in force that day decides.
+    // A date or policy that isn't known yet means nothing to check yet.
+    private async Task RecheckPolicyAsync(Claim claim)
+    {
+        var date = claim.Facts.Single(f => f.Name == "incident_date").Value;
+        claim.PolicyFlag = claim.PolicyId is { } policyId && DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var incidentDate)
+            ? await customer.PolicyFlagOnAsync(policyId, incidentDate)
+            : null;
     }
 
     private static DraftResponse ToResponse(Claim claim) => new(
         claim.Id,
         claim.Status.ToString(),
         claim.PolicyId,
+        claim.PolicyFlag,
         claim.CreatedAt,
         claim.LastActivityAt,
         claim.Facts

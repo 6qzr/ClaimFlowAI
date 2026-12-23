@@ -63,6 +63,13 @@ public class IncidentController(IncidentService incidents) : ControllerBase
             return Problem($"'{name}' is not a fact of the incident draft.", statusCode: StatusCodes.Status400BadRequest);
         }
 
+        // Checked here too, not only in the chat: anyone can call the API directly (BR-INC-09).
+        if (name == "incident_date" && !string.IsNullOrWhiteSpace(request.Value)
+            && IncidentService.IncidentDateProblem(request.Value, IncidentService.TodayInMuscat()) is { } problem)
+        {
+            return Problem(problem, statusCode: StatusCodes.Status400BadRequest);
+        }
+
         var draft = await incidents.SetFactAsync(id, name, request.Value);
         return draft == null ? NotFound() : Ok(draft);
     }

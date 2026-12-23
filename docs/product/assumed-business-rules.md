@@ -57,6 +57,10 @@ and allow submission for human review.
 
 **BR-POL-04:** The insured value is fixed per policy version.
 
+**BR-POL-05:** If the version covering the incident date is **lapsed** (or cancelled), flag "policy
+lapsed on incident date" and allow submission for human review, as in BR-POL-03. A superseded
+version still counts: it was the version in force on its own dates (decided by T2, 23 Dec).
+
 ## 3. Identification and sessions (BR-ID)
 
 **BR-ID-01:** Option A, **full access**: mobile number and driving-licence number match the same
@@ -113,6 +117,9 @@ fact may stay "unknown" (decided by T2, 7 Dec).
 **BR-INC-08:** An AI component suggestion with confidence **below 0.6** is not offered. The
 customer is offered "Other / uncertain" instead (BR-COV-03). The threshold is a configurable
 setting (decided by T2, 7 Dec).
+
+**BR-INC-09:** The incident date cannot be **after today** (Asia/Muscat). The customer is asked
+again; the date is never saved (decided by T2, 23 Dec).
 
 ## 5. Documents (BR-DOC)
 

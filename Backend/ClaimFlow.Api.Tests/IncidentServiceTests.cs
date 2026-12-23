@@ -47,9 +47,14 @@ public class IncidentServiceTests : IDisposable
         new(new IncidentRepository(NewContext()), new FixedCustomer(customerId, policyId));
 
     // A signed-in customer without a database session. Option A by default (no PolicyId).
-    private record FixedCustomer(string Id, Guid? PolicyId = null) : ICurrentCustomer
+    // Any incident date before 2026 has no policy in force, so the flag is easy to predict.
+    // MayChoose: a policy an Option A customer may put on the draft later.
+    private record FixedCustomer(string Id, Guid? PolicyId = null, Guid? MayChoose = null) : ICurrentCustomer
     {
-        public Task<bool> CanSeePolicyAsync(Guid policyId) => Task.FromResult(policyId == PolicyId);
+        public Task<bool> CanSeePolicyAsync(Guid policyId) => Task.FromResult(policyId == (MayChoose ?? PolicyId));
+
+        public Task<string?> PolicyFlagOnAsync(Guid policyId, DateOnly incidentDate) =>
+            Task.FromResult(incidentDate.Year < 2026 ? SessionCustomer.NoActivePolicy : null);
     }
 
     [Fact]
@@ -201,5 +206,44 @@ public class IncidentServiceTests : IDisposable
         var draft = await ServiceFor("customer:ahmed").CreateDraftAsync();
 
         Assert.Null(await ServiceFor("customer:salim", Policy1).SetPolicyAsync(draft.Id, Policy1));
+    }
+
+    // Today is 23 Dec 2026 in these cases, so the rule doesn't depend on the clock.
+    [Theory]
+    [InlineData("2026-12-23", null)]
+    [InlineData("2026-12-20", null)]
+    [InlineData("2026-12-24", "The incident date can't be after today.")]
+    [InlineData("2026-02-31", "The incident date must be a real date written YYYY-MM-DD.")]
+    [InlineData("yesterday", "The incident date must be a real date written YYYY-MM-DD.")]
+    public void Refuses_an_incident_date_that_is_not_real_or_after_today(string value, string? problem)
+    {
+        Assert.Equal(problem, IncidentService.IncidentDateProblem(value, new DateOnly(2026, 12, 23)));
+    }
+
+    [Fact]
+    public async Task Checks_the_policy_again_whenever_the_incident_date_changes()
+    {
+        var service = ServiceFor("policy:4", Policy4);
+        var draft = await service.CreateDraftAsync();
+        Assert.Null(draft.PolicyFlag);
+
+        var before = await service.SetFactAsync(draft.Id, "incident_date", "2025-06-01");
+        Assert.Equal(SessionCustomer.NoActivePolicy, before!.PolicyFlag);
+
+        var corrected = await service.SetFactAsync(draft.Id, "incident_date", "2026-12-20");
+        Assert.Null(corrected!.PolicyFlag);
+    }
+
+    [Fact]
+    public async Task Checks_the_policy_once_it_is_chosen_after_the_date()
+    {
+        var service = new IncidentService(new IncidentRepository(NewContext()), new FixedCustomer("customer:ahmed", MayChoose: Policy1));
+        var draft = await service.CreateDraftAsync();
+        var dated = await service.SetFactAsync(draft.Id, "incident_date", "2025-06-01");
+        Assert.Null(dated!.PolicyFlag); // no policy yet, nothing to check
+
+        var chosen = await service.SetPolicyAsync(draft.Id, Policy1);
+
+        Assert.Equal(SessionCustomer.NoActivePolicy, chosen!.PolicyFlag);
     }
 }
