@@ -20,6 +20,9 @@ const FACT_ORDER: [FactName, 'description' | 'date' | 'location'][] = [
   ['location', 'location'],
 ];
 
+const POLICY_CHECK =
+  "I couldn't confirm that your policy was active on that date. You can carry on: someone from our team will check your cover.";
+
 const LOOKS_RIGHT = 'Looks right';
 const CHANGES: Record<string, 'description' | 'date' | 'location'> = {
   'Change what happened': 'description',
@@ -86,8 +89,10 @@ export class IncidentStep implements ChatStep {
 
       case 'confirm-date':
         if (['yes', 'نعم'].includes(text.trim().toLowerCase())) {
-          await this.save(text, 'incident_date', this.pendingDate);
-          return this.answered('incident_date', this.pendingDate);
+          const draft = await this.save(text, 'incident_date', this.pendingDate);
+          const next = this.answered('incident_date', this.pendingDate);
+          // BR-POL-03 and BR-POL-05: tell the customer, but let them carry on. A person decides.
+          return draft?.policyFlag ? { ...next, messages: [POLICY_CHECK, ...next.messages] } : next;
         }
         await this.save(text);
         return this.ask('date');
@@ -140,6 +145,13 @@ export class IncidentStep implements ChatStep {
         quickReplies: QUESTIONS.date.quickReplies,
       };
     }
+    if (date > todayInMuscat(this.now())) {
+      // BR-INC-09: an incident can't have happened after today. The API refuses it too.
+      return {
+        messages: [`${formatDate(date)} is after today. When did it happen?`],
+        quickReplies: QUESTIONS.date.quickReplies,
+      };
+    }
     this.pendingDate = date;
     this.asking = 'confirm-date';
     return { messages: [`So it happened on ${formatDate(date)}. Is that right?`], quickReplies: ['Yes', 'No, change it'] };
@@ -164,11 +176,14 @@ export class IncidentStep implements ChatStep {
 
   // Saves the fact (when the answer is one) and the customer's words. The fact goes first:
   // saving it twice on a retry changes nothing, while the message is only added once both work.
-  private async save(text: string, fact?: FactName, value?: string): Promise<void> {
+  // Returns the draft as the fact left it, so the step can read what the server worked out.
+  private async save(text: string, fact?: FactName, value?: string): Promise<Draft | undefined> {
+    let draft: Draft | undefined;
     if (fact && value !== undefined) {
-      await this.api.setFact(this.draftId, fact, value.trim());
+      draft = await this.api.setFact(this.draftId, fact, value.trim());
     }
     await this.api.addMessage(this.draftId, text);
+    return draft;
   }
 
   private answered(fact: FactName, value: string): ChatReply {

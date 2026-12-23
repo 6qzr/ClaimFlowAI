@@ -29,10 +29,13 @@ class FakeApi {
     this.messages.push(text);
     return this.draft;
   }
+  // What the server would work out for the policy on the incident date.
+  policyFlag: string | null = null;
+
   async setFact(_id: string, name: FactName, value: string): Promise<Draft> {
     if (this.down) throw new Error('API down');
     this.facts[name] = value;
-    return this.draft;
+    return { ...this.draft, policyFlag: this.policyFlag };
   }
 }
 
@@ -152,6 +155,38 @@ describe('IncidentStep', () => {
 
     expect(reply.messages[0]).toContain('may have expired');
     expect(reply.next).toBe('resume');
+  });
+
+  it('refuses a date after today and asks again (BR-INC-09)', async () => {
+    await step.start();
+    await step.handle('A car hit mine');
+
+    const reply = await step.handle('22/12/2026');
+
+    expect(reply.messages[0]).toBe('Tuesday, 22 December 2026 is after today. When did it happen?');
+    expect(api.facts.incident_date).toBeUndefined();
+  });
+
+  it('tells the customer when a person will check the policy, and carries on', async () => {
+    api.policyFlag = 'no active policy on incident date';
+    await step.start();
+    await step.handle('A car hit mine');
+    await step.handle('Yesterday');
+
+    const reply = await step.handle('Yes');
+
+    expect(reply.messages[0]).toContain('someone from our team will check your cover');
+    expect(reply.messages.at(-1)).toContain('Where did it happen?');
+  });
+
+  it('says nothing about the policy when it was in force', async () => {
+    await step.start();
+    await step.handle('A car hit mine');
+    await step.handle('Yesterday');
+
+    const reply = await step.handle('Yes');
+
+    expect(reply.messages).toEqual(['Where did it happen? A street, a car park or a landmark is enough.']);
   });
 
   it('saves the date only after the customer confirms it (BR-INC-02)', async () => {
