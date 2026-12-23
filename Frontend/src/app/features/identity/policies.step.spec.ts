@@ -13,8 +13,8 @@ describe('PoliciesStep', () => {
       { id: 'p5', policyNumber: 'AMN-POL-0005', productCode: 'basic', status: 'lapsed' },
     ]).start();
 
-    expect(reply.messages).toContain('AMN-POL-0001: comprehensive, active');
-    expect(reply.messages).toContain('AMN-POL-0005: basic, lapsed');
+    expect(reply.messages).toContain('AMN-POL-0001: Comprehensive, active');
+    expect(reply.messages).toContain('AMN-POL-0005: Basic, lapsed');
   });
 
   it('explains what to do when there is no policy (BR-ID-07)', async () => {

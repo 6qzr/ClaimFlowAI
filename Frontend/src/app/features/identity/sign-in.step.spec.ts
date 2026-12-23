@@ -7,6 +7,7 @@ import { normalizeMobile, OPTION_A, OPTION_B, SignInStep } from './sign-in.step'
 // Answers like the API: Ahmed's details and code 123456 work; everything else is a 400.
 class FakeApi {
   requests: StartRequest[] = [];
+  confirmCalls = 0;
   startStatus = 200;
   down = false;
 
@@ -22,6 +23,7 @@ class FakeApi {
   }
 
   async confirm(challengeId: string, code: string): Promise<SignedIn> {
+    this.confirmCalls++;
     if (challengeId !== 'c1' || code !== '123456') throw new HttpErrorResponse({ status: 400 });
     return { token: 't1', role: 'customer-full', expiresAt: '' };
   }
@@ -84,6 +86,27 @@ describe('SignInStep', () => {
 
     expect(session.token()).toBe('t1');
     expect(reply.next).toBe('resume');
+  });
+
+  it('a retry after sign-in goes on without sending the used code again', async () => {
+    afterSignIn.set('incident');
+    await optionA();
+    await step.handle('123456');
+
+    // The shell's "Try again" sends the same text when the next step failed to start.
+    const retry = await step.handle('123456');
+
+    expect(retry.next).toBe('incident');
+    expect(api.confirmCalls).toBe(1);
+  });
+
+  it('accepts a code typed with spaces', async () => {
+    await optionA();
+
+    const reply = await step.handle('123 456');
+
+    expect(session.token()).toBe('t1');
+    expect(reply.next).toBeDefined();
   });
 
   it('wrong details get the generic message and start again', async () => {

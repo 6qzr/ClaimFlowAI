@@ -13,7 +13,7 @@ const OTHER_WAY = 'Sign in another way';
 // The API gives this same answer for every failure, so nobody can test who is a customer (BR-ID-03).
 const GENERIC = "We couldn't verify those details. Check them and try again.";
 
-type Asking = 'method' | 'mobile' | 'licence' | 'policy' | 'code';
+type Asking = 'method' | 'mobile' | 'licence' | 'policy' | 'code' | 'done';
 
 // T1's step: checks who the customer is before anything else.
 //   Option A (BR-ID-01): mobile + licence number -> sees all of their own policies.
@@ -27,6 +27,8 @@ export class SignInStep implements ChatStep {
   private asking: Asking = 'method';
   private request: StartRequest = { method: 'A' };
   private challengeId = '';
+  // Where the chat goes after sign-in, kept so a retry goes to the same place.
+  private nextStep = '';
 
   constructor(
     private readonly api: IdentityApi = inject(IdentityApi),
@@ -68,7 +70,12 @@ export class SignInStep implements ChatStep {
       case 'code':
         if (answer.toLowerCase() === NEW_CODE.toLowerCase()) return this.sendCode();
         if (answer.toLowerCase() === OTHER_WAY.toLowerCase()) return this.start();
-        return this.confirm(answer);
+        // "123 456" -> "123456".
+        return this.confirm(answer.replace(/\s/g, ''));
+      case 'done':
+        // Already signed in: if the next step failed to start, "Try again" lands here.
+        // Never send the used code again; just go on to the next step.
+        return { messages: [], next: this.nextStep };
     }
   }
 
@@ -123,7 +130,9 @@ export class SignInStep implements ChatStep {
     try {
       const signedIn = await this.api.confirm(this.challengeId, code);
       this.session.signIn(signedIn.token);
-      return { messages: ["Thanks, you're signed in."], next: this.afterSignIn.take() };
+      this.nextStep = this.afterSignIn.take();
+      this.asking = 'done';
+      return { messages: ["Thanks, you're signed in."], next: this.nextStep };
     } catch (error) {
       if (hasStatus(error, 400)) {
         // A wrong, expired or used code all look the same (BR-ID-03). After 3 wrong tries the code is dead.

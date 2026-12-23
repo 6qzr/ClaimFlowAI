@@ -29,7 +29,7 @@ export class PoliciesStep implements ChatStep {
         policies.length === 1
           ? 'Here is your policy:'
           : `Here are your ${policies.length} policies:`,
-        ...policies.map((p) => `${p.policyNumber}: ${p.productCode}, ${p.status}`),
+        ...policies.map((p) => `${p.policyNumber}: ${productName(p.productCode)}, ${p.status}`),
         'What would you like to do next?',
       ],
       quickReplies: [REPORT, CONTINUE],
@@ -45,4 +45,9 @@ export class PoliciesStep implements ChatStep {
       quickReplies: [REPORT, CONTINUE],
     };
   }
+}
+
+// "comprehensive" -> "Comprehensive", the product names in BR-COV-01.
+function productName(code: string): string {
+  return code.charAt(0).toUpperCase() + code.slice(1);
 }
