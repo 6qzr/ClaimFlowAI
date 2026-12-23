@@ -1,66 +1,228 @@
 <div class="container">
 
-  <a [routerLink]="scenario === 'department'
-      ? '/personnel/department'
-      : '/personnel/supervisor'">
+  <!-- Return to the correct dashboard -->
+  <a
+    [routerLink]="scenario === 'department'
+        ? '/personnel/department'
+        : '/personnel/supervisor'"
+    [queryParams]="scenario === 'senior'
+        ? { scenario: 'senior' }
+        : {}">
     Back to Dashboard
   </a>
 
   <h1>Claim Details</h1>
 
+  <!-- Loading message -->
   @if (loading()) {
     <p>Loading claim details...</p>
   }
 
+  <!-- Claim loading error -->
   @if (error()) {
     <p class="error">{{ error() }}</p>
   }
 
+  <!-- Success message -->
+  @if (success()) {
+    <p class="success" role="status">
+      {{ success() }}
+    </p>
+  }
+
+  <!-- Workflow action error -->
+  @if (actionError()) {
+    <p class="error" role="alert">
+      {{ actionError() }}
+    </p>
+  }
+
   @if (claim(); as item) {
 
+    <!-- Claim information -->
     <div class="details">
 
       <h2>Claim Information</h2>
 
-      <p><strong>Reference:</strong> {{ item.claimReference }}</p>
+      <p>
+        <strong>Reference:</strong>
+        {{ item.claimReference }}
+      </p>
 
-      <p><strong>Status:</strong> {{ item.status }}</p>
+      <p>
+        <strong>Status:</strong>
+        {{ item.status }}
+      </p>
 
-      <p><strong>Incident Date:</strong> {{ item.incidentDate }}</p>
+      @if (item.isEscalated) {
+        <p>
+          <span class="escalated-status">
+            Escalated to Senior Supervisor
+          </span>
+        </p>
+      }
 
-      <p><strong>Location:</strong> {{ item.location }}</p>
+      <p>
+        <strong>Incident Date:</strong>
+        {{ item.incidentDate }}
+      </p>
 
-      <p><strong>Description:</strong> {{ item.description }}</p>
+      <p>
+        <strong>Location:</strong>
+        {{ item.location }}
+      </p>
+
+      <p>
+        <strong>Description:</strong>
+        {{ item.description }}
+      </p>
 
     </div>
 
+    <!-- Show actions only when they are available -->
+    @if (hasAvailableActions()) {
+
+      <section class="details">
+
+        <h2>Supervisor Actions</h2>
+
+        <label for="action-reason">Reason</label>
+
+        <textarea
+          id="action-reason"
+          #reasonInput
+          [value]="reason()"
+          (input)="reason.set(reasonInput.value)"
+          placeholder="Enter the reason for this action">
+        </textarea>
+
+        <div class="actions">
+
+          <!-- Start reviewing a received claim -->
+          @if (item.status === 'Received') {
+
+            <button
+              type="button"
+              [disabled]="actionDisabled()"
+              (click)="applyAction('StartReview')">
+              Start Review
+            </button>
+
+          }
+
+          <!-- Return for additional information -->
+          @if (item.status === 'SupervisorReview') {
+
+            <button
+              type="button"
+              [disabled]="actionDisabled()"
+              (click)="applyAction('Return')">
+              Return for Information
+            </button>
+
+          }
+
+          <!-- Escalate to the senior supervisor -->
+          @if (!item.isEscalated &&
+               (item.status === 'Received' ||
+                item.status === 'SupervisorReview')) {
+
+            <button
+              type="button"
+              [disabled]="actionDisabled()"
+              (click)="applyAction('Escalate')">
+              Escalate
+            </button>
+
+          }
+
+        </div>
+
+        @if (saving()) {
+          <p>Submitting action...</p>
+        }
+
+      </section>
+
+    }
+
+    <!-- Claim components -->
     <h2>Components</h2>
 
     <table>
+
       <thead>
         <tr>
+
           <th>Component</th>
           <th>Status</th>
+
+          @if (isSupervisor()) {
+            <th>Action</th>
+          }
+
         </tr>
       </thead>
 
       <tbody>
-        @for (component of item.components; track component.componentId) {
+
+        @for (component of item.components;
+              track component.componentId) {
+
           <tr>
+
             <td>{{ component.name }}</td>
+
             <td>{{ component.status }}</td>
+
+            <!-- Component forwarding action -->
+            @if (isSupervisor()) {
+
+              <td>
+
+                @if ((item.status === 'SupervisorReview' ||
+                      item.status === 'DepartmentalProcessing') &&
+                      component.status === 'PendingRouting') {
+
+                  <button
+                    type="button"
+                    [disabled]="actionDisabled()"
+                    (click)="applyAction(
+                      'Forward', component.componentId)">
+                    Forward
+                  </button>
+
+                } @else {
+
+                  —
+
+                }
+
+              </td>
+
+            }
+
           </tr>
+
         } @empty {
+
           <tr>
-            <td colspan="2">No components available.</td>
+            <td [attr.colspan]="isSupervisor() ? 3 : 2">
+              No components available.
+            </td>
           </tr>
+
         }
+
       </tbody>
+
     </table>
 
+    <!-- Claim documents and evidence -->
     <h2>Documents</h2>
 
     <table>
+
       <thead>
         <tr>
           <th>Document</th>
@@ -71,19 +233,28 @@
       </thead>
 
       <tbody>
+
         @for (document of item.documents; track $index) {
+
           <tr>
             <td>{{ document.name }}</td>
             <td>{{ document.fileName }}</td>
             <td>{{ document.status }}</td>
             <td>{{ document.reason }}</td>
           </tr>
+
         } @empty {
+
           <tr>
-            <td colspan="4">No documents available.</td>
+            <td colspan="4">
+              No documents available.
+            </td>
           </tr>
+
         }
+
       </tbody>
+
     </table>
 
   }

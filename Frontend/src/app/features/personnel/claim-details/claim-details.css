@@ -1,3 +1,4 @@
+/* Main page container */
 .container {
   max-width: 1100px;
   margin: auto;
@@ -6,6 +7,7 @@
   color: var(--color-ink);
 }
 
+/* Page headings */
 h1 {
   font-size: 30px;
   font-weight: 600;
@@ -18,7 +20,7 @@ h2 {
   margin-top: 24px;
 }
 
-/* Back button */
+/* Back to dashboard button */
 a {
   display: inline-block;
   padding: 12px 20px;
@@ -29,7 +31,7 @@ a {
   text-decoration: none;
 }
 
-/* Claim information card */
+/* Claim information and workflow cards */
 .details {
   background: var(--surface-card);
   border: var(--border-card);
@@ -45,6 +47,67 @@ a {
 
 .details p {
   line-height: 1.7;
+}
+
+/* Supervisor action buttons */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+button {
+  padding: 12px 20px;
+  background: var(--gradient-primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  box-shadow: var(--shadow-primary);
+  font-weight: 500;
+}
+
+button:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Reason input */
+label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 90px;
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--surface-card);
+  color: var(--color-ink);
+  font: inherit;
+  resize: vertical;
+}
+
+/* Escalated claim status */
+.escalated-status {
+  display: inline-block;
+  padding: 6px 12px;
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-pill);
+  font-weight: 500;
 }
 
 /* Components and documents tables */
@@ -65,7 +128,8 @@ th {
   font-weight: 600;
 }
 
-th, td {
+th,
+td {
   padding: 16px;
   text-align: left;
   border-bottom: 1px solid var(--color-line);
@@ -87,8 +151,17 @@ tbody tr:hover {
   border-radius: var(--radius-card);
 }
 
-/* Small screens */
+/* Success message */
+.success {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+  padding: 16px;
+  border-radius: var(--radius-card);
+}
+
+/* Responsive layout */
 @media (max-width: 600px) {
+
   .container {
     padding: var(--space-4);
   }
@@ -96,5 +169,17 @@ tbody tr:hover {
   table {
     display: block;
     overflow-x: auto;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+
+  .details {
+    padding: 16px;
   }
 }
