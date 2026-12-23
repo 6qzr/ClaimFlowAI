@@ -1,29 +1,33 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PersonnelApi, PersonnelQueueItem } from '../personnel-api';
 
 @Component({
   selector: 'app-department',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './department.html',
   styleUrl: './department.css'
 })
-export class Department {
+export class Department implements OnInit {
 
-  components = [
-    {
-      reference: 'CLM-001',
-      name: 'Vehicle damage',
-      status: 'In department'
-    },
-    {
-      reference: 'CLM-002',
-      name: 'Inspection',
-      status: 'Awaiting information'
-    },
-    {
-      reference: 'CLM-003',
-      name: 'Assessment',
-      status: 'Approved'
-    }
-  ];
+  private api = inject(PersonnelApi);
 
+  components = signal<PersonnelQueueItem[]>([]);
+  loading = signal(true);
+  error = signal('');
+
+  ngOnInit(): void {
+
+    // Get assignments for the department
+    this.api.getQueue('department').subscribe({
+      next: (data) => {
+        this.components.set(data);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('Unable to load components.');
+        this.loading.set(false);
+      }
+    });
+  }
 }

@@ -2,28 +2,48 @@
 
   <h1>Department Dashboard</h1>
 
-  <p>Total Components: {{ components.length }}</p>
+  <p>Total Components: {{ components().length }}</p>
 
   <h2>Department Worklist</h2>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Claim Reference</th>
-        <th>Component</th>
-        <th>Status</th>
-      </tr>
-    </thead>
+  @if (loading()) {
+    <p>Loading components...</p>
+  } @else if (error()) {
+    <p>{{ error() }}</p>
+  } @else {
 
-    <tbody>
-      @for (item of components; track $index) {
+    <table>
+      <thead>
         <tr>
-          <td>{{ item.reference }}</td>
-          <td>{{ item.name }}</td>
-          <td>{{ item.status }}</td>
+          <th>Claim Reference</th>
+          <th>Component</th>
+          <th>Status</th>
+          <th>Action</th>
         </tr>
-      }
-    </tbody>
-  </table>
+      </thead>
+
+      <tbody>
+        @for (item of components(); track item.componentId) {
+          <tr>
+            <td>{{ item.claimReference }}</td>
+            <td>{{ item.componentName }}</td>
+            <td>{{ item.status }}</td>
+            <td>
+              <a
+                [routerLink]="['/personnel/claims', item.claimReference]"
+                [queryParams]="{ scenario: 'department' }">
+                Open
+              </a>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">No components available.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+  }
 
 </div>
