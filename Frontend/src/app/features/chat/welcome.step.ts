@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CustomerSession } from '../../core/customer-session';
+import { AfterSignIn } from '../identity/after-sign-in';
 import { ChatReply, ChatStep } from './chat-step';
 
 // The first step: says what the assistant can do (people shouldn't have to guess)
@@ -9,6 +10,14 @@ export class WelcomeStep implements ChatStep {
 
   private readonly choices = ['Report an incident', 'Continue my report', 'Ask about my policy'];
   private readonly session = inject(CustomerSession);
+  private readonly afterSignIn = inject(AfterSignIn);
+
+  // The step each choice leads to.
+  private readonly nextStep: Record<string, string> = {
+    'Report an incident': 'incident',
+    'Continue my report': 'resume',
+    'Ask about my policy': 'policies',
+  };
 
   async start(): Promise<ChatReply> {
     return {
@@ -29,18 +38,12 @@ export class WelcomeStep implements ChatStep {
         quickReplies: this.choices,
       };
     }
-    // A signed-in customer goes straight to the incident step, or to their open reports.
-    if (this.session.isSignedIn() && choice === 'Report an incident') {
-      return { messages: [], next: 'incident' };
+    // A signed-in customer goes straight to their choice.
+    if (this.session.isSignedIn()) {
+      return { messages: [], next: this.nextStep[choice] };
     }
-    if (this.session.isSignedIn() && choice === 'Continue my report') {
-      return { messages: [], next: 'resume' };
-    }
-    // Everyone else starts with sign-in. When T1's sign-in step is registered,
-    // this becomes: return { messages: [], next: 'sign-in' };
-    return {
-      messages: ["Thanks. First I need to check who you are, but sign-in isn't connected yet."],
-      quickReplies: this.choices,
-    };
+    // Everyone else signs in first (T1); the sign-in step then goes on to the choice.
+    this.afterSignIn.set(this.nextStep[choice]);
+    return { messages: [], next: 'sign-in' };
   }
 }
