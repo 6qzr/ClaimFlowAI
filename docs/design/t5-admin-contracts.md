@@ -133,19 +133,21 @@ T3's checklist still reads its list from code. Moving it to these rules is a fol
 
 ## 5. Metrics
 
-GET /api/admin/metrics?from=2026-12-01&to=2026-12-31&department=vehicle_assessment
+GET /api/admin/metrics?from=2026-12-01&to=2026-12-31&department=vehicle_assessment&category=windscreen
 
-All three filters are optional. Dates are Oman dates of submission. `from` after `to` gives 400.
+All four filters are optional. Dates are Oman dates of submission. `from` after `to` gives 400.
 
 ```json
 {
   "openClaims": 1,
   "byCategory": { "windscreen": 1 },
   "byDepartment": { "vehicle_assessment": 1 },
-  "byAge": { "0-2 days": 1, "3-7 days": 0, "8-14 days": 0, "over 14 days": 0 }
+  "byAge": { "0-2 days": 1, "3-7 days": 0, "8-14 days": 0, "over 14 days": 0 },
+  "byDay": { "2026-12-23": 1 },
+  "bySupervisor": { "Sara": 1 }
 }
 ```
 
 Drafts are not counted. Nothing closes a claim yet, so every submitted claim is open.
-Awaiting information, escalations and workload per supervisor wait for T4's statuses.
+Awaiting information and escalations wait for T4's claim statuses.
 A claim with several categories counts once in each, and once per department.
