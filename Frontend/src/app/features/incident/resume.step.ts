@@ -36,6 +36,7 @@ export class ResumeStep implements ChatStep {
           : `You have ${drafts.length} reports in progress, the most recent first. Which one would you like to continue?`,
       ],
       quickReplies: this.buttons(),
+      equalReplies: true,
     };
   }
 
@@ -47,7 +48,7 @@ export class ResumeStep implements ChatStep {
     }
     const chosen = [...this.choices].find(([label]) => label.toLowerCase() === answer);
     if (!chosen) {
-      return { messages: ['Please choose one of the reports below, or start a new one.'], quickReplies: this.buttons() };
+      return { messages: ['Please choose one of the reports below, or start a new one.'], quickReplies: this.buttons(), equalReplies: true };
     }
     this.toResume.choose(chosen[1]);
     return { messages: [], next: 'incident' };

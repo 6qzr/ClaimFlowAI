@@ -384,6 +384,44 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("category_code");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_claim_components");
+
+                    b.HasIndex("CategoryCode")
+                        .HasDatabaseName("ix_claim_components_category_code");
+
+                    b.HasIndex("ClaimId", "CategoryCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_claim_components_claim_id_category_code");
+
+                    b.ToTable("claim_components", (string)null);
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1533,6 +1571,25 @@ namespace ClaimFlow.Api.Migrations
                         .HasConstraintName("fk_claim_assignments_departments_department_code");
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimComponent", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.ClaimCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_claim_components_claim_categories_category_code");
+
+                    b.HasOne("ClaimFlow.Api.Models.Claim", "Claim")
+                        .WithMany("Components")
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_claim_components_claims_claim_id");
+
+                    b.Navigation("Claim");
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimDocument", b =>
                 {
                     b.HasOne("ClaimFlow.Api.Models.Claim", "Claim")
@@ -1702,6 +1759,8 @@ namespace ClaimFlow.Api.Migrations
 
             modelBuilder.Entity("ClaimFlow.Api.Models.Claim", b =>
                 {
+                    b.Navigation("Components");
+
                     b.Navigation("Facts");
 
                     b.Navigation("Messages");

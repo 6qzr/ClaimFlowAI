@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { CurrentDraft } from './current-draft';
 import { DraftToResume } from './draft-to-resume';
 import { Draft, FactName, IncidentApi } from './incident-api';
 import { IncidentStep } from './incident.step';
@@ -45,11 +46,13 @@ describe('IncidentStep', () => {
   let api: FakeApi;
   let step: IncidentStep;
   let toResume: DraftToResume;
+  let current: CurrentDraft;
 
   beforeEach(async () => {
     api = new FakeApi();
     toResume = new DraftToResume();
-    step = new IncidentStep(api as unknown as IncidentApi, now, toResume);
+    current = new CurrentDraft();
+    step = new IncidentStep(api as unknown as IncidentApi, now, toResume, current);
   });
 
   function savedDraft(facts: Partial<Record<FactName, string>>, state = 'Confirmed'): Draft {
@@ -224,12 +227,13 @@ describe('IncidentStep', () => {
     expect(summary.quickReplies?.[0]).toBe('Looks right');
   });
 
-  it('finishes when the customer says the summary looks right', async () => {
+  it('hands the draft to the components step when the summary looks right', async () => {
     await answerAll();
 
     const reply = await step.handle('Looks right');
 
-    expect(reply.messages[0]).toContain('your report is saved');
+    expect(reply.next).toBe('components');
+    expect(current.id).toBe('d1');
   });
 
   it('stays on the same question when saving fails, so "Try again" works', async () => {

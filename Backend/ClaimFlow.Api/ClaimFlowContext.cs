@@ -35,6 +35,9 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     // T4: personnel assignments
     public DbSet<ClaimAssignment> ClaimAssignments => Set<ClaimAssignment>();
 
+    // T2: the parts of a claim the customer confirmed
+    public DbSet<ClaimComponent> ClaimComponents => Set<ClaimComponent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Loads every IEntityTypeConfiguration class in Configurations/.

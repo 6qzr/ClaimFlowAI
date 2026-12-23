@@ -30,4 +30,7 @@ public class Claim
     public List<IncidentFact> Facts { get; set; } = [];
 
     public List<IncidentMessage> Messages { get; set; } = [];
+
+    // What was damaged, as the customer confirmed it (BR-INC-04).
+    public List<ClaimComponent> Components { get; set; } = [];
 }

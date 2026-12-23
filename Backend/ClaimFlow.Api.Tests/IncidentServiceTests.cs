@@ -1,3 +1,4 @@
+using ClaimFlow.Api.DTOs;
 using ClaimFlow.Api.Repositories;
 using ClaimFlow.Api.Services;
 using Microsoft.Data.Sqlite;
@@ -245,5 +246,56 @@ public class IncidentServiceTests : IDisposable
         var chosen = await service.SetPolicyAsync(draft.Id, Policy1);
 
         Assert.Equal(SessionCustomer.NoActivePolicy, chosen!.PolicyFlag);
+    }
+
+    [Fact]
+    public async Task Lists_switched_on_categories_with_other_uncertain_last()
+    {
+        using (var db = NewContext())
+        {
+            (await db.ClaimCategories.FindAsync("flood"))!.IsActive = false;
+            await db.SaveChangesAsync();
+        }
+
+        var categories = await ServiceFor("customer-a").ListCategoriesAsync();
+
+        Assert.DoesNotContain(categories, c => c.Code == "flood");
+        Assert.Equal("other_uncertain", categories[^1].Code);
+        Assert.Equal(new CategoryResponse("fire", "Fire"), categories[0]);
+    }
+
+    [Fact]
+    public async Task Saves_the_components_and_replaces_them_when_the_customer_changes_their_mind()
+    {
+        var service = ServiceFor("customer-a");
+        var draft = await service.CreateDraftAsync();
+
+        var first = await service.SetComponentsAsync(draft.Id, ["windscreen", "theft", "windscreen"]);
+        Assert.Equal(["theft", "windscreen"], first!.Components.Order());
+
+        var changed = await ServiceFor("customer-a").SetComponentsAsync(draft.Id, ["windscreen", "fire"]);
+        Assert.Equal(["fire", "windscreen"], changed!.Components.Order());
+
+        var resumed = await ServiceFor("customer-a").GetDraftAsync(draft.Id);
+        Assert.Equal(["fire", "windscreen"], resumed!.Components.Order());
+    }
+
+    [Fact]
+    public async Task Components_of_someone_elses_draft_are_not_changed()
+    {
+        var draft = await ServiceFor("customer-a").CreateDraftAsync();
+
+        Assert.Null(await ServiceFor("customer-b").SetComponentsAsync(draft.Id, ["fire"]));
+    }
+
+    [Theory]
+    [InlineData("", "Choose at least one thing that was damaged.")]
+    [InlineData("windscreen,boat", "Unknown claim category: boat.")]
+    [InlineData("windscreen,other_uncertain", null)]
+    public void Refuses_an_empty_or_unknown_component_list(string codes, string? problem)
+    {
+        var list = codes.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal(problem, IncidentService.ComponentsProblem(list, ["windscreen", "other_uncertain"]));
     }
 }

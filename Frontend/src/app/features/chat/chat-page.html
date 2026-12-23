@@ -41,7 +41,7 @@
     @if (chat.quickReplies().length > 0) {
       <div class="quick-replies">
         @for (reply of chat.quickReplies(); track reply; let first = $first) {
-          <button type="button" class="quick-reply" [class.primary]="first" (click)="chat.send(reply)">
+          <button type="button" class="quick-reply" [class.primary]="first && chat.firstReplyIsMain()" (click)="chat.send(reply)">
             {{ reply }}
           </button>
         }

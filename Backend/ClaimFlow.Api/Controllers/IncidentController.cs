@@ -74,6 +74,29 @@ public class IncidentController(IncidentService incidents) : ControllerBase
         return draft == null ? NotFound() : Ok(draft);
     }
 
+    // The categories a customer can choose as components: T5's list, switched-on ones only.
+    [HttpGet("/api/incidents/categories")]
+    [ProducesResponseType<List<CategoryResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<CategoryResponse>>> ListCategories() => await incidents.ListCategoriesAsync();
+
+    // What was damaged (BR-INC-04). The list replaces the previous one.
+    [HttpPut("{id:guid}/components")]
+    [ProducesResponseType<DraftResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DraftResponse>> SetComponents(Guid id, SetComponentsRequest request)
+    {
+        var codes = request.CategoryCodes ?? [];
+        var active = (await incidents.ListCategoriesAsync()).Select(c => c.Code);
+        if (IncidentService.ComponentsProblem(codes, active) is { } problem)
+        {
+            return Problem(problem, statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var draft = await incidents.SetComponentsAsync(id, codes);
+        return draft == null ? NotFound() : Ok(draft);
+    }
+
     // Option A: the customer picks one of their policies. Option B's draft already has its one.
     [HttpPut("{id:guid}/policy")]
     [ProducesResponseType<DraftResponse>(StatusCodes.Status200OK)]

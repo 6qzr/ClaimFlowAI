@@ -1,0 +1,110 @@
+import { CurrentDraft } from './current-draft';
+import { Category, Draft, IncidentApi } from './incident-api';
+import { ComponentsStep } from './components.step';
+
+// Records what the step saves, and can fail like a real API.
+class FakeApi {
+  saved: string[][] = [];
+  messages: string[] = [];
+  down = false;
+  categories: Category[] = [
+    { code: 'theft', name: 'Theft' },
+    { code: 'windscreen', name: 'Windscreen' },
+    { code: 'other_uncertain', name: 'Other / uncertain' },
+  ];
+
+  async listCategories(): Promise<Category[]> {
+    return this.categories;
+  }
+  async setComponents(_id: string, codes: string[]): Promise<Draft> {
+    if (this.down) throw new Error('API down');
+    this.saved.push(codes);
+    return { id: 'd1', status: 'Draft', policyId: null, facts: [], components: codes };
+  }
+  async addMessage(_id: string, text: string): Promise<Draft> {
+    this.messages.push(text);
+    return { id: 'd1', status: 'Draft', policyId: null, facts: [] };
+  }
+}
+
+describe('ComponentsStep', () => {
+  let api: FakeApi;
+  let current: CurrentDraft;
+  let step: ComponentsStep;
+
+  beforeEach(() => {
+    api = new FakeApi();
+    current = new CurrentDraft();
+    current.set('d1');
+    step = new ComponentsStep(api as unknown as IncidentApi, current);
+  });
+
+  it('offers every category, without the finish buttons until one is chosen', async () => {
+    const reply = await step.start();
+
+    expect(reply.messages[0]).toBe('What was damaged? Choose everything that applies, one at a time.');
+    expect(reply.quickReplies).toEqual(['Theft', 'Windscreen', 'Other / uncertain']);
+    // No category should look like the recommended answer.
+    expect(reply.equalReplies).toBe(true);
+  });
+
+  it('saves each choice and offers only what is left', async () => {
+    await step.start();
+
+    const reply = await step.handle('Windscreen');
+
+    expect(api.saved).toEqual([['windscreen']]);
+    expect(reply.messages[0]).toBe('Added: Windscreen. Anything else?');
+    expect(reply.quickReplies).toEqual(['Theft', 'Other / uncertain', "That's all", 'Start over']);
+  });
+
+  it('sums up the choices and moves on', async () => {
+    await step.start();
+    await step.handle('windscreen');
+    await step.handle('Theft');
+
+    const reply = await step.handle("That's all");
+
+    expect(api.saved.at(-1)).toEqual(['windscreen', 'theft']);
+    expect(reply.messages[0]).toBe('Thanks. Your report covers: Windscreen, Theft.');
+  });
+
+  it('tells the customer a person will look at "Other / uncertain" (BR-COV-03)', async () => {
+    await step.start();
+    await step.handle('Other / uncertain');
+
+    const reply = await step.handle("That's all");
+
+    expect(reply.messages).toContain("Someone from our team will look at the part you weren't sure about.");
+  });
+
+  it('needs at least one choice before moving on (BR-INC-06)', async () => {
+    await step.start();
+    await step.handle('Windscreen');
+    await step.handle('Start over');
+
+    const reply = await step.handle("That's all");
+
+    expect(reply.messages[0]).toBe('Choose at least one thing that was damaged.');
+  });
+
+  it('shows what a resumed report already has', async () => {
+    current.set('d1', ['theft']);
+
+    const reply = await step.start();
+
+    expect(reply.messages[1]).toBe('So far: Theft.');
+    expect(reply.quickReplies?.[0]).toBe('Windscreen');
+  });
+
+  it('keeps the choice unsaved when the API fails, so "Try again" repeats it', async () => {
+    await step.start();
+    api.down = true;
+
+    await expect(step.handle('Theft')).rejects.toThrow('API down');
+
+    api.down = false;
+    const retry = await step.handle('Theft');
+    expect(retry.messages[0]).toBe('Added: Theft. Anything else?');
+  });
+});

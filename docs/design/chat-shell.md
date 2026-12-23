@@ -62,6 +62,7 @@ provideChatStep(() => new SignInStep()),
 | `policies` | T1 | Done: "Ask about my policy" lists the policies the session may see |
 | `incident` | T2 | Done: what happened, when (confirmed, BR-INC-02), where, then a summary to change |
 | `resume` | T2 | Done: "Continue my report" lists open drafts; the chosen one continues at its first missing answer |
+| `components` | T2 | Done: after the summary, the customer taps what was damaged, one category at a time; each tap is saved |
 | `documents` | T3 | To do |
 
 ## Passing data between steps

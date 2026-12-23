@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { ChatReply, ChatStep } from '../chat/chat-step';
+import { CurrentDraft } from './current-draft';
 import { DraftToResume } from './draft-to-resume';
 import { Draft, FactName, IncidentApi } from './incident-api';
 import { formatDate, resolveIncidentDate, todayInMuscat } from './incident-date';
@@ -9,7 +10,8 @@ type Question = 'description' | 'date' | 'confirm-date' | 'location' | 'summary'
 
 const QUESTIONS: Record<'description' | 'date' | 'location', ChatReply> = {
   description: { messages: ['What happened? Tell me in your own words.'] },
-  date: { messages: ['When did it happen?'], quickReplies: ['Today', 'Yesterday'] },
+  // Neither day is more likely, so neither button looks recommended.
+  date: { messages: ['When did it happen?'], quickReplies: ['Today', 'Yesterday'], equalReplies: true },
   location: { messages: ['Where did it happen? A street, a car park or a landmark is enough.'] },
 };
 
@@ -48,6 +50,7 @@ export class IncidentStep implements ChatStep {
     private readonly api: IncidentApi = inject(IncidentApi),
     private readonly now: () => Date = () => new Date(),
     private readonly toResume: DraftToResume = inject(DraftToResume),
+    private readonly current: CurrentDraft = inject(CurrentDraft),
   ) {}
 
   async start(): Promise<ChatReply> {
@@ -65,6 +68,7 @@ export class IncidentStep implements ChatStep {
 
     // The app keeps one instance of each step, so every report starts from nothing.
     this.draftId = draft.id;
+    this.current.set(draft.id, draft.components ?? []);
     this.asking = 'description';
     this.editing = false;
     this.pendingDate = '';
@@ -133,6 +137,7 @@ export class IncidentStep implements ChatStep {
         ...question.messages,
       ],
       quickReplies: question.quickReplies,
+      equalReplies: question.equalReplies,
     };
   }
 
@@ -143,6 +148,7 @@ export class IncidentStep implements ChatStep {
       return {
         messages: ["I couldn't read that date. Choose an option, or type it like 20/12/2026."],
         quickReplies: QUESTIONS.date.quickReplies,
+        equalReplies: true,
       };
     }
     if (date > todayInMuscat(this.now())) {
@@ -150,6 +156,7 @@ export class IncidentStep implements ChatStep {
       return {
         messages: [`${formatDate(date)} is after today. When did it happen?`],
         quickReplies: QUESTIONS.date.quickReplies,
+        equalReplies: true,
       };
     }
     this.pendingDate = date;
@@ -161,10 +168,8 @@ export class IncidentStep implements ChatStep {
     await this.save(text);
     if (text === LOOKS_RIGHT) {
       this.asking = 'done';
-      // Components (#118) come next; until then the conversation ends here.
-      return {
-        messages: ["Thanks, your report is saved. Next you'll choose what was damaged, but that part isn't connected yet."],
-      };
+      // The components step (#118) asks what was damaged.
+      return { messages: [], next: 'components' };
     }
     const change = CHANGES[text];
     if (!change) {
