@@ -50,6 +50,18 @@ describe('IncidentApi', () => {
     expect(await loaded).toEqual(draft);
   });
 
+  it('lists the categories and saves the components', async () => {
+    const list = api.listCategories();
+    backend.expectOne({ method: 'GET', url: `${environment.apiBaseUrl}/api/incidents/categories` }).flush([{ code: 'fire', name: 'Fire' }]);
+    expect(await list).toEqual([{ code: 'fire', name: 'Fire' }]);
+
+    const saved = api.setComponents('d1', ['fire']);
+    const call = backend.expectOne({ method: 'PUT', url: `${base}/d1/components` });
+    expect(call.request.body).toEqual({ categoryCodes: ['fire'] });
+    call.flush(draft);
+    await saved;
+  });
+
   it('rejects when the API fails, so the chat can offer "Try again"', async () => {
     const created = api.createDraft();
     backend.expectOne(base).flush(null, { status: 503, statusText: 'Unavailable' });

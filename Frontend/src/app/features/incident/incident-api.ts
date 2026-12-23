@@ -11,6 +11,14 @@ export interface Draft {
   // Why a person must check the policy (BR-POL-03, BR-POL-05); null when it was in force.
   policyFlag?: string | null;
   facts: { name: FactName; value: string | null; state: string }[];
+  // Category codes of the confirmed components (BR-INC-04).
+  components?: string[];
+}
+
+// A category the customer can choose as a component.
+export interface Category {
+  code: string;
+  name: string;
 }
 
 // One open draft in the "Continue my report" list. description is null until the customer gives one.
@@ -47,6 +55,16 @@ export class IncidentApi {
   // Keeps the customer's words in the draft's conversation.
   addMessage(draftId: string, text: string): Promise<Draft> {
     return firstValueFrom(this.http.post<Draft>(`${this.drafts}/${draftId}/messages`, { text }));
+  }
+
+  // T5's switched-on categories, "Other / uncertain" last.
+  listCategories(): Promise<Category[]> {
+    return firstValueFrom(this.http.get<Category[]>(`${environment.apiBaseUrl}/api/incidents/categories`));
+  }
+
+  // The full list of components; it replaces the previous one. 400 when empty or unknown.
+  setComponents(draftId: string, categoryCodes: string[]): Promise<Draft> {
+    return firstValueFrom(this.http.put<Draft>(`${this.drafts}/${draftId}/components`, { categoryCodes }));
   }
 
   setFact(draftId: string, name: FactName, value: string): Promise<Draft> {

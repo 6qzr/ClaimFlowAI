@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { ChatReply, ChatStep } from '../chat/chat-step';
+import { CurrentDraft } from './current-draft';
 import { DraftToResume } from './draft-to-resume';
 import { Draft, FactName, IncidentApi } from './incident-api';
 import { formatDate, resolveIncidentDate, todayInMuscat } from './incident-date';
@@ -48,6 +49,7 @@ export class IncidentStep implements ChatStep {
     private readonly api: IncidentApi = inject(IncidentApi),
     private readonly now: () => Date = () => new Date(),
     private readonly toResume: DraftToResume = inject(DraftToResume),
+    private readonly current: CurrentDraft = inject(CurrentDraft),
   ) {}
 
   async start(): Promise<ChatReply> {
@@ -65,6 +67,7 @@ export class IncidentStep implements ChatStep {
 
     // The app keeps one instance of each step, so every report starts from nothing.
     this.draftId = draft.id;
+    this.current.set(draft.id, draft.components ?? []);
     this.asking = 'description';
     this.editing = false;
     this.pendingDate = '';
@@ -161,10 +164,8 @@ export class IncidentStep implements ChatStep {
     await this.save(text);
     if (text === LOOKS_RIGHT) {
       this.asking = 'done';
-      // Components (#118) come next; until then the conversation ends here.
-      return {
-        messages: ["Thanks, your report is saved. Next you'll choose what was damaged, but that part isn't connected yet."],
-      };
+      // The components step (#118) asks what was damaged.
+      return { messages: [], next: 'components' };
     }
     const change = CHANGES[text];
     if (!change) {
