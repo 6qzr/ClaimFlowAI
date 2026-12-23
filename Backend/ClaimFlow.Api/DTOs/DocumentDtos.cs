@@ -24,7 +24,7 @@ public record ChecklistItemResponse(
     bool Complete,
     List<ChecklistDocument> Documents);
 
-public record ChecklistDocument(Guid Id, int CurrentVersion, string Status, string? Reason);
+public record ChecklistDocument(Guid Id, string DocumentTypeCode, int CurrentVersion, string Status, string? Reason);
 
 // Either the checklist, or why it couldn't be built (unknown_category).
 public record ChecklistResult(List<ChecklistItemResponse>? Items, string? ErrorCode);

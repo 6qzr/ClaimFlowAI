@@ -111,7 +111,7 @@ public class DocumentService(IDocumentRepository documents, IDocumentStorage sto
                     minFiles,
                     g.Max(r => r.MaxFiles),
                     usable >= minFiles,
-                    [.. docs.Select(d => new ChecklistDocument(d.Id, d.CurrentVersion, d.Status.ToString(), d.Reason))]);
+                    [.. docs.Select(d => new ChecklistDocument(d.Id, d.DocumentTypeCode, d.CurrentVersion, d.Status.ToString(), d.Reason))]);
             })
             .ToList();
 

@@ -17,6 +17,8 @@ export class ChatService {
   readonly quickReplies = signal<string[]>([]);
   // False when the step said its quick replies are equal (ChatReply.equalReplies).
   readonly firstReplyIsMain = signal(true);
+  // True when the step is waiting for a file (ChatReply.attach).
+  readonly attach = signal(false);
   // True while a step is working (the page shows the typing dots and blocks sending).
   readonly busy = signal(false);
 
@@ -31,6 +33,13 @@ export class ChatService {
     }
     const message = this.add('customer', trimmed);
     await this.handle(message);
+  }
+
+  async sendFile(file: File): Promise<void> {
+    if (!this.attach() || this.busy()) {
+      return;
+    }
+    await this.handle(this.add('customer', file.name, file));
   }
 
   // Only the customer's latest message can be sent again, and only while the conversation is
@@ -60,15 +69,21 @@ export class ChatService {
     // Kept so they can come back if the step fails: the customer may want to choose again.
     const offered = this.quickReplies();
     const firstIsMain = this.firstReplyIsMain();
+    const attach = this.attach();
     this.quickReplies.set([]);
+    this.attach.set(false);
     this.busy.set(true);
     try {
-      const reply = await this.current.handle(message.text);
+      const reply =
+        message.file && this.current.handleFile
+          ? await this.current.handleFile(message.file)
+          : await this.current.handle(message.text);
       await this.apply(reply);
     } catch {
       this.setStatus(message.id, 'failed');
       this.quickReplies.set(offered);
       this.firstReplyIsMain.set(firstIsMain);
+      this.attach.set(attach);
     } finally {
       this.busy.set(false);
     }
@@ -94,13 +109,14 @@ export class ChatService {
     }
     this.quickReplies.set(reply.quickReplies ?? []);
     this.firstReplyIsMain.set(!reply.equalReplies);
+    this.attach.set(reply.attach ?? false);
     if (reply.next) {
       await this.runStep(reply.next);
     }
   }
 
-  private add(author: ChatMessage['author'], text: string): ChatMessage {
-    const message: ChatMessage = { id: this.nextId++, author, text, status: 'sent' };
+  private add(author: ChatMessage['author'], text: string, file?: File): ChatMessage {
+    const message: ChatMessage = { id: this.nextId++, author, text, status: 'sent', file };
     if (author === 'customer') {
       message.stepId = this.current?.id;
     }
