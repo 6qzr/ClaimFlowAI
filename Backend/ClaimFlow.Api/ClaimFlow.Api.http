@@ -324,3 +324,62 @@ GET {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.bo
 Authorization: Bearer {{token}}
 
 ###
+
+### Submission and receipt demo (T3). Uses createDraft and uploadReport above.
+
+# First confirm the three facts and the component a claim needs.
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/facts/incident_date
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "value": "2026-12-20" }
+
+###
+
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/facts/location
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "value": "City Centre Muscat" }
+
+###
+
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/facts/description
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "value": "The car was stolen from the car park" }
+
+###
+
+PUT {{ClaimFlow.Api_HostAddress}}/api/incidents/drafts/{{createDraft.response.body.$.id}}/components
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "categoryCodes": ["theft"] }
+
+###
+
+# The vehicle registration is missing: 409 documents_missing.
+POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/submission
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+###
+
+# With an exception and a reason: 200 with the reference. Send it again: the same reference.
+POST {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/submission
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "exceptionRequested": true, "exceptionReason": "The registration was in the stolen car" }
+
+###
+
+# The receipt: reference, status and time.
+GET {{ClaimFlow.Api_HostAddress}}/api/documents/claims/{{createDraft.response.body.$.id}}/submission
+Authorization: Bearer {{token}}
+
+###

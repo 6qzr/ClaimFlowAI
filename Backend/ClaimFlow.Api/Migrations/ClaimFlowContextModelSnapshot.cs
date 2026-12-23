@@ -23,6 +23,8 @@ namespace ClaimFlow.Api.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("claim_reference_seq");
+
             modelBuilder.Entity("ClaimFlow.Api.Models.ChecklistRule", b =>
                 {
                     b.Property<string>("CategoryCode")
@@ -228,6 +230,10 @@ namespace ClaimFlow.Api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("policy_id");
 
+                    b.Property<string>("Reference")
+                        .HasColumnType("text")
+                        .HasColumnName("reference");
+
                     b.Property<string>("ReporterId")
                         .IsRequired()
                         .HasColumnType("text")
@@ -243,6 +249,10 @@ namespace ClaimFlow.Api.Migrations
 
                     b.HasIndex("PolicyId")
                         .HasDatabaseName("ix_claims_policy_id");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ix_claims_reference");
 
                     b.ToTable("claims", (string)null);
                 });
@@ -484,6 +494,35 @@ namespace ClaimFlow.Api.Migrations
                         .HasName("pk_claim_events");
 
                     b.ToTable("claim_events", (string)null);
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimSubmission", b =>
+                {
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<string>("ExceptionReason")
+                        .HasColumnType("text")
+                        .HasColumnName("exception_reason");
+
+                    b.Property<bool>("ExceptionRequested")
+                        .HasColumnType("boolean")
+                        .HasColumnName("exception_requested");
+
+                    b.Property<DateTimeOffset>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<string>("SubmittedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("submitted_by");
+
+                    b.HasKey("ClaimId")
+                        .HasName("pk_claim_submissions");
+
+                    b.ToTable("claim_submissions", (string)null);
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.Company", b =>
@@ -1670,6 +1709,16 @@ namespace ClaimFlow.Api.Migrations
                         .HasConstraintName("fk_claim_documents_claims_claim_id");
 
                     b.Navigation("Claim");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimSubmission", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Claim", null)
+                        .WithOne()
+                        .HasForeignKey("ClaimFlow.Api.Models.ClaimSubmission", "ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_claim_submissions_claims_claim_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>

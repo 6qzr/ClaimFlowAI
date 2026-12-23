@@ -22,6 +22,7 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
     public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
+    public DbSet<ClaimSubmission> ClaimSubmissions => Set<ClaimSubmission>();
 
     // T1: identity, vehicles and policies
     public DbSet<Customer> Customers => Set<Customer>();
@@ -47,6 +48,13 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
 
         // Needed for the "no overlapping policy dates" rule (see the AddIdentity migration).
         modelBuilder.HasPostgresExtension("btree_gist");
+
+        // Numbers for claim references (BR-WF-01). Only PostgreSQL has sequences; the tests
+        // run on SQLite.
+        if (Database.IsNpgsql())
+        {
+            modelBuilder.HasSequence("claim_reference_seq");
+        }
 
         // T1 demo data: customers, vehicles and policies (Data/IdentitySeed.cs).
         IdentitySeed.Apply(modelBuilder);
