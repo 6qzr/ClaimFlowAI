@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ClaimFlow.Api.Migrations
 {
     [DbContext(typeof(ClaimFlowContext))]
-    [Migration("20261223104452_AddClaimSubmission")]
-    partial class AddClaimSubmission
+    [Migration("20261223103950_AddEventsAndNotifications")]
+    partial class AddEventsAndNotifications
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -25,8 +25,6 @@ namespace ClaimFlow.Api.Migrations
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
-
-            modelBuilder.HasSequence("claim_reference_seq");
 
             modelBuilder.Entity("ClaimFlow.Api.Models.ChecklistRule", b =>
                 {
@@ -233,10 +231,6 @@ namespace ClaimFlow.Api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("policy_id");
 
-                    b.Property<string>("Reference")
-                        .HasColumnType("text")
-                        .HasColumnName("reference");
-
                     b.Property<string>("ReporterId")
                         .IsRequired()
                         .HasColumnType("text")
@@ -252,10 +246,6 @@ namespace ClaimFlow.Api.Migrations
 
                     b.HasIndex("PolicyId")
                         .HasDatabaseName("ix_claims_policy_id");
-
-                    b.HasIndex("Reference")
-                        .IsUnique()
-                        .HasDatabaseName("ix_claims_reference");
 
                     b.ToTable("claims", (string)null);
                 });
@@ -473,33 +463,30 @@ namespace ClaimFlow.Api.Migrations
                     b.ToTable("claim_documents", (string)null);
                 });
 
-            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimSubmission", b =>
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimEvent", b =>
                 {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
                     b.Property<Guid>("ClaimId")
                         .HasColumnType("uuid")
                         .HasColumnName("claim_id");
 
-                    b.Property<string>("ExceptionReason")
-                        .HasColumnType("text")
-                        .HasColumnName("exception_reason");
-
-                    b.Property<bool>("ExceptionRequested")
-                        .HasColumnType("boolean")
-                        .HasColumnName("exception_requested");
-
-                    b.Property<DateTimeOffset>("SubmittedAt")
+                    b.Property<DateTimeOffset>("ReceivedAt")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("submitted_at");
+                        .HasColumnName("received_at");
 
-                    b.Property<string>("SubmittedBy")
+                    b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("submitted_by");
+                        .HasColumnName("type");
 
-                    b.HasKey("ClaimId")
-                        .HasName("pk_claim_submissions");
+                    b.HasKey("Id")
+                        .HasName("pk_claim_events");
 
-                    b.ToTable("claim_submissions", (string)null);
+                    b.ToTable("claim_events", (string)null);
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.Company", b =>
@@ -827,6 +814,50 @@ namespace ClaimFlow.Api.Migrations
                         .HasDatabaseName("ix_incident_messages_claim_id_seq");
 
                     b.ToTable("incident_messages", (string)null);
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("RecipientId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("recipient_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notifications");
+
+                    b.HasIndex("EventId", "RecipientId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notifications_event_id_recipient_id");
+
+                    b.ToTable("notifications", (string)null);
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.OtpChallenge", b =>
@@ -1642,16 +1673,6 @@ namespace ClaimFlow.Api.Migrations
                         .HasConstraintName("fk_claim_documents_claims_claim_id");
 
                     b.Navigation("Claim");
-                });
-
-            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimSubmission", b =>
-                {
-                    b.HasOne("ClaimFlow.Api.Models.Claim", null)
-                        .WithOne()
-                        .HasForeignKey("ClaimFlow.Api.Models.ClaimSubmission", "ClaimId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_claim_submissions_claims_claim_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>

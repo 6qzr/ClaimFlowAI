@@ -5,7 +5,7 @@ Owner: T5
 Status: Draft
 
 This document describes the settings API and the event endpoint.
-Both work today. The event endpoint is a stub and saves nothing yet.
+Both work today. The event endpoint saves events and fills the customer inbox.
 
 ## 1. Settings API
 
@@ -62,22 +62,38 @@ POST /api/admin/events
 
 ```json
 {
-  "type": "claim.received",
-  "claimId": "6f1c2b9e-0000-4000-8000-000000000001"
-}
-```
-
-Answer: 202 Accepted
-
-```json
-{
   "eventId": "a3d1c2e4-0000-4000-8000-000000000002",
   "type": "claim.received",
   "claimId": "6f1c2b9e-0000-4000-8000-000000000001"
 }
 ```
 
-An empty `type` gives 400.
+The sender picks `eventId`. The answer repeats the request.
+
+| Result | When |
+|---|---|
+| 202 | Saved. The customer gets a notification (not for `component.routed`) |
+| 200 | This `eventId` was already received. Nothing changes |
+| 400 | Unknown `type` or missing `eventId` |
+| 404 | The claim does not exist |
+
+### Inbox
+
+GET /api/notifications (signed-in customer, own messages only, newest first)
+
+```json
+[
+  {
+    "id": "0b8f7c7a-0000-4000-8000-000000000003",
+    "eventId": "a3d1c2e4-0000-4000-8000-000000000002",
+    "claimId": "6f1c2b9e-0000-4000-8000-000000000001",
+    "recipientId": "customer:10000000-0000-0000-0000-000000000001",
+    "title": "Claim received",
+    "body": "We received your claim. This is not an approval.",
+    "createdAt": "2026-12-23T09:00:00+00:00"
+  }
+]
+```
 
 ### Event types
 
@@ -111,7 +127,6 @@ T3's checklist still reads its list from code. Moving it to these rules is a fol
 
 ## 4. Open questions
 
-- T4's example event uses `eventType` and `claimReference`. Our stub uses `type` and `claimId`. We need to agree one set of field names with T4.
-- Should the endpoint check the type against the list above? Not yet.
+- T4's example event uses `eventType` and `claimReference`. We use `type` and `claimId`. We need to agree one set of field names with T4.
 - Departments, categories and routing rules are in `docs/product/assumed-business-rules.md`. They are not repeated here.
 - Only administrators may call these endpoints. There is no sign-in yet.
