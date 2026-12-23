@@ -154,6 +154,8 @@ which live outside `ClaimFlowContext`; and the first attempt's platform tables (
 1. **Who owns `ClaimComponent`?** It appears in the T2, T4 and T5 designs. T2's Day 2 task names
    "claim component entities" and T2 creates the rows when the customer confirms (Day 9).
    Proposal: T2 owns the table; T4 adds its own statuses.
+   **Built (#118):** T2 creates `claim_components` (claim, T5 category, status `Confirmed`), unique
+   per claim and category (BR-INC-04). T4 adds its department statuses to `ComponentStatus`.
 2. **Who owns `ClaimAuditEntry`?** Every area changes claim status. Proposal: one shared helper
    writes it, and the first owner who changes a status (T3 at submission) creates the table.
 3. **Real foreign keys between areas, or plain codes?** One context now allows FKs such as

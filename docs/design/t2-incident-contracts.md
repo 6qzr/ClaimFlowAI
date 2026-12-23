@@ -32,6 +32,8 @@ enum values are strings. Errors use the standard problem details format (`applic
 | `POST /drafts/{id}/messages` | Save one customer message | `201` with the draft | `400` empty text, `401`, `404` |
 | `PUT /drafts/{id}/facts/{name}` | Customer types or clears one fact | `200` with the draft | `400` unknown fact name, or an `incident_date` that isn't `YYYY-MM-DD` or is after today in Muscat (BR-INC-09), `401`, `404` |
 | `PUT /drafts/{id}/policy` | Choose the draft's policy, body `{ "policyId": "..." }` | `200` with the draft | `401`, `404` draft or policy not the customer's |
+| `PUT /drafts/{id}/components` | What was damaged, body `{ "categoryCodes": ["windscreen", "theft"] }`; replaces the previous list | `200` with the draft | `400` empty list or unknown category, `401`, `404` |
+| `GET /api/incidents/categories` | The categories a customer can choose: T5's switched-on ones, "Other / uncertain" last | `200` with `[{ "code", "name" }]` | `401` |
 
 Every endpoint except the list returns the whole draft, so the web app never has to merge partial
 updates. The list returns a short summary per draft; the web app then loads the one the customer picks.
@@ -51,6 +53,7 @@ other endpoints answer `404` for it, as if it were already deleted.
   "status": "Draft",
   "policyId": null,
   "policyFlag": null,
+  "components": [],
   "createdAt": "2026-12-16T09:15:00+04:00",
   "lastActivityAt": "2026-12-16T09:15:00+04:00",
   "facts": [
