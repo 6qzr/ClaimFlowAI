@@ -84,7 +84,21 @@ public class EventsController : ControllerBase
         }
 
         // One save, so the event and its notification are stored together or not at all
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Two copies arrived together and the other one was saved first
+            if (await db.ClaimEvents.AnyAsync(e => e.Id == request.EventId))
+            {
+                return Ok(request);
+            }
+
+            throw;
+        }
+
         return Accepted(request);
     }
 }

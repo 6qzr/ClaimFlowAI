@@ -55,6 +55,20 @@ public class EventsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task A_copy_saved_first_by_another_request_gives_ok()
+    {
+        var eventId = Guid.NewGuid();
+        // Just before our save, "another request" saves the same event
+        db.SavingChanges += (_, _) => db.Database.ExecuteSql(
+            $"INSERT INTO claim_events (id, type, claim_id, received_at) VALUES ({eventId}, 'claim.closed', {claimId}, {DateTimeOffset.UtcNow})");
+
+        var result = await Send(eventId, "claim.closed", claimId);
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.Empty(db.Notifications.AsNoTracking());
+    }
+
+    [Fact]
     public async Task Routing_is_saved_without_a_notification()
     {
         await Send(Guid.NewGuid(), "component.routed", claimId);
