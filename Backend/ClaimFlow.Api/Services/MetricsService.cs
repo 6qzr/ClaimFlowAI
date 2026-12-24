@@ -52,8 +52,10 @@ public class MetricsService(ClaimFlowContext db)
         var names = await db.StaffUsers.ToDictionaryAsync(u => u.Id, u => u.DisplayName);
         var bySupervisor = assignments
             .Where(a => ids.Contains(a.ClaimId))
-            .CountBy(a => names.GetValueOrDefault(a.AssignedUserId!.Value) ?? a.AssignedUserId.Value.ToString())
-            .ToDictionary();
+            .CountBy(a => a.AssignedUserId!.Value) // by id: two people can share a name
+            .Select(x => new SupervisorWork(x.Key, names[x.Key], x.Value))
+            .OrderBy(x => x.Name)
+            .ToList();
 
         return new Metrics(
             claims.Count,
@@ -78,4 +80,6 @@ public record Metrics(
     Dictionary<string, int> ByDepartment,
     Dictionary<string, int> ByAge,
     Dictionary<string, int> ByDay,
-    Dictionary<string, int> BySupervisor);
+    List<SupervisorWork> BySupervisor);
+
+public record SupervisorWork(Guid Id, string Name, int OpenClaims);

@@ -144,7 +144,7 @@ All four filters are optional. Dates are Oman dates of submission. `from` after 
   "byDepartment": { "vehicle_assessment": 1 },
   "byAge": { "0-2 days": 1, "3-7 days": 0, "8-14 days": 0, "over 14 days": 0 },
   "byDay": { "2026-12-23": 1 },
-  "bySupervisor": { "Sara": 1 }
+  "bySupervisor": [{ "id": "7f0c2c1e-0000-0000-0000-000000000001", "name": "Sara", "openClaims": 1 }]
 }
 ```
 

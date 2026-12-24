@@ -91,7 +91,28 @@ public class MetricsControllerTests : IDisposable
 
         var metrics = await Get();
 
-        Assert.Equal(1, metrics.BySupervisor["Sara"]);
+        var work = Assert.Single(metrics.BySupervisor);
+        Assert.Equal(("Sara", 1), (work.Name, work.OpenClaims));
+    }
+
+    [Fact]
+    public async Task Keeps_supervisors_with_the_same_name_apart()
+    {
+        foreach (var claimId in db.ClaimSubmissions.Select(s => s.ClaimId).Take(2).ToList())
+        {
+            var id = Guid.NewGuid();
+            db.StaffUsers.Add(new StaffUser { Id = id, Username = id.ToString(), DisplayName = "Sara", Role = "supervisor" });
+            db.ClaimAssignments.Add(new ClaimAssignment
+            {
+                Id = Guid.NewGuid(), ClaimId = claimId, AssignedUserId = id,
+                AssignmentType = AssignmentType.Supervisor, Status = AssignmentStatus.Active,
+            });
+        }
+        db.SaveChanges();
+
+        var metrics = await Get();
+
+        Assert.Equal(2, metrics.BySupervisor.Count);
     }
 
     [Fact]

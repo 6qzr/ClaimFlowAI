@@ -9,7 +9,7 @@ interface Metrics {
   byDepartment: Record<string, number>;
   byAge: Record<string, number>;
   byDay: Record<string, number>;
-  bySupervisor: Record<string, number>;
+  bySupervisor: { id: string; name: string; openClaims: number }[];
 }
 
 @Component({
@@ -66,8 +66,8 @@ interface Metrics {
       }
 
       <h2>Open work per supervisor</h2>
-      @for (row of m.bySupervisor | keyvalue; track row.key) {
-        <p>{{ row.key }}: {{ row.value }}</p>
+      @for (row of m.bySupervisor; track row.id) {
+        <p>{{ row.name }}: {{ row.openClaims }}</p>
       } @empty {
         <p>No claims assigned.</p>
       }
