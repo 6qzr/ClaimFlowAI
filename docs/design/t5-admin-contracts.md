@@ -151,3 +151,23 @@ All four filters are optional. Dates are Oman dates of submission. `from` after 
 Drafts are not counted. Nothing closes a claim yet, so every submitted claim is open.
 Awaiting information and escalations wait for T4's claim statuses.
 A claim with several categories counts once in each, and once per department.
+
+Acceptance criteria:
+- Counts come from submitted claims only, calculated in C#, so the same data gives the same numbers.
+- Open claims are shown by category, department, age, day submitted and supervisor.
+- Filtering by date, department or category changes every number.
+- A `from` date after the `to` date is refused with 400.
+
+Sample input: `GET /api/admin/metrics?category=theft`, with one windscreen claim and one theft claim submitted.
+
+Sample output:
+```json
+{
+  "openClaims": 1,
+  "byCategory": { "theft": 1 },
+  "byDepartment": { "special_investigation": 1 },
+  "byAge": { "0-2 days": 0, "3-7 days": 1, "8-14 days": 0, "over 14 days": 0 },
+  "byDay": { "2026-12-18": 1 },
+  "bySupervisor": [{ "id": "aaaaaaaa-0000-0000-0000-000000000002", "name": "Sara", "openClaims": 1 }]
+}
+```
