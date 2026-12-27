@@ -15,6 +15,13 @@ public interface IIncidentRepository
     // This reporter's drafts that have not expired, most recently active first.
     Task<List<Claim>> ListOwnDraftsAsync(string reporterId, DateTimeOffset activeSince);
 
+    // This reporter's open claims: drafts that have not expired, and claims already sent.
+    // Facts are included, because the duplicate check reads each claim's incident date.
+    Task<List<Claim>> ListOwnOpenClaimsAsync(string reporterId, DateTimeOffset activeSince);
+
+    // Every version of these policies, to find which car each claim is about.
+    Task<List<PolicyVersion>> ListPolicyVersionsAsync(IReadOnlyCollection<Guid> policyIds);
+
     // T5's categories that are switched on, for the customer to choose from.
     Task<List<ClaimCategory>> ListActiveCategoriesAsync();
 

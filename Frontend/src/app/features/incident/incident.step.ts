@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { ChatReply, ChatStep } from '../chat/chat-step';
 import { CurrentDraft } from './current-draft';
 import { DraftToResume } from './draft-to-resume';
-import { Draft, FactName, IncidentApi } from './incident-api';
+import { Draft, FactName, IncidentApi, PossibleDuplicate } from './incident-api';
 import { formatDate, resolveIncidentDate, todayInMuscat } from './incident-date';
 
 type Question = 'description' | 'date' | 'confirm-date' | 'location' | 'summary' | 'done';
@@ -24,6 +24,22 @@ const FACT_ORDER: [FactName, 'description' | 'date' | 'location'][] = [
 
 const POLICY_CHECK =
   "I couldn't confirm that your policy was active on that date. You can carry on: someone from our team will check your cover.";
+
+// BR-INC-05: the customer's own open claims on the same car within 2 days. One message, or none.
+function duplicateAlert(duplicates: PossibleDuplicate[]): string[] {
+  if (duplicates.length === 0) {
+    return [];
+  }
+  const lines = duplicates.map((d) => {
+    const which = d.reference ? `report ${d.reference}` : 'a report you have not sent yet';
+    return `- ${formatDate(d.incidentDate)}, ${which}${d.description ? `: "${d.description}"` : ''}`;
+  });
+  return [
+    'You already have an open report for this car around that date:\n' +
+      lines.join('\n') +
+      '\nIf it is the same incident, there is no need to report it again. If not, carry on.',
+  ];
+}
 
 const LOOKS_RIGHT = 'Looks right';
 const CHANGES: Record<string, 'description' | 'date' | 'location'> = {
@@ -95,8 +111,12 @@ export class IncidentStep implements ChatStep {
         if (['yes', 'نعم'].includes(text.trim().toLowerCase())) {
           const draft = await this.save(text, 'incident_date', this.pendingDate);
           const next = this.answered('incident_date', this.pendingDate);
-          // BR-POL-03 and BR-POL-05: tell the customer, but let them carry on. A person decides.
-          return draft?.policyFlag ? { ...next, messages: [POLICY_CHECK, ...next.messages] } : next;
+          // BR-POL-03, BR-POL-05 and BR-INC-05: tell the customer, but let them carry on. A person decides.
+          const warnings = [
+            ...(draft?.policyFlag ? [POLICY_CHECK] : []),
+            ...duplicateAlert(await this.possibleDuplicates()),
+          ];
+          return { ...next, messages: [...warnings, ...next.messages] };
         }
         await this.save(text);
         return this.ask('date');
@@ -177,6 +197,15 @@ export class IncidentStep implements ChatStep {
     }
     this.editing = true;
     return this.ask(change);
+  }
+
+  // The alert only advises, so a failed check must not stop the report: it is skipped.
+  private async possibleDuplicates(): Promise<PossibleDuplicate[]> {
+    try {
+      return await this.api.possibleDuplicates(this.draftId);
+    } catch {
+      return [];
+    }
   }
 
   // Saves the fact (when the answer is one) and the customer's words. The fact goes first:

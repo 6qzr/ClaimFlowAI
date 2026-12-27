@@ -34,3 +34,7 @@ public record CategoryResponse(string Code, string Name);
 
 // The full list of components the customer confirmed; it replaces the previous list.
 public record SetComponentsRequest(List<string> CategoryCodes);
+
+// One of the customer's own open claims that may be the same incident (BR-INC-05).
+// Reference is null while it is still a draft; IncidentDate is YYYY-MM-DD.
+public record PossibleDuplicateResponse(Guid Id, string Status, string? Reference, string IncidentDate, string? Description);

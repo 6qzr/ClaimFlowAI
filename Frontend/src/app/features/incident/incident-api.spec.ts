@@ -68,4 +68,11 @@ describe('IncidentApi', () => {
 
     await expect(created).rejects.toBeTruthy();
   });
+
+  it('asks for possible duplicates of a draft', async () => {
+    const found = api.possibleDuplicates('d1');
+    backend.expectOne({ method: 'GET', url: `${base}/d1/possible-duplicates` }).flush([]);
+
+    expect(await found).toEqual([]);
+  });
 });
