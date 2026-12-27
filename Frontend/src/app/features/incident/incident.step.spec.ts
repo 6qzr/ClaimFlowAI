@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { CurrentDraft } from './current-draft';
 import { DraftToResume } from './draft-to-resume';
-import { Draft, FactName, IncidentApi } from './incident-api';
+import { Draft, FactName, IncidentApi, PossibleDuplicate } from './incident-api';
 import { IncidentStep } from './incident.step';
 
 // Records what the step saves, and can fail like a real API.
@@ -37,6 +37,14 @@ class FakeApi {
     if (this.down) throw new Error('API down');
     this.facts[name] = value;
     return { ...this.draft, policyFlag: this.policyFlag };
+  }
+
+  // What the server would find as possible duplicates (BR-INC-05); null makes the check fail.
+  duplicates: PossibleDuplicate[] | null = [];
+
+  async possibleDuplicates(): Promise<PossibleDuplicate[]> {
+    if (this.duplicates === null) throw new Error('check failed');
+    return this.duplicates;
   }
 }
 
@@ -183,6 +191,63 @@ describe('IncidentStep', () => {
   });
 
   it('says nothing about the policy when it was in force', async () => {
+    await step.start();
+    await step.handle('A car hit mine');
+    await step.handle('Yesterday');
+
+    const reply = await step.handle('Yes');
+
+    expect(reply.messages).toEqual(['Where did it happen? A street, a car park or a landmark is enough.']);
+  });
+
+  it('warns about an open report on the same car around that date, and carries on (BR-INC-05)', async () => {
+    api.duplicates = [
+      { id: 'c1', status: 'Received', reference: 'AMN-2026-000001', incidentDate: '2026-12-19', description: 'Rear bumper hit' },
+      { id: 'c2', status: 'Draft', reference: null, incidentDate: '2026-12-21', description: null },
+    ];
+    await step.start();
+    await step.handle('A car hit mine');
+    await step.handle('Yesterday');
+
+    const reply = await step.handle('Yes');
+
+    expect(reply.messages[0]).toContain('You already have an open report for this car');
+    expect(reply.messages[0]).toContain('report AMN-2026-000001: "Rear bumper hit"');
+    expect(reply.messages[0]).toContain('a report you have not sent yet');
+    expect(reply.messages.at(-1)).toContain('Where did it happen?');
+  });
+
+  it('mentions the same report only once, even when the date is changed', async () => {
+    api.duplicates = [{ id: 'c1', status: 'Draft', reference: null, incidentDate: '2026-12-20', description: null }];
+    await step.start();
+    await step.handle('A car hit mine');
+    await step.handle('Yesterday');
+    await step.handle('Yes');
+    await step.handle('City Centre Muscat');
+    await step.handle('Change the date');
+    await step.handle('Today');
+
+    const reply = await step.handle('Yes');
+
+    expect(reply.messages.join(' ')).not.toContain('You already have an open report');
+  });
+
+  it('puts the policy and duplicate warnings in one message', async () => {
+    api.policyFlag = 'no active policy on incident date';
+    api.duplicates = [{ id: 'c1', status: 'Draft', reference: null, incidentDate: '2026-12-20', description: null }];
+    await step.start();
+    await step.handle('A car hit mine');
+    await step.handle('Yesterday');
+
+    const reply = await step.handle('Yes');
+
+    expect(reply.messages).toHaveLength(2);
+    expect(reply.messages[0]).toContain('someone from our team will check your cover');
+    expect(reply.messages[0]).toContain('You already have an open report');
+  });
+
+  it('carries on without a warning when the duplicate check fails', async () => {
+    api.duplicates = null;
     await step.start();
     await step.handle('A car hit mine');
     await step.handle('Yesterday');

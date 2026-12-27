@@ -298,4 +298,93 @@ public class IncidentServiceTests : IDisposable
 
         Assert.Equal(problem, IncidentService.ComponentsProblem(list, ["windscreen", "other_uncertain"]));
     }
+
+    // A draft for this customer with its incident date already confirmed.
+    private async Task<Guid> DraftOn(string customerId, Guid? policyId, string date)
+    {
+        var service = ServiceFor(customerId, policyId);
+        var draft = await service.CreateDraftAsync();
+        await service.SetFactAsync(draft.Id, "incident_date", date);
+        await service.SetFactAsync(draft.Id, "description", $"crash on {date}");
+        return draft.Id;
+    }
+
+    [Fact]
+    public async Task Own_claim_on_the_same_car_within_two_days_is_a_possible_duplicate()
+    {
+        var earlier = await DraftOn("policy-1", Policy1, "2026-12-20");
+        var current = await DraftOn("policy-1", Policy1, "2026-12-22");
+
+        var duplicates = await ServiceFor("policy-1", Policy1).FindPossibleDuplicatesAsync(current);
+
+        var duplicate = Assert.Single(duplicates!);
+        Assert.Equal(earlier, duplicate.Id);
+        Assert.Equal("Draft", duplicate.Status);
+        Assert.Null(duplicate.Reference);
+        Assert.Equal("2026-12-20", duplicate.IncidentDate);
+        Assert.Equal("crash on 2026-12-20", duplicate.Description);
+    }
+
+    [Fact]
+    public async Task Claims_further_apart_or_on_another_car_are_not_duplicates()
+    {
+        await DraftOn("customer-a", Policy1, "2026-12-19");  // three days before
+        await DraftOn("customer-a", Policy4, "2026-12-22");  // the company's Hilux, not the Camry
+        var current = await DraftOn("customer-a", Policy1, "2026-12-22");
+
+        var duplicates = await ServiceFor("customer-a", Policy1).FindPossibleDuplicatesAsync(current);
+
+        Assert.Empty(duplicates!);
+    }
+
+    [Fact]
+    public async Task Another_customers_claim_is_never_shown()
+    {
+        await DraftOn("customer-b", Policy1, "2026-12-22");
+        var current = await DraftOn("customer-a", Policy1, "2026-12-22");
+
+        var duplicates = await ServiceFor("customer-a", Policy1).FindPossibleDuplicatesAsync(current);
+
+        Assert.Empty(duplicates!);
+    }
+
+    [Fact]
+    public async Task A_claim_without_a_policy_yet_may_be_the_same_car()
+    {
+        var earlier = await DraftOn("customer-a", null, "2026-12-21");
+        var current = await DraftOn("customer-a", Policy1, "2026-12-22");
+
+        var duplicates = await ServiceFor("customer-a").FindPossibleDuplicatesAsync(current);
+
+        Assert.Equal(earlier, Assert.Single(duplicates!).Id);
+    }
+
+    [Fact]
+    public async Task A_sent_claim_is_shown_with_its_reference()
+    {
+        var sent = await DraftOn("customer-a", Policy1, "2026-12-22");
+        using (var db = NewContext())
+        {
+            var claim = await db.Claims.SingleAsync(c => c.Id == sent);
+            claim.Status = Enums.ClaimStatus.Received;
+            claim.Reference = "AMN-2026-000001";
+            await db.SaveChangesAsync();
+        }
+        var current = await DraftOn("customer-a", Policy1, "2026-12-22");
+
+        var duplicate = Assert.Single((await ServiceFor("customer-a").FindPossibleDuplicatesAsync(current))!);
+
+        Assert.Equal("Received", duplicate.Status);
+        Assert.Equal("AMN-2026-000001", duplicate.Reference);
+    }
+
+    [Fact]
+    public async Task No_duplicates_while_the_date_is_unknown_and_none_for_someone_elses_draft()
+    {
+        await DraftOn("customer-a", Policy1, "2026-12-22");
+        var undated = await ServiceFor("customer-a", Policy1).CreateDraftAsync();
+
+        Assert.Empty((await ServiceFor("customer-a").FindPossibleDuplicatesAsync(undated.Id))!);
+        Assert.Null(await ServiceFor("customer-b").FindPossibleDuplicatesAsync(undated.Id));
+    }
 }

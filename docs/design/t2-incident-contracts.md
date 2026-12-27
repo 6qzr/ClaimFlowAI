@@ -17,6 +17,7 @@ synthetic data.
 | A customer never sees another customer's draft | A draft that belongs to someone else returns `404`, the same as a draft that does not exist, so its existence is not revealed. |
 | BR-INC-01 | Every write updates `lastActivityAt`. |
 | BR-INC-03 | A new draft starts with `incident_date`, `location` and `description` in state `Unknown` with no value. |
+| BR-INC-05 | A possible duplicate is one of the customer's **own** open claims (a draft that hasn't expired, or a sent claim) on the same car with an incident date within 2 days. A claim with no policy yet counts as the same car. Claims by anyone else are never listed. The web app shows an alert and lets the customer carry on. The "semantically similar description" part waits for the AI work. |
 | BR-INC-06 | Those three facts are the ones the customer needs before leaving the draft (components come in Sprint 2). |
 
 ## 2. Endpoints
@@ -33,6 +34,7 @@ enum values are strings. Errors use the standard problem details format (`applic
 | `PUT /drafts/{id}/facts/{name}` | Customer types or clears one fact | `200` with the draft | `400` unknown fact name, or an `incident_date` that isn't `YYYY-MM-DD` or is after today in Muscat (BR-INC-09), `401`, `404` |
 | `PUT /drafts/{id}/policy` | Choose the draft's policy, body `{ "policyId": "..." }` | `200` with the draft | `401`, `404` draft or policy not the customer's |
 | `PUT /drafts/{id}/components` | What was damaged, body `{ "categoryCodes": ["windscreen", "theft"] }`; replaces the previous list | `200` with the draft | `400` empty list or unknown category, `401`, `404` |
+| `GET /drafts/{id}/possible-duplicates` | The customer's own open claims that may be the same incident (BR-INC-05) | `200` with a list (empty if none, or while the date is unknown) | `401`, `404` |
 | `GET /api/incidents/categories` | The categories a customer can choose: T5's switched-on ones, "Other / uncertain" last | `200` with `[{ "code", "name" }]` | `401` |
 
 Every endpoint except the list returns the whole draft, so the web app never has to merge partial
@@ -115,6 +117,22 @@ A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the 
 ```
 
 `description` is `null` until the customer gives one. A customer with no open drafts gets `[]`.
+
+### Possible duplicates
+
+`GET /api/incidents/drafts/{id}/possible-duplicates`. `reference` is `null` while the other claim is a draft.
+
+```json
+[
+  {
+    "id": "6f1c2b9e-0000-4000-8000-0000000000c2",
+    "status": "Received",
+    "reference": "AMN-2026-000001",
+    "incidentDate": "2026-12-20",
+    "description": "A car hit my rear bumper"
+  }
+]
+```
 
 ### Someone else's draft
 

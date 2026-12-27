@@ -74,6 +74,17 @@ public class IncidentController(IncidentService incidents) : ControllerBase
         return draft == null ? NotFound() : Ok(draft);
     }
 
+    // The customer's own open claims that may be the same incident (BR-INC-05). An empty list is
+    // the normal answer; the web app shows an alert only when there is something in it.
+    [HttpGet("{id:guid}/possible-duplicates")]
+    [ProducesResponseType<List<PossibleDuplicateResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<PossibleDuplicateResponse>>> PossibleDuplicates(Guid id)
+    {
+        var duplicates = await incidents.FindPossibleDuplicatesAsync(id);
+        return duplicates == null ? NotFound() : Ok(duplicates);
+    }
+
     // The categories a customer can choose as components: T5's list, switched-on ones only.
     [HttpGet("/api/incidents/categories")]
     [ProducesResponseType<List<CategoryResponse>>(StatusCodes.Status200OK)]

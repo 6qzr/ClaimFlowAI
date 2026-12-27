@@ -28,6 +28,16 @@ export interface DraftSummary {
   description: string | null;
 }
 
+// One of the customer's own open claims that may be the same incident (BR-INC-05).
+// reference is null while it is still a draft; incidentDate is YYYY-MM-DD.
+export interface PossibleDuplicate {
+  id: string;
+  status: string;
+  reference: string | null;
+  incidentDate: string;
+  description: string | null;
+}
+
 // The facts BR-INC-06 needs before the customer can leave the draft.
 export type FactName = 'incident_date' | 'location' | 'description';
 
@@ -65,6 +75,11 @@ export class IncidentApi {
   // The full list of components; it replaces the previous one. 400 when empty or unknown.
   setComponents(draftId: string, categoryCodes: string[]): Promise<Draft> {
     return firstValueFrom(this.http.put<Draft>(`${this.drafts}/${draftId}/components`, { categoryCodes }));
+  }
+
+  // The customer's own open claims on the same car within 2 days of this draft's date (BR-INC-05).
+  possibleDuplicates(draftId: string): Promise<PossibleDuplicate[]> {
+    return firstValueFrom(this.http.get<PossibleDuplicate[]>(`${this.drafts}/${draftId}/possible-duplicates`));
   }
 
   setFact(draftId: string, name: FactName, value: string): Promise<Draft> {

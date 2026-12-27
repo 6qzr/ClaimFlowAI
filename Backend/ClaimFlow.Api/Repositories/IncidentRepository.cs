@@ -30,6 +30,18 @@ public class IncidentRepository(ClaimFlowContext db) : IIncidentRepository
             .OrderByDescending(c => c.LastActivityAt)
             .ToListAsync();
 
+    // Sent claims stay open until a later status closes them; no closing status exists yet.
+    public Task<List<Claim>> ListOwnOpenClaimsAsync(string reporterId, DateTimeOffset activeSince) =>
+        db.Claims
+            .Include(c => c.Facts)
+            .Where(c => c.ReporterId == reporterId
+                     && (c.Status == ClaimStatus.Received
+                         || (c.Status == ClaimStatus.Draft && c.LastActivityAt >= activeSince)))
+            .ToListAsync();
+
+    public Task<List<PolicyVersion>> ListPolicyVersionsAsync(IReadOnlyCollection<Guid> policyIds) =>
+        db.PolicyVersions.Where(v => policyIds.Contains(v.PolicyId)).ToListAsync();
+
     public Task<List<ClaimCategory>> ListActiveCategoriesAsync() =>
         db.ClaimCategories.Where(c => c.IsActive).ToListAsync();
 

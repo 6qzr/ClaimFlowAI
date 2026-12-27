@@ -200,6 +200,71 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         return ToResponse(claim);
     }
 
+    // BR-INC-05: an open claim within 2 days of the incident date, on the same car, may be the same
+    // incident. The window is the PO's open question 3 in assumed-business-rules.md.
+    public const int DuplicateWindowDays = 2;
+
+    // The customer's other open claims that may be the same incident (BR-INC-05). Only their own:
+    // a customer never sees another customer's claims, so a duplicate reported by someone else is
+    // left for staff to spot. Null when the draft isn't theirs; empty while the date is unknown.
+    // The alert only advises: the customer can always carry on.
+    public async Task<List<PossibleDuplicateResponse>?> FindPossibleDuplicatesAsync(Guid id)
+    {
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id, ActiveSince());
+        if (claim == null)
+        {
+            return null;
+        }
+        if (IncidentDate(claim) is not { } date)
+        {
+            return [];
+        }
+
+        var others = (await drafts.ListOwnOpenClaimsAsync(customer.Id, ActiveSince()))
+            .Where(c => c.Id != claim.Id)
+            .Select(c => (Claim: c, Date: IncidentDate(c)))
+            .Where(x => x.Date is { } d && Math.Abs(d.DayNumber - date.DayNumber) <= DuplicateWindowDays)
+            .ToList();
+        if (others.Count == 0)
+        {
+            return [];
+        }
+
+        var policyIds = others.Select(x => x.Claim.PolicyId).Append(claim.PolicyId)
+            .OfType<Guid>().Distinct().ToList();
+        var versions = await drafts.ListPolicyVersionsAsync(policyIds);
+        var car = CarOn(versions, claim.PolicyId, date);
+
+        return others
+            .Where(x => SameCar(car, CarOn(versions, x.Claim.PolicyId, x.Date!.Value)))
+            .OrderBy(x => Math.Abs(x.Date!.Value.DayNumber - date.DayNumber))
+            .Select(x => new PossibleDuplicateResponse(
+                x.Claim.Id,
+                x.Claim.Status.ToString(),
+                x.Claim.Reference,
+                x.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                x.Claim.Facts.SingleOrDefault(f => f.Name == "description")?.Value))
+            .ToList();
+    }
+
+    // The car a claim is about: the one on the policy version in force that day, or on the policy's
+    // latest version when none was (BR-POL-03). Null while the claim has no policy yet (Option A).
+    private static Guid? CarOn(List<PolicyVersion> versions, Guid? policyId, DateOnly date)
+    {
+        var ofPolicy = versions.Where(v => v.PolicyId == policyId).ToList();
+        var version = ofPolicy.FirstOrDefault(v => v.StartDate <= date && date <= v.EndDate)
+                      ?? ofPolicy.MaxBy(v => v.VersionNumber);
+        return version?.VehicleId;
+    }
+
+    // A car that isn't known yet may be the same one: a wrong alert costs the customer one tap,
+    // a missed duplicate costs a second payout.
+    private static bool SameCar(Guid? a, Guid? b) => a == null || b == null || a == b;
+
+    private static DateOnly? IncidentDate(Claim claim) =>
+        DateOnly.TryParseExact(claim.Facts.SingleOrDefault(f => f.Name == "incident_date")?.Value, "yyyy-MM-dd",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+
     // BR-POL-02: once the incident date is confirmed, the version in force that day decides.
     // A date or policy that isn't known yet means nothing to check yet.
     private async Task RecheckPolicyAsync(Claim claim)
