@@ -5,9 +5,11 @@
     [routerLink]="scenario === 'department'
         ? '/personnel/department'
         : '/personnel/supervisor'"
-    [queryParams]="scenario === 'senior'
-        ? { scenario: 'senior' }
-        : {}">
+    [queryParams]="realMode
+        ? { mode: 'real' }
+        : scenario === 'senior'
+          ? { scenario: 'senior' }
+          : {}">
     Back to Dashboard
   </a>
 

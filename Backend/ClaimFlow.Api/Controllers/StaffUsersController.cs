@@ -2,12 +2,14 @@ using ClaimFlow.Api.DTOs;
 using ClaimFlow.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ClaimFlow.Api.Controllers;
 
 // TODO: only administrators may call this. There is no sign-in yet.
 [ApiController]
 [Route("api/admin/users")]
+[Authorize(Policy = "AdministratorAccess")]
 public class StaffUsersController : ControllerBase
 {
     private static readonly string[] Roles =

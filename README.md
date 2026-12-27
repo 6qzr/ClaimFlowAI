@@ -111,8 +111,9 @@ No real SMS is sent: **the code appears in the API terminal** ("your Aman code i
 | Settings | http://localhost:4200/admin |
 | Reports | http://localhost:4200/admin/dashboard |
 
-The staff pages still use sample claims, and staff sign-in isn't built yet.
-
+The staff pages support demo claims. Real supervisor sign-in
+and assigned claims are available in Development using
+/personnel/supervisor?mode=real.
 **The API directly:**
 - **http://localhost:5062/swagger** lists every endpoint, and you can call each one with
   "Try it out". It works in development only.
@@ -176,6 +177,109 @@ becomes `incident_facts.claim_id`. Write C# names as usual and never rename colu
 
 **Secrets:** keep the database password in `.env` and the connection string in
 `dotnet user-secrets`. Neither is ever committed.
+## Personnel API
+
+The Personnel API supports staff authentication,
+assigned claim queues and claim details using database records.
+
+### Create a Development Staff Account
+
+Start PostgreSQL and apply the database migrations:
+
+```powershell
+docker compose up -d
+dotnet ef database update --project Backend/ClaimFlow.Api
+```
+
+From the repository root, provision a local staff account:
+
+```powershell
+$password = Read-Host "Enter a development password" -AsSecureString
+
+$env:CLAIMFLOW_DEMO_STAFF_PASSWORD = [System.Net.NetworkCredential]::new("", $password).Password
+
+try {
+    dotnet run --project Backend/ClaimFlow.Api -- --ProvisionStaff=true
+}
+finally {
+    Remove-Item Env:CLAIMFLOW_DEMO_STAFF_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Variable password
+}
+```
+
+- Username: `local-supervisor`
+- Role: `supervisor`
+- Password: at least 12 characters.
+
+Provisioning is restricted to Development.
+Existing accounts are not overwritten.
+Never commit passwords or session tokens.
+
+### Create a Development Administrator Account
+
+Provision a local administrator using a separate password:
+
+```powershell
+$password = Read-Host "Enter admin password" -AsSecureString
+
+$env:CLAIMFLOW_DEMO_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $password).Password
+
+try {
+    dotnet run --project Backend/ClaimFlow.Api -- --ProvisionStaff=true --ProvisionAdministrator=true
+}
+finally {
+    Remove-Item Env:CLAIMFLOW_DEMO_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Variable password
+}
+```
+
+- Username: `local-administrator`
+- Role: `administrator`
+- Password: at least 12 characters.
+
+Sign in through `POST /api/personnel/login` and use the
+returned bearer token to access `GET /api/admin/users`.
+
+| Caller | Expected HTTP Status |
+|---|---|
+| Administrator with valid token | 200 OK |
+| Supervisor with valid token | 403 Forbidden |
+| Unauthenticated caller | 401 Unauthorized |
+
+Administrator provisioning is restricted to Development.
+Existing accounts are not overwritten.
+Admin frontend integration requires coordination with T5.
+
+### API Endpoints
+
+| Method | Endpoint |
+|---|---|
+| POST | `/api/personnel/login` |
+| GET | `/api/personnel/queue` |
+| GET | `/api/personnel/claims/{reference}` |
+
+Protected endpoints require a valid staff bearer token.
+Claim details are restricted to authorized supervisors.
+
+### Real Supervisor Dashboard
+
+Start the API and Angular application, then open:
+
+http://localhost:4200/personnel/supervisor?mode=real
+
+Sign in using the provisioned staff credentials.
+
+### Personnel Tests
+
+```powershell
+dotnet test Backend/ClaimFlow.slnx --filter "FullyQualifiedName~Personnel"
+```
+
+### Current Limitations
+
+- Staff login and real claim endpoints are Development-only.
+- Admin frontend integration requires coordination with T5.
+- Supervisor workflow actions currently use synthetic demo data.
 
 ## Troubleshooting
 
@@ -183,6 +287,6 @@ becomes `incident_facts.claim_id`. Write C# names as usual and never rename colu
 |---|---|
 | `relation "..." does not exist` | Run `dotnet ef database update --project Backend/ClaimFlow.Api` |
 | The web app can't reach the API | Is the API running on port 5062? Is your web app's address in `Cors:AllowedOrigins`? |
-| The database refuses your password | You ran an older version of this repository. Run `docker compose down -v --remove-orphans` once, then start again |
+| The database refuses your password | You may have an older database volume. Check the configured password. For disposable local data only, run `docker compose down -v --remove-orphans` and start again. This deletes the local database. |
 | No sign-in code arrives | It's in the API terminal, not on your phone |
 | Too many sign-in attempts | Wait 15 minutes, or use another demo customer |

@@ -6,61 +6,104 @@
         : 'Supervisor Dashboard' }}
   </h1>
 
-  <p>Total Claims: {{ claims().length }}</p>
+  @if (realMode && !isSignedIn()) {
 
-  <h2>Claims Queue</h2>
+    <form class="login-card" (ngSubmit)="login()">
 
-  @if (loading()) {
+      <h2>Staff Sign In</h2>
 
-    <p>Loading claims...</p>
+      <label for="username">Username</label>
 
-  } @else if (error()) {
+      <input
+        id="username"
+        name="username"
+        [(ngModel)]="username"
+        autocomplete="username"
+        required
+      />
 
-    <p>{{ error() }}</p>
+      <label for="password">Password</label>
+
+      <input
+        id="password"
+        type="password"
+        name="password"
+        [(ngModel)]="password"
+        autocomplete="current-password"
+        required
+      />
+
+      <button type="submit" [disabled]="loggingIn()">
+        {{ loggingIn() ? 'Signing in...' : 'Sign In' }}
+      </button>
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+    </form>
 
   } @else {
 
-    <table>
+    <p>Total Claims: {{ claims().length }}</p>
 
-      <thead>
-        <tr>
-          <th>Claim Reference</th>
-          <th>Status</th>
-          <th>Action</th>
-        </tr>
-      </thead>
+    <h2>Claims Queue</h2>
 
-      <tbody>
+    @if (loading()) {
 
-        @for (claim of claims(); track claim.claimId) {
+      <p>Loading claims...</p>
 
+    } @else if (error()) {
+
+      <p class="error">{{ error() }}</p>
+
+    } @else {
+
+      <table>
+
+        <thead>
           <tr>
-
-            <td>{{ claim.claimReference }}</td>
-
-            <td>{{ claim.status }}</td>
-
-            <td>
-              <a
-                [routerLink]="['/personnel/claims', claim.claimReference]"
-                [queryParams]="{ scenario: scenario }">
-                Open
-              </a>
-            </td>
-
+            <th>Claim Reference</th>
+            <th>Status</th>
+            <th>Action</th>
           </tr>
+        </thead>
 
-        } @empty {
+        <tbody>
 
-          <tr>
-            <td colspan="3">No assigned claims.</td>
-          </tr>
+          @for (claim of claims(); track claim.claimId) {
 
-        }
+            <tr>
 
-      </tbody>
+              <td>{{ claim.claimReference }}</td>
 
-    </table>
+              <td>{{ claim.status }}</td>
+
+              <td>
+                <a
+                  [routerLink]="['/personnel/claims', claim.claimReference]"
+                  [queryParams]="realMode
+                    ? { mode: 'real' }
+                    : { scenario: scenario }">
+                  Open
+                </a>
+              </td>
+
+            </tr>
+
+          } @empty {
+
+            <tr>
+              <td colspan="3">No assigned claims.</td>
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    }
 
   }
 
