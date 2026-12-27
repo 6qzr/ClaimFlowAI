@@ -1,10 +1,14 @@
 <div class="container">
 
-  <a [routerLink]="scenario === 'department'
-      ? '/personnel/department'
-      : '/personnel/supervisor'">
-    Back to Dashboard
-  </a>
+<a
+  [routerLink]="scenario === 'department'
+    ? '/personnel/department'
+    : '/personnel/supervisor'"
+  [queryParams]="realMode ? { mode: 'real' } : null">
+
+  Back to Dashboard
+
+</a>
 
   <h1>Claim Details</h1>
 

@@ -19,25 +19,43 @@ export class ClaimDetails implements OnInit {
   error = signal('');
 
   scenario = 'supervisor';
+  realMode = false;
 
   ngOnInit(): void {
-
-    // Get claim reference from the URL
     const reference =
       this.route.snapshot.paramMap.get('reference') || '';
 
     this.scenario =
       this.route.snapshot.queryParamMap.get('scenario') || 'supervisor';
 
-    // Get claim details from the API
-    this.api.getClaimDetails(reference, this.scenario).subscribe({
+    this.realMode =
+      this.route.snapshot.queryParamMap.get('mode') === 'real';
+
+    if (this.realMode && !this.api.staffSession()) {
+      this.error.set('Please sign in from the dashboard.');
+      this.loading.set(false);
+      return;
+    }
+
+    const request = this.realMode
+      ? this.api.getRealClaimDetails(reference)
+      : this.api.getClaimDetails(reference, this.scenario);
+
+    request.subscribe({
       next: (data) => {
         this.claim.set(data);
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set('Unable to load claim details.');
+      error: (error) => {
         this.loading.set(false);
+
+        if (this.realMode && error.status === 401) {
+          this.api.clearSession();
+          this.error.set('Session expired. Please sign in again.');
+          return;
+        }
+
+        this.error.set('Unable to load claim details.');
       }
     });
   }
