@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { CurrentDraft } from '../incident/current-draft';
 import { IncidentApi } from '../incident/incident-api';
-import { ChecklistItem, ClaimDocument, DocumentApi } from './document-api';
+import { ChecklistItem, ClaimDocument, DocumentApi, Receipt } from './document-api';
 import { DocumentsStep } from './documents.step';
 
 function line(
@@ -32,6 +32,16 @@ class FakeApi {
   async replace(id: string, file: File): Promise<ClaimDocument> {
     this.calls.push(`replace ${id}`);
     return this.answer(id, this.types.get(id)!, file);
+  }
+  async submit(_id: string, reason: string): Promise<Receipt> {
+    if (this.error) throw this.error;
+    this.calls.push(`submit "${reason}"`);
+    return {
+      reference: 'AMN-2026-000123',
+      status: 'Received',
+      submittedAt: '2026-12-27T20:30:00Z',
+      exceptionRequested: reason !== '',
+    };
   }
   private answer(id: string, documentTypeCode: string, file: File): ClaimDocument {
     if (this.error) throw this.error;
@@ -78,7 +88,12 @@ describe('DocumentsStep', () => {
 
     expect(api.calls).toEqual(['checklist theft']);
     expect(reply.messages[1]).toBe('Police report: needed\nVehicle registration: needed');
-    expect(reply.quickReplies).toEqual(['Police report', 'Vehicle registration', 'Finish for now']);
+    expect(reply.quickReplies).toEqual([
+      'Police report',
+      'Vehicle registration',
+      'Send my claim',
+      'Finish for now',
+    ]);
     expect(reply.attach).toBe(false);
   });
 
@@ -94,7 +109,7 @@ describe('DocumentsStep', () => {
       'Police report received. Readable and the right kind of document.',
       'Police report: added\nVehicle registration: needed',
     ]);
-    expect(reply.quickReplies).toEqual(['Vehicle registration', 'Finish for now']);
+    expect(reply.quickReplies).toEqual(['Vehicle registration', 'Send my claim', 'Finish for now']);
     expect(reply.attach).toBe(false);
   });
 
@@ -106,9 +121,7 @@ describe('DocumentsStep', () => {
     expect((await step.handleFile(good)).messages[1]).toBe(
       'You have added every document we need.',
     );
-    expect((await step.handle('Finish for now')).messages[0]).toContain(
-      'Your report and documents are saved.',
-    );
+    expect((await step.handle('Finish for now')).messages[0]).toContain('saved but not sent');
   });
 
   it('replaces a document that needs replacing instead of adding another', async () => {
@@ -134,10 +147,10 @@ describe('DocumentsStep', () => {
 
     const second = await step.handleFile(good);
     expect(second.attach).toBe(false);
-    expect(second.quickReplies).toEqual(['Damage photo', 'Finish for now']);
+    expect(second.quickReplies).toEqual(['Send my claim', 'Damage photo', 'Finish for now']);
 
     await step.handle('Damage photo');
-    expect((await step.handleFile(good)).quickReplies).toEqual(['Finish for now']);
+    expect((await step.handleFile(good)).quickReplies).toEqual(['Send my claim', 'Finish for now']);
   });
 
   it('accepts either document when the line has an alternative', async () => {
@@ -185,12 +198,76 @@ describe('DocumentsStep', () => {
     await expect(step.handleFile(good)).rejects.toBe(api.error);
   });
 
-  it('has nothing to add when a supervisor decides the documents', async () => {
+  it('sends a claim without documents when a supervisor decides them', async () => {
     api.items = [];
 
     const reply = await step.start();
-
     expect(reply.messages[0]).toContain('no documents to add for now');
-    expect((await step.handle('ok')).messages[0]).toContain('Your report is saved.');
+    expect(reply.quickReplies).toEqual(['Send my claim', 'Finish for now']);
+
+    await step.handle('Send my claim');
+    await step.handle('Yes, send it');
+    expect(api.calls.at(-1)).toBe('submit ""');
+  });
+
+  it('sends a complete claim after one confirmation and shows the receipt', async () => {
+    api.items = [line('police_report')];
+    await step.start();
+    await step.handle('Police report');
+    await step.handleFile(good);
+
+    const question = await step.handle('Send my claim');
+    expect(question.messages).toEqual(['Send your claim now?']);
+    expect(api.calls.at(-1)).toBe('upload police_report');
+
+    const reply = await step.handle('Yes, send it');
+    expect(api.calls.at(-1)).toBe('submit ""');
+    // 20:30 UTC is after midnight in Oman.
+    expect(reply.messages).toEqual([
+      'Your claim is sent. Your reference is AMN-2026-000123.',
+      'Status: Received\nSent: 28 December 2026 at 00:30',
+    ]);
+    expect((await step.handle('hello')).messages[0]).toContain('already sent');
+    expect(api.calls.filter((c) => c.startsWith('submit'))).toHaveLength(1);
+  });
+
+  it('asks why documents are missing before sending', async () => {
+    await step.start();
+
+    const why = await step.handle('Send my claim');
+    expect(why.messages[0]).toBe(
+      'Still missing:\nPolice report: needed\nVehicle registration: needed',
+    );
+
+    const question = await step.handle('It was in the stolen car');
+    expect(question.messages[0]).toContain('"It was in the stolen car"');
+
+    const reply = await step.handle('Yes, send it');
+    expect(api.calls.at(-1)).toBe('submit "It was in the stolen car"');
+    expect(reply.messages[1]).toContain('A supervisor will look at your reason');
+  });
+
+  it('goes back to the documents without sending', async () => {
+    await step.start();
+    await step.handle('Send my claim');
+
+    const reply = await step.handle('Go back');
+
+    expect(reply.messages[0]).toBe('Your claim is not sent yet.');
+    expect(reply.quickReplies).toContain('Police report');
+    expect(api.calls).toHaveLength(1);
+  });
+
+  it('can send again after the API was down', async () => {
+    api.items = [];
+    await step.start();
+    await step.handle('Send my claim');
+    api.error = new HttpErrorResponse({ status: 0 });
+    await expect(step.handle('Yes, send it')).rejects.toBe(api.error);
+
+    api.error = undefined;
+    expect((await step.handle('Yes, send it')).messages[0]).toContain('AMN-2026-000123');
+    // A sent claim takes no more messages, so the confirmation is not kept.
+    expect(words).toEqual(['Send my claim']);
   });
 });

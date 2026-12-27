@@ -22,6 +22,15 @@ export interface ChecklistItem {
   documents: ClaimDocument[];
 }
 
+// The answer to a submitted claim (BR-WF-01).
+export interface Receipt {
+  reference: string;
+  status: string;
+  submittedAt: string;
+  // True when documents were missing and a supervisor decides (BR-DOC-04).
+  exceptionRequested: boolean;
+}
+
 // Calls the document API. Promises, because chat steps are Promise-based.
 @Injectable({ providedIn: 'root' })
 export class DocumentApi {
@@ -52,6 +61,17 @@ export class DocumentApi {
     form.append('file', file);
     return firstValueFrom(
       this.http.post<ClaimDocument>(`${this.documents}/${documentId}/files`, form),
+    );
+  }
+
+  // Safe to repeat: a claim that is already submitted gives the same receipt. The reason is for
+  // missing documents; empty when there are none.
+  submit(claimId: string, reason: string): Promise<Receipt> {
+    return firstValueFrom(
+      this.http.post<Receipt>(`${this.documents}/claims/${claimId}/submission`, {
+        exceptionRequested: reason !== '',
+        exceptionReason: reason || null,
+      }),
     );
   }
 }
