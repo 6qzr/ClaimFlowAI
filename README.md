@@ -151,20 +151,111 @@ Both dashboards currently use synthetic mock data.
 Backend integration and authentication will be added later.
 ## Personnel API
 
-The Personnel API provides the initial skeleton
-for staff authentication and claim queues.
+The Personnel API supports staff authentication,
+assigned claim queues and claim details using database records.
 
-| Method | Endpoint | Status |
-|---|---|---|
-| GET | /api/personnel/queue | 501 |
-| POST | /api/personnel/login | 501 |
+### Create a Development Staff Account
 
-Both endpoints are placeholders.
+Start PostgreSQL and apply the database migrations:
 
-Staff authentication, authorization and database
-integration will be implemented after the required
-contracts are agreed.
+```powershell
+docker compose up -d
+dotnet ef database update --project Backend/ClaimFlow.Api
+```
 
+From the repository root, provision a local staff account:
+
+```powershell
+$password = Read-Host "Enter a development password" -AsSecureString
+
+$env:CLAIMFLOW_DEMO_STAFF_PASSWORD = [System.Net.NetworkCredential]::new("", $password).Password
+
+try {
+    dotnet run --project Backend/ClaimFlow.Api -- --ProvisionStaff=true
+}
+finally {
+    Remove-Item Env:CLAIMFLOW_DEMO_STAFF_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Variable password
+}
+```
+
+The password must contain at least 12 characters.
+
+- Username: `local-supervisor`
+- Role: `supervisor`
+- Password: the password entered during provisioning.
+
+Provisioning is restricted to Development.
+Existing accounts are not overwritten.
+Never commit passwords or session tokens.
+
+### Create a Development Administrator Account
+
+Provision a local administrator using a separate password:
+
+```powershell
+$password = Read-Host "Enter admin password" -AsSecureString
+
+$env:CLAIMFLOW_DEMO_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $password).Password
+
+try {
+    dotnet run --project Backend/ClaimFlow.Api -- --ProvisionStaff=true --ProvisionAdministrator=true
+}
+finally {
+    Remove-Item Env:CLAIMFLOW_DEMO_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Variable password
+}
+```
+
+- Username: `local-administrator`
+- Role: `administrator`
+- Password: at least 12 characters.
+
+Sign in through `POST /api/personnel/login` and use the
+returned bearer token to access `/api/admin/users`.
+
+Expected authorization results:
+
+| Caller | HTTP Status |
+|---|---|
+| Administrator with valid token | 200 OK |
+| Supervisor with valid token | 403 Forbidden |
+| Unauthenticated caller | 401 Unauthorized |
+
+Administrator provisioning is restricted to Development.
+Existing accounts are not overwritten.
+Admin frontend integration requires coordination with T5.
+
+### API Endpoints
+
+| Method | Endpoint |
+|---|---|
+| POST | `/api/personnel/login` |
+| GET | `/api/personnel/queue` |
+| GET | `/api/personnel/claims/{reference}` |
+
+Protected endpoints require a valid staff bearer token.
+Claim details are restricted to authorized supervisors.
+
+### Real Supervisor Dashboard
+
+Start the API and Angular application, then open:
+
+http://localhost:4200/personnel/supervisor?mode=real
+
+Sign in using the provisioned staff credentials.
+
+### Personnel Tests
+
+```powershell
+dotnet test Backend/ClaimFlow.slnx --filter "FullyQualifiedName~Personnel"
+```
+
+### Current Limitations
+
+- Staff login and real claim endpoints are currently Development-only.
+- Administrator provisioning and admin UI integration require coordination with T5.
+- The demo workflow uses synthetic data.
 ### Personnel Tests
 
     dotnet test Backend/ClaimFlow.slnx --filter "FullyQualifiedName~PersonnelTests"
