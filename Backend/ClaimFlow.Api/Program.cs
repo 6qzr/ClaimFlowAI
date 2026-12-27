@@ -2,6 +2,14 @@ using ClaimFlow.Api;
 using Microsoft.EntityFrameworkCore;
 using ClaimFlow.Api.Repositories;
 using ClaimFlow.Api.Services;
+using ClaimFlow.Api.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using ClaimFlow.Api.Data;
+using ClaimFlow.Api.Authentication;
+using ClaimFlow.Api.Enums;
+using Microsoft.AspNetCore.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -68,7 +76,98 @@ builder.Services.AddScoped<PersonnelTransitionService>();
 builder.Services.AddScoped<ISubmissionRepository, SubmissionRepository>();
 builder.Services.AddScoped<SubmissionService>();
 builder.Services.AddScoped<IPersonnelRepository, PersonnelRepository>();
+builder.Services.AddScoped<PersonnelClaimDetailsRepository>();
+builder.Services.AddScoped<IPasswordHasher<StaffCredential>,PasswordHasher<StaffCredential>>();
+builder.Services.AddScoped<StaffAuthenticationService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode =
+        StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("staff-login", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey:
+                context.Connection.RemoteIpAddress?.ToString()
+                ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
+
+AppContext.SetSwitch(
+    "Microsoft.AspNetCore.Authentication.SuppressAutoDefaultScheme",
+    true);
+
+builder.Services.AddAuthentication()
+    .AddScheme<
+        AuthenticationSchemeOptions,
+        StaffAuthenticationHandler>(
+        StaffAuthenticationHandler.SchemeName,
+        options => { });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("StaffAccess", policy =>
+    {
+        policy.AddAuthenticationSchemes(
+            StaffAuthenticationHandler.SchemeName);
+
+        policy.RequireAuthenticatedUser();
+    });
+
+    options.AddPolicy("SupervisorAccess", policy =>
+    {
+        policy.AddAuthenticationSchemes(
+            StaffAuthenticationHandler.SchemeName);
+
+        policy.RequireAuthenticatedUser();
+
+        policy.RequireRole(
+            PersonnelRoles.Supervisor,
+            PersonnelRoles.SeniorSupervisor);
+    });
+
+    options.AddPolicy("AdministratorAccess", policy =>
+    {
+        policy.AddAuthenticationSchemes(
+            StaffAuthenticationHandler.SchemeName);
+
+        policy.RequireAuthenticatedUser();
+
+        policy.RequireRole(PersonnelRoles.Administrator);
+    });
+});
 var app = builder.Build();
+
+if (app.Configuration.GetValue<bool>("ProvisionStaff"))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Staff provisioning is restricted to Development.");
+    }
+
+    using var scope = app.Services.CreateScope();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<ClaimFlowContext>();
+
+    var hasher = scope.ServiceProvider
+        .GetRequiredService<
+            IPasswordHasher<StaffCredential>>();
+
+      var administrator = app.Configuration.GetValue<bool>(
+        "ProvisionAdministrator");
+
+    await DevelopmentStaffProvisioner.CreateAsync(
+        db, hasher, administrator);
+
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -82,12 +181,18 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRouting();
+
 app.UseCors("WebApp");
 
+app.UseRateLimiter();
+
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecks("/health");
 
 app.Run();
+
 public partial class Program { }
