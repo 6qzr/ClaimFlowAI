@@ -3,8 +3,11 @@ import { inject } from '@angular/core';
 import { ChatReply, ChatStep } from '../chat/chat-step';
 import { CurrentDraft } from '../incident/current-draft';
 import { IncidentApi } from '../incident/incident-api';
-import { ChecklistItem, ClaimDocument, DocumentApi } from './document-api';
+import { ChecklistItem, ClaimDocument, DocumentApi, Receipt } from './document-api';
 
+const SEND = 'Send my claim';
+const CONFIRM = 'Yes, send it';
+const BACK = 'Go back';
 const FINISH = 'Finish for now';
 const REPLACE = 'NeedsReplacement';
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -16,13 +19,19 @@ const REFUSED: Record<string, string> = {
 };
 
 // T3's step after the components: one checklist for the whole claim (BR-DOC-01). The customer
-// taps a document, attaches the file and sees the result of the check at once.
+// taps a document, attaches the file and sees the result of the check at once, then sends the
+// claim and gets the receipt (BR-WF-01).
 export class DocumentsStep implements ChatStep {
   readonly id = 'documents';
 
   private items: ChecklistItem[] = [];
   // The document type the next file is for.
   private selected = '';
+  // What the next message answers: the document list, why documents are missing, or "send it?".
+  private stage: 'documents' | 'reason' | 'confirm' = 'documents';
+  // Why documents are missing (BR-DOC-04); empty when none are.
+  private reason = '';
+  private receipt?: Receipt;
 
   constructor(
     private readonly api: DocumentApi = inject(DocumentApi),
@@ -33,21 +42,27 @@ export class DocumentsStep implements ChatStep {
   async start(): Promise<ChatReply> {
     this.items = await this.api.checklist(this.current.id, this.current.components);
     this.selected = '';
+    this.stage = 'documents';
+    this.receipt = undefined;
     if (this.items.length === 0) {
       // Only "Other / uncertain": a supervisor decides which documents are needed.
-      return {
-        messages: ["There are no documents to add for now. We'll tell you if we need any."],
-      };
+      return this.ask("There are no documents to add for now. We'll tell you if we need any.");
     }
     return this.ask('Now the documents for your report. Choose one to add.', this.summary());
   }
 
   async handle(text: string): Promise<ChatReply> {
-    if (this.items.length === 0) {
-      return { messages: ["Your report is saved. Sending it isn't connected yet."] };
+    if (this.receipt) {
+      return {
+        messages: [`Your claim is already sent. Your reference is ${this.receipt.reference}.`],
+      };
     }
 
     const answer = text.trim().toLowerCase();
+    if (this.stage !== 'documents') {
+      return this.handleSending(text, answer);
+    }
+
     const code = this.open().find((c) => name(c).toLowerCase() === answer);
     if (code) {
       await this.incidents.addMessage(this.current.id, text);
@@ -55,17 +70,73 @@ export class DocumentsStep implements ChatStep {
       return this.ask(`Attach this document: ${name(code)}. PDF, JPEG or PNG, up to 10 MB.`);
     }
 
+    if (answer === SEND.toLowerCase()) {
+      await this.incidents.addMessage(this.current.id, text);
+      this.selected = '';
+      this.reason = '';
+      if (this.ready()) {
+        return this.confirm();
+      }
+      this.stage = 'reason';
+      return {
+        messages: [
+          `Still missing:\n${this.summary(this.items.filter((i) => !i.complete))}`,
+          "Why can't you add them? Write the reason, and a supervisor will decide.",
+        ],
+        quickReplies: [BACK],
+        equalReplies: true,
+      };
+    }
+
     if (answer === FINISH.toLowerCase()) {
       await this.incidents.addMessage(this.current.id, text);
       this.selected = '';
       return this.ask(
-        this.items.every((i) => i.complete)
-          ? "Your report and documents are saved. Sending the report isn't connected yet."
-          : 'Your report is saved. You can add the other documents later with "Continue my report".',
+        'Your report is saved but not sent. You can finish it later with "Continue my report".',
       );
     }
 
     return this.ask('Please choose one of the options below.');
+  }
+
+  // After "Send my claim": the reason when documents are missing, then one confirmation.
+  private async handleSending(text: string, answer: string): Promise<ChatReply> {
+    if (answer === BACK.toLowerCase()) {
+      this.stage = 'documents';
+      return this.ask('Your claim is not sent yet.', this.summary());
+    }
+    if (this.stage === 'reason') {
+      await this.incidents.addMessage(this.current.id, text);
+      this.reason = text.trim();
+      return this.confirm();
+    }
+    if (answer !== CONFIRM.toLowerCase()) {
+      return this.confirm();
+    }
+
+    // Not kept with addMessage: a sent claim is no longer a draft, so "Try again" would fail there.
+    this.receipt = await this.api.submit(this.current.id, this.reason);
+    return {
+      messages: [
+        `Your claim is sent. Your reference is ${this.receipt.reference}.`,
+        `Status: ${this.receipt.status}\nSent: ${omanTime(this.receipt.submittedAt)}` +
+          (this.receipt.exceptionRequested
+            ? '\nA supervisor will look at your reason for the missing documents.'
+            : ''),
+      ],
+    };
+  }
+
+  private confirm(): ChatReply {
+    this.stage = 'confirm';
+    return {
+      messages: [
+        this.reason
+          ? `Send your claim with this reason for the missing documents?\n"${this.reason}"`
+          : 'Send your claim now?',
+      ],
+      quickReplies: [CONFIRM, BACK],
+    };
   }
 
   async handleFile(file: File): Promise<ChatReply> {
@@ -99,7 +170,7 @@ export class DocumentsStep implements ChatStep {
       return this.ask(received, `${this.summary()}\n\nAttach the next one.`);
     }
     this.selected = '';
-    return this.items.every((i) => i.complete)
+    return this.ready()
       ? this.ask(received, 'You have added every document we need.')
       : this.ask(received, this.summary());
   }
@@ -118,12 +189,19 @@ export class DocumentsStep implements ChatStep {
 
   // While a document is selected the customer can attach a file, or still choose another one.
   private ask(...messages: string[]): ChatReply {
+    const attach = this.selected !== '';
+    const documents = this.open().map(name);
     return {
       messages,
-      quickReplies: [...this.open().map(name), FINISH],
-      equalReplies: true,
-      attach: this.selected !== '',
+      // Sending is the main choice only when nothing is missing.
+      quickReplies: this.ready() ? [SEND, ...documents, FINISH] : [...documents, SEND, FINISH],
+      equalReplies: attach || !this.ready(),
+      attach,
     };
+  }
+
+  private ready(): boolean {
+    return this.items.every((i) => i.complete);
   }
 
   // The document types the customer can still add: what is missing, and more photos up to the
@@ -135,8 +213,8 @@ export class DocumentsStep implements ChatStep {
     return [...new Set(codes)];
   }
 
-  private summary(): string {
-    return this.items
+  private summary(items = this.items): string {
+    return items
       .map((i) => {
         const label = i.alternative
           ? `${name(i.documentTypeCode)} or ${name(i.alternative).toLowerCase()}`
@@ -151,6 +229,14 @@ export class DocumentsStep implements ChatStep {
 function name(code: string): string {
   const words = code.replaceAll('_', ' ');
   return words[0].toUpperCase() + words.slice(1);
+}
+
+function omanTime(iso: string): string {
+  return new Date(iso).toLocaleString('en-GB', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone: 'Asia/Muscat',
+  });
 }
 
 function state(item: ChecklistItem): string {

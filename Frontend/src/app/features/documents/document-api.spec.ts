@@ -45,4 +45,17 @@ describe('DocumentApi', () => {
     call.flush({});
     await replaced;
   });
+
+  it('submits the claim, with a reason only when documents are missing', async () => {
+    for (const reason of ['', 'Lost']) {
+      const submitted = api.submit('c1', reason);
+      const call = backend.expectOne({ method: 'POST', url: `${base}/claims/c1/submission` });
+      expect(call.request.body).toEqual({
+        exceptionRequested: reason !== '',
+        exceptionReason: reason || null,
+      });
+      call.flush({});
+      await submitted;
+    }
+  });
 });
