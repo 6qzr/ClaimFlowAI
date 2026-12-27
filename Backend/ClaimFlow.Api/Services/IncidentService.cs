@@ -247,6 +247,29 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
             .ToList();
     }
 
+    // The chosen components the policy may not cover, by the product in force on the incident date
+    // (BR-POL-02). Only a warning: the customer can still send them, and a person decides (BR-COV-06).
+    // Null when the draft isn't theirs.
+    public async Task<CoverageResponse?> CheckCoverageAsync(Guid id)
+    {
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id, ActiveSince());
+        if (claim == null)
+        {
+            return null;
+        }
+        if (claim.PolicyId is not { } policyId || IncidentDate(claim) is not { } date)
+        {
+            return new CoverageResponse(null, []);
+        }
+
+        // No version that day is already flagged for a person (BR-POL-03); no product to compare.
+        var version = (await drafts.ListPolicyVersionsAsync([policyId]))
+            .FirstOrDefault(v => v.StartDate <= date && date <= v.EndDate);
+        return version == null
+            ? new CoverageResponse(null, [])
+            : new CoverageResponse(version.ProductCode, CoverageTable.NotCovered(version.ProductCode, claim.Components.Select(c => c.CategoryCode)));
+    }
+
     // The car a claim is about: the one on the policy version in force that day, or on the policy's
     // latest version when none was (BR-POL-03). Null while the claim has no policy yet (Option A).
     private static Guid? CarOn(List<PolicyVersion> versions, Guid? policyId, DateOnly date)

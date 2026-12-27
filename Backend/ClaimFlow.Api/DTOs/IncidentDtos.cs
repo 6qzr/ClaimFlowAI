@@ -38,3 +38,7 @@ public record SetComponentsRequest(List<string> CategoryCodes);
 // One of the customer's own open claims that may be the same incident (BR-INC-05).
 // Reference is null while it is still a draft; IncidentDate is YYYY-MM-DD.
 public record PossibleDuplicateResponse(Guid Id, string Status, string? Reference, string IncidentDate, string? Description);
+
+// What the policy on the incident date may not cover (BR-COV-02, BR-COV-06). ProductCode is null
+// when it isn't known yet (no policy, no date, or no version that day); NotCovered is then empty.
+public record CoverageResponse(string? ProductCode, List<string> NotCovered);

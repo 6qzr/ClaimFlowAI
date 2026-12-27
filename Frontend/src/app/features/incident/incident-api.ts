@@ -38,6 +38,13 @@ export interface PossibleDuplicate {
   description: string | null;
 }
 
+// What the policy on the incident date may not cover (BR-COV-02). productCode is null when it
+// isn't known yet; notCovered holds category codes and is then empty.
+export interface Coverage {
+  productCode: string | null;
+  notCovered: string[];
+}
+
 // The facts BR-INC-06 needs before the customer can leave the draft.
 export type FactName = 'incident_date' | 'location' | 'description';
 
@@ -80,6 +87,11 @@ export class IncidentApi {
   // The customer's own open claims on the same car within 2 days of this draft's date (BR-INC-05).
   possibleDuplicates(draftId: string): Promise<PossibleDuplicate[]> {
     return firstValueFrom(this.http.get<PossibleDuplicate[]>(`${this.drafts}/${draftId}/possible-duplicates`));
+  }
+
+  // The chosen components the policy on the incident date may not cover (BR-COV-06).
+  coverage(draftId: string): Promise<Coverage> {
+    return firstValueFrom(this.http.get<Coverage>(`${this.drafts}/${draftId}/coverage`));
   }
 
   setFact(draftId: string, name: FactName, value: string): Promise<Draft> {

@@ -85,6 +85,16 @@ public class IncidentController(IncidentService incidents) : ControllerBase
         return duplicates == null ? NotFound() : Ok(duplicates);
     }
 
+    // What the policy on the incident date may not cover among the chosen components (BR-COV-06).
+    [HttpGet("{id:guid}/coverage")]
+    [ProducesResponseType<CoverageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CoverageResponse>> Coverage(Guid id)
+    {
+        var coverage = await incidents.CheckCoverageAsync(id);
+        return coverage == null ? NotFound() : Ok(coverage);
+    }
+
     // The categories a customer can choose as components: T5's list, switched-on ones only.
     [HttpGet("/api/incidents/categories")]
     [ProducesResponseType<List<CategoryResponse>>(StatusCodes.Status200OK)]
