@@ -1,6 +1,7 @@
 using ClaimFlow.Api.Controllers;
 using ClaimFlow.Api.Enums;
 using ClaimFlow.Api.Models;
+using ClaimFlow.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -40,8 +41,8 @@ public class MetricsControllerTests : IDisposable
         db.ClaimSubmissions.Add(new ClaimSubmission { ClaimId = claim.Id, SubmittedAt = DateTimeOffset.Parse(submittedAt) });
     }
 
-    private async Task<Metrics> Get(DateOnly? from = null, DateOnly? to = null, string? department = null) =>
-        (Metrics)((OkObjectResult)await new MetricsController(db).Get(from, to, department)).Value!;
+    private async Task<Metrics> Get(DateOnly? from = null, DateOnly? to = null, string? department = null, string? category = null) =>
+        (Metrics)((OkObjectResult)await new MetricsController(new MetricsService(db)).Get(from, to, department, category)).Value!;
 
     [Fact]
     public async Task Counts_submitted_claims_but_not_drafts()
@@ -64,9 +65,60 @@ public class MetricsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Filters_by_category_and_counts_per_day()
+    {
+        var metrics = await Get(category: "theft");
+
+        Assert.Equal(1, metrics.OpenClaims);
+        Assert.Equal(1, metrics.ByDay["2026-12-10"]);
+    }
+
+    [Fact]
+    public async Task Counts_open_work_per_supervisor()
+    {
+        var supervisor = Guid.NewGuid();
+        db.StaffUsers.Add(new StaffUser { Id = supervisor, Username = "sara", DisplayName = "Sara", Role = "supervisor" });
+        var claimId = db.ClaimSubmissions.AsEnumerable().First().ClaimId;
+        foreach (var status in new[] { AssignmentStatus.Active, AssignmentStatus.Completed })
+        {
+            db.ClaimAssignments.Add(new ClaimAssignment
+            {
+                Id = Guid.NewGuid(), ClaimId = claimId, AssignedUserId = supervisor,
+                AssignmentType = AssignmentType.Supervisor, Status = status,
+            });
+        }
+        db.SaveChanges();
+
+        var metrics = await Get();
+
+        var work = Assert.Single(metrics.BySupervisor);
+        Assert.Equal(("Sara", 1), (work.Name, work.OpenClaims));
+    }
+
+    [Fact]
+    public async Task Keeps_supervisors_with_the_same_name_apart()
+    {
+        foreach (var claimId in db.ClaimSubmissions.Select(s => s.ClaimId).Take(2).ToList())
+        {
+            var id = Guid.NewGuid();
+            db.StaffUsers.Add(new StaffUser { Id = id, Username = id.ToString(), DisplayName = "Sara", Role = "supervisor" });
+            db.ClaimAssignments.Add(new ClaimAssignment
+            {
+                Id = Guid.NewGuid(), ClaimId = claimId, AssignedUserId = id,
+                AssignmentType = AssignmentType.Supervisor, Status = AssignmentStatus.Active,
+            });
+        }
+        db.SaveChanges();
+
+        var metrics = await Get();
+
+        Assert.Equal(2, metrics.BySupervisor.Count);
+    }
+
+    [Fact]
     public async Task Rejects_a_backwards_date_range()
     {
-        var result = await new MetricsController(db).Get(new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 1), null);
+        var result = await new MetricsController(new MetricsService(db)).Get(new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 1), null, null);
 
         Assert.Equal(400, ((ObjectResult)result).StatusCode);
     }

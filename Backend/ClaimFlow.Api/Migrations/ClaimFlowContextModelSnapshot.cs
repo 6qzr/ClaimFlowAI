@@ -493,6 +493,9 @@ namespace ClaimFlow.Api.Migrations
                     b.HasKey("Id")
                         .HasName("pk_claim_events");
 
+                    b.HasIndex("ClaimId")
+                        .HasDatabaseName("ix_claim_events_claim_id");
+
                     b.ToTable("claim_events", (string)null);
                 });
 
@@ -888,6 +891,9 @@ namespace ClaimFlow.Api.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_notifications");
+
+                    b.HasIndex("ClaimId")
+                        .HasDatabaseName("ix_notifications_claim_id");
 
                     b.HasIndex("EventId", "RecipientId")
                         .IsUnique()
@@ -1711,6 +1717,16 @@ namespace ClaimFlow.Api.Migrations
                     b.Navigation("Claim");
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimEvent", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Claim", null)
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_claim_events_claims_claim_id");
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimSubmission", b =>
                 {
                     b.HasOne("ClaimFlow.Api.Models.Claim", null)
@@ -1755,6 +1771,16 @@ namespace ClaimFlow.Api.Migrations
                         .HasConstraintName("fk_incident_messages_claims_claim_id");
 
                     b.Navigation("Claim");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.Notification", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Claim", null)
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_notifications_claims_claim_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.OtpChallenge", b =>
