@@ -3,7 +3,8 @@ import { inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { CustomerSession } from './customer-session';
 
-// Adds the customer token only to the appropriate API requests.
+// Adds "Authorization: Bearer <token>" to calls to our API while the customer is signed in.
+// Only our API gets the token, never another site the app might call.
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const token = inject(CustomerSession).token();
 
@@ -32,7 +33,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   );
 };
 
-// Compare the target origin and path with our API.
+// Reads both addresses the way the browser will, then compares the site (scheme, host and
+// port) and the path. A plain text check misses tricks such as "/\other-site", which the
+// browser sends to other-site. With no API address (production), the API is on the same site
+// as the web app.
 export function isOurApi(
   url: string,
   apiBaseUrl: string,
