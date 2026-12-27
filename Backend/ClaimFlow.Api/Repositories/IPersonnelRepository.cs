@@ -1,4 +1,5 @@
 using ClaimFlow.Api.Models;
+using ClaimFlow.Api.DTOs;
 
 namespace ClaimFlow.Api.Repositories;
 
@@ -9,6 +10,8 @@ public interface IPersonnelRepository
     Task<List<ClaimAssignment>> GetForClaimAsync(Guid claimId);
 
     Task<ClaimAssignment?> GetByIdAsync(Guid id);
+
+    Task<List<PersonnelQueueDto>?> GetQueueAsync(Guid staffId);
 
     Task SaveChangesAsync();
 }

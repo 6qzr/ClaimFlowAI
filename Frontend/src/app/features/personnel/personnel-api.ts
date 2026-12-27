@@ -1,6 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { tap } from 'rxjs';
 
 // Component information
 export interface PersonnelComponent {
@@ -40,6 +41,16 @@ export interface PersonnelQueueItem {
   departmentCode: string | null;
 }
 
+// Staff login response
+export interface PersonnelLoginResponse {
+  token: string;
+  staffId: string;
+  displayName: string;
+  role: string;
+  departmentCode: string | null;
+  expiresAt: string;
+}
+
 // Available supervisor actions
 export type PersonnelTransitionAction =
   | 'StartReview'
@@ -72,7 +83,16 @@ export class PersonnelApi {
 
   private http = inject(HttpClient);
 
-  private url = `${environment.apiBaseUrl}/api/personnel/demo`;
+  private url =
+    `${environment.apiBaseUrl}/api/personnel/demo`;
+
+  private realUrl =
+    `${environment.apiBaseUrl}/api/personnel`;
+
+  private session =
+    signal<PersonnelLoginResponse | null>(null);
+
+  readonly staffSession = this.session.asReadonly();
 
   // Get the selected claim details
   getClaimDetails(reference: string, scenario: string) {
@@ -112,5 +132,48 @@ export class PersonnelApi {
       request,
       { params }
     );
+  }
+
+  // Sign in using real staff credentials.
+  login(username: string, password: string) {
+    this.session.set(null);
+
+    return this.http.post<PersonnelLoginResponse>(
+      `${this.realUrl}/login`,
+      { username, password }
+    ).pipe(
+      tap(result => this.session.set(result))
+    );
+  }
+
+  // Get real assigned claims.
+  getRealQueue() {
+    return this.http.get<PersonnelQueueItem[]>(
+      `${this.realUrl}/queue`,
+      {
+        headers: this.staffHeaders()
+      }
+    );
+  }
+
+  // Get real claim details.
+  getRealClaimDetails(reference: string) {
+    return this.http.get<PersonnelClaimDetails>(
+      `${this.realUrl}/claims/${encodeURIComponent(reference)}`,
+      {
+        headers: this.staffHeaders()
+      }
+    );
+  }
+
+  // Attach the staff token to protected requests.
+  private staffHeaders() {
+    return {
+      Authorization: `Bearer ${this.session()?.token ?? ''}`
+    };
+  }
+
+  clearSession() {
+    this.session.set(null);
   }
 }

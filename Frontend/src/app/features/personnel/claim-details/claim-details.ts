@@ -29,6 +29,8 @@ export class ClaimDetails implements OnInit {
   reason = signal('');
 
   scenario = 'supervisor';
+  realMode = false;
+
   private reference = '';
 
   ngOnInit(): void {
@@ -40,6 +42,9 @@ export class ClaimDetails implements OnInit {
     this.scenario =
       this.route.snapshot.queryParamMap.get('scenario') || 'supervisor';
 
+    this.realMode =
+      this.route.snapshot.queryParamMap.get('mode') === 'real';
+
     this.loadClaim();
   }
 
@@ -49,17 +54,38 @@ export class ClaimDetails implements OnInit {
     this.loading.set(true);
     this.error.set('');
 
-    this.api.getClaimDetails(
-      this.reference, this.scenario
-    ).subscribe({
+    if (this.realMode && !this.api.staffSession()) {
+      this.claim.set(null);
+      this.error.set('Please sign in from the dashboard.');
+      this.loading.set(false);
+      return;
+    }
+
+    const request = this.realMode
+      ? this.api.getRealClaimDetails(this.reference)
+      : this.api.getClaimDetails(
+          this.reference, this.scenario
+        );
+
+    request.subscribe({
+
       next: (data) => {
         this.claim.set(data);
         this.loading.set(false);
       },
-      error: () => {
+
+      error: (error) => {
+
         this.claim.set(null);
-        this.error.set('Unable to load claim details.');
         this.loading.set(false);
+
+        if (this.realMode && error.status === 401) {
+          this.api.clearSession();
+          this.error.set('Session expired. Please sign in again.');
+          return;
+        }
+
+        this.error.set('Unable to load claim details.');
       }
     });
   }
@@ -67,8 +93,9 @@ export class ClaimDetails implements OnInit {
   // Check the selected demo staff role
   isSupervisor(): boolean {
 
-    return this.scenario === 'supervisor' ||
-           this.scenario === 'senior';
+    return !this.realMode &&
+           (this.scenario === 'supervisor' ||
+            this.scenario === 'senior');
   }
 
   // Check if any supervisor action is available
@@ -93,7 +120,8 @@ export class ClaimDetails implements OnInit {
   // Check whether actions can be submitted
   actionDisabled(): boolean {
 
-    return this.loading() ||
+    return this.realMode ||
+           this.loading() ||
            this.saving() ||
            !this.reason().trim();
   }
@@ -104,7 +132,8 @@ export class ClaimDetails implements OnInit {
     componentId?: string
   ): void {
 
-    if (!this.claim() ||
+    if (this.realMode ||
+        !this.claim() ||
         !this.isSupervisor() ||
         this.actionDisabled()) {
       return;

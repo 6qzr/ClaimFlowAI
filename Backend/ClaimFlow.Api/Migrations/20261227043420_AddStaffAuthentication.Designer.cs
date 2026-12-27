@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ClaimFlow.Api.Migrations
 {
     [DbContext(typeof(ClaimFlowContext))]
-    [Migration("20261227114038_AddClaimVehicle")]
-    partial class AddClaimVehicle
+    [Migration("20261227043420_AddStaffAuthentication")]
+    partial class AddStaffAuthentication
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -247,10 +247,6 @@ namespace ClaimFlow.Api.Migrations
                         .HasColumnType("text")
                         .HasColumnName("status");
 
-                    b.Property<Guid?>("VehicleId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("vehicle_id");
-
                     b.HasKey("Id")
                         .HasName("pk_claims");
 
@@ -260,9 +256,6 @@ namespace ClaimFlow.Api.Migrations
                     b.HasIndex("Reference")
                         .IsUnique()
                         .HasDatabaseName("ix_claims_reference");
-
-                    b.HasIndex("VehicleId")
-                        .HasDatabaseName("ix_claims_vehicle_id");
 
                     b.ToTable("claims", (string)null);
                 });
@@ -502,9 +495,6 @@ namespace ClaimFlow.Api.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_claim_events");
-
-                    b.HasIndex("ClaimId")
-                        .HasDatabaseName("ix_claim_events_claim_id");
 
                     b.ToTable("claim_events", (string)null);
                 });
@@ -901,9 +891,6 @@ namespace ClaimFlow.Api.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_notifications");
-
-                    b.HasIndex("ClaimId")
-                        .HasDatabaseName("ix_notifications_claim_id");
 
                     b.HasIndex("EventId", "RecipientId")
                         .IsUnique()
@@ -1390,6 +1377,54 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.StaffCredential", b =>
+                {
+                    b.Property<Guid>("StaffUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("staff_user_id");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.HasKey("StaffUserId")
+                        .HasName("pk_staff_credentials");
+
+                    b.ToTable("staff_credentials", (string)null);
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.StaffSession", b =>
+                {
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("StaffUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("staff_user_id");
+
+                    b.HasKey("TokenHash")
+                        .HasName("pk_staff_sessions");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_staff_sessions_expires_at");
+
+                    b.HasIndex("StaffUserId")
+                        .HasDatabaseName("ix_staff_sessions_staff_user_id");
+
+                    b.ToTable("staff_sessions", (string)null);
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.StaffUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1672,12 +1707,6 @@ namespace ClaimFlow.Api.Migrations
                         .HasForeignKey("PolicyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_claims_policies_policy_id");
-
-                    b.HasOne("ClaimFlow.Api.Models.Vehicle", null)
-                        .WithMany()
-                        .HasForeignKey("VehicleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_claims_vehicles_vehicle_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimAssignment", b =>
@@ -1733,16 +1762,6 @@ namespace ClaimFlow.Api.Migrations
                     b.Navigation("Claim");
                 });
 
-            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimEvent", b =>
-                {
-                    b.HasOne("ClaimFlow.Api.Models.Claim", null)
-                        .WithMany()
-                        .HasForeignKey("ClaimId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_claim_events_claims_claim_id");
-                });
-
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimSubmission", b =>
                 {
                     b.HasOne("ClaimFlow.Api.Models.Claim", null)
@@ -1787,16 +1806,6 @@ namespace ClaimFlow.Api.Migrations
                         .HasConstraintName("fk_incident_messages_claims_claim_id");
 
                     b.Navigation("Claim");
-                });
-
-            modelBuilder.Entity("ClaimFlow.Api.Models.Notification", b =>
-                {
-                    b.HasOne("ClaimFlow.Api.Models.Claim", null)
-                        .WithMany()
-                        .HasForeignKey("ClaimId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_notifications_claims_claim_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.OtpChallenge", b =>
@@ -1871,6 +1880,26 @@ namespace ClaimFlow.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_routing_rules_departments_department_code");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.StaffCredential", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.StaffUser", null)
+                        .WithOne()
+                        .HasForeignKey("ClaimFlow.Api.Models.StaffCredential", "StaffUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_credentials_staff_users_staff_user_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.StaffSession", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.StaffUser", null)
+                        .WithMany()
+                        .HasForeignKey("StaffUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_sessions_staff_users_staff_user_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.StaffUser", b =>
