@@ -184,7 +184,7 @@
 
                 @if ((item.status === 'SupervisorReview' ||
                       item.status === 'DepartmentalProcessing') &&
-                      component.status === 'PendingRouting') {
+                     isReadyToForward(component.status)) {
 
                   <button
                     type="button"
