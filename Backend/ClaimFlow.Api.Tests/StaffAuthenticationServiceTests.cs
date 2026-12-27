@@ -270,6 +270,58 @@ public class StaffAuthenticationServiceTests : IDisposable
 
         Assert.Null(result);
     }
+    // Test 10: An administrator can sign in with valid credentials.
+    [Fact]
+    public async Task AdministratorCanLogin()
+    {
+        using var db = NewContext();
+
+        var staff = new StaffUser
+        {
+            Id = Guid.NewGuid(),
+            Username = "test-admin",
+            DisplayName = "Test Administrator",
+            Role = PersonnelRoles.Administrator,
+            IsActive = true
+        };
+
+        var credential = new StaffCredential
+        {
+            StaffUserId = staff.Id,
+            PasswordHash = string.Empty
+        };
+
+        credential.PasswordHash =
+            hasher.HashPassword(credential, Password);
+
+        db.StaffUsers.Add(staff);
+        db.StaffCredentials.Add(credential);
+
+        await db.SaveChangesAsync();
+
+        var service = new StaffAuthenticationService(
+            db, clock, hasher);
+
+        var result = await service.LoginAsync(
+            new PersonnelLoginRequest
+            {
+                Username = "test-admin",
+                Password = Password
+            });
+
+        Assert.NotNull(result);
+        Assert.NotEmpty(result.Token);
+        Assert.Equal(staff.Id, result.StaffId);
+        Assert.Equal(PersonnelRoles.Administrator, result.Role);
+
+        var authenticatedStaff =
+            await service.GetStaffAsync(result.Token);
+
+        Assert.NotNull(authenticatedStaff);
+        Assert.Equal(
+            PersonnelRoles.Administrator,
+            authenticatedStaff.Role);
+    }
 
     public void Dispose()
     {
