@@ -20,21 +20,59 @@ public class SubmissionRepository(ClaimFlowContext db) : ISubmissionRepository
     public void Add(ClaimSubmission submission) => db.ClaimSubmissions.Add(submission);
 
     public async Task<bool> TrySaveAsync(Guid claimId)
-    {
-        try
-        {
-            await db.SaveChangesAsync();
-            return true;
-        }
-        catch (DbUpdateException)
-        {
-            db.ChangeTracker.Clear();
-            if (await db.ClaimSubmissions.AnyAsync(s => s.ClaimId == claimId))
-            {
-                return false;
-            }
+{
+    await using var transaction =
+        await db.Database.BeginTransactionAsync();
 
-            throw; // Some other failure: don't hide it.
+    try
+    {
+        // Serialize automatic assignment decisions in PostgreSQL.
+        if (db.Database.IsNpgsql())
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "SELECT pg_advisory_xact_lock(42540001::bigint)");
         }
+
+        // Another request may have submitted the claim first.
+        if (await db.ClaimSubmissions.AnyAsync(
+            s => s.ClaimId == claimId))
+        {
+            await transaction.RollbackAsync();
+
+            db.ChangeTracker.Clear();
+
+            return false;
+        }
+
+        var submission = db.ClaimSubmissions.Local
+            .Single(s => s.ClaimId == claimId);
+
+        // Prepare the automatic supervisor assignment.
+        await PersonnelAutomaticAssignment.StageAsync(
+            db,
+            claimId,
+            submission.SubmittedAt);
+
+        // Save submission, reference and assignment together.
+        await db.SaveChangesAsync();
+
+        await transaction.CommitAsync();
+
+        return true;
     }
+    catch (DbUpdateException)
+    {
+        await transaction.RollbackAsync();
+
+        db.ChangeTracker.Clear();
+
+        if (await db.ClaimSubmissions.AnyAsync(
+            s => s.ClaimId == claimId))
+        {
+            return false;
+        }
+
+        throw;
+    }
+}
 }
