@@ -215,6 +215,31 @@ Provisioning is restricted to Development.
 Existing accounts are not overwritten.
 Never commit passwords or session tokens.
 
+### Real Supervisor Workflow
+
+Authenticated supervisors can perform workflow actions on submitted claims.
+
+| Method | Endpoint |
+|---|---|
+| POST | `/api/personnel/claims/{reference}/transitions` |
+
+Supported actions:
+
+- StartReview
+- Forward
+- Return
+- Escalate
+
+Forward requires a componentId query parameter.
+Every action requires a reason.
+
+Workflow changes, assignments, audit records and events
+are persisted in PostgreSQL.
+
+The real workflow is currently available in Development only.
+Automatic time-based escalation, information-request resumption,
+and department decisions will be implemented separately.
+
 ### Create a Development Administrator Account
 
 Provision a local administrator using a separate password:
@@ -279,7 +304,11 @@ dotnet test Backend/ClaimFlow.slnx --filter "FullyQualifiedName~Personnel"
 
 - Staff login and real claim endpoints are Development-only.
 - Admin frontend integration requires coordination with T5.
-- Supervisor workflow actions currently use synthetic demo data.
+- Demo workflows remain available using synthetic data.
+- Real supervisor workflow actions are persisted in PostgreSQL.
+- Automatic time-based escalation and information-request resumption are not implemented yet.
+- Real department decisions and claim closure will be implemented separately.
+- Manual escalation requires an active senior supervisor.
 
 ## Troubleshooting
 
