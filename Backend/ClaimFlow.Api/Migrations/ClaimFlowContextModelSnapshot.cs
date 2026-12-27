@@ -323,6 +323,84 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("ActorRole")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("actor_role");
+
+                    b.Property<Guid>("ActorStaffId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_staff_id");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<Guid?>("ComponentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("component_id");
+
+                    b.Property<Guid>("CorrelationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("NewClaimStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("new_claim_status");
+
+                    b.Property<string>("NewComponentStatus")
+                        .HasColumnType("text")
+                        .HasColumnName("new_component_status");
+
+                    b.Property<string>("PreviousClaimStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("previous_claim_status");
+
+                    b.Property<string>("PreviousComponentStatus")
+                        .HasColumnType("text")
+                        .HasColumnName("previous_component_status");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_claim_audit_entries");
+
+                    b.HasIndex("ActorStaffId")
+                        .HasDatabaseName("ix_claim_audit_entries_actor_staff_id");
+
+                    b.HasIndex("ComponentId")
+                        .HasDatabaseName("ix_claim_audit_entries_component_id");
+
+                    b.HasIndex("ClaimId", "CreatedAt")
+                        .HasDatabaseName("ix_claim_audit_entries_claim_id_created_at");
+
+                    b.ToTable("claim_audit_entries", (string)null);
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimCategory", b =>
                 {
                     b.Property<string>("Code")
@@ -1732,6 +1810,29 @@ namespace ClaimFlow.Api.Migrations
                         .HasForeignKey("DepartmentCode")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_claim_assignments_departments_department_code");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.ClaimAuditEntry", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.StaffUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_claim_audit_entries_staff_users_actor_staff_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.Claim", null)
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_claim_audit_entries_claims_claim_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.ClaimComponent", null)
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_claim_audit_entries_claim_components_component_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimComponent", b =>
