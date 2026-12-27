@@ -399,6 +399,32 @@ public class IncidentServiceTests : IDisposable
         Assert.Equal("AMN-2026-000001", duplicate.Reference);
     }
 
+    // A claim stays open through the supervisor and department workflow (#182) until it is
+    // Resolved or Closed. Old activity doesn't matter once it is sent: only drafts expire.
+    [Theory]
+    [InlineData(Enums.ClaimStatus.SupervisorReview, true)]
+    [InlineData(Enums.ClaimStatus.DepartmentalProcessing, true)]
+    [InlineData(Enums.ClaimStatus.AwaitingInformation, true)]
+    [InlineData(Enums.ClaimStatus.Resolved, false)]
+    [InlineData(Enums.ClaimStatus.Closed, false)]
+    public async Task A_claim_counts_until_it_is_resolved_or_closed(Enums.ClaimStatus status, bool listed)
+    {
+        var sent = await DraftOn("customer-a", Policy1, "2026-12-22");
+        using (var db = NewContext())
+        {
+            var claim = await db.Claims.SingleAsync(c => c.Id == sent);
+            claim.Status = status;
+            claim.Reference = "AMN-2026-000001";
+            claim.LastActivityAt = DateTimeOffset.UtcNow.AddDays(-60);
+            await db.SaveChangesAsync();
+        }
+        var current = await DraftOn("customer-a", Policy1, "2026-12-22");
+
+        var duplicates = await ServiceFor("customer-a").FindPossibleDuplicatesAsync(current);
+
+        Assert.Equal(listed, duplicates!.Any(d => d.Id == sent));
+    }
+
     [Fact]
     public async Task No_duplicates_while_the_date_is_unknown_and_none_for_someone_elses_draft()
     {

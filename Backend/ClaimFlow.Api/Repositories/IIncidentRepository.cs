@@ -15,7 +15,7 @@ public interface IIncidentRepository
     // This reporter's drafts that have not expired, most recently active first.
     Task<List<Claim>> ListOwnDraftsAsync(string reporterId, DateTimeOffset activeSince);
 
-    // This reporter's open claims: drafts that have not expired, and claims already sent.
+    // This reporter's open claims: drafts that have not expired, and sent claims not yet Resolved or Closed.
     // Facts are included, because the duplicate check reads each claim's incident date.
     Task<List<Claim>> ListOwnOpenClaimsAsync(string reporterId, DateTimeOffset activeSince);
 
