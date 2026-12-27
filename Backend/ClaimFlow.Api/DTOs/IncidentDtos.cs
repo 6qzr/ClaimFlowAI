@@ -4,6 +4,7 @@ namespace ClaimFlow.Api.DTOs;
 // Enums are sent as text ("Unknown", "Customer") to match the contract (#98).
 // PolicyId is null until the customer has chosen a policy (always set after Option B).
 // PolicyFlag says why a person must check the policy (BR-POL-03, BR-POL-05); null when it's fine.
+// VehicleId is null until the customer has said which car it was.
 public record DraftResponse(
     Guid Id,
     string Status,
@@ -13,7 +14,8 @@ public record DraftResponse(
     DateTimeOffset LastActivityAt,
     List<FactResponse> Facts,
     List<MessageResponse> Messages,
-    List<string> Components);
+    List<string> Components,
+    Guid? VehicleId);
 
 // One line per open draft in the "continue where you left off" list. The full draft
 // comes from GET /drafts/{id}; Description is null until the customer gives one.
@@ -28,6 +30,9 @@ public record AddMessageRequest(string Text);
 public record SetFactRequest(string? Value);
 
 public record SetPolicyRequest(Guid PolicyId);
+
+// The car the incident happened to; one of the cars the customer may see.
+public record SetVehicleRequest(Guid VehicleId);
 
 // A category the customer can choose as a component, e.g. { "code": "windscreen", "name": "Windscreen" }.
 public record CategoryResponse(string Code, string Name);

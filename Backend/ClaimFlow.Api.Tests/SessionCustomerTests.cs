@@ -31,7 +31,7 @@ public class SessionCustomerTests : IDisposable
 
     private SessionCustomer AhmedSignedIn()
     {
-        var customer = new SessionCustomer(new PolicyService(new PolicyRepository(NewContext())));
+        var customer = new SessionCustomer(new PolicyService(new PolicyRepository(NewContext())), new VehicleService(new IdentityRepository(NewContext()), new PolicyRepository(NewContext())));
         var now = DateTimeOffset.UtcNow;
         customer.Use(new VerifiedSession
         {
@@ -59,5 +59,17 @@ public class SessionCustomerTests : IDisposable
     public async Task Flags_a_lapsed_version_for_a_person_to_check()
     {
         Assert.Equal(SessionCustomer.PolicyLapsed, await AhmedSignedIn().PolicyFlagOnAsync(Policy5, new DateOnly(2025, 6, 1)));
+    }
+
+    // The draft uses T1's own lists, so Ahmed sees his two cars and two policies, not the company's.
+    [Fact]
+    public async Task Lists_the_cars_and_policies_by_T1s_scope_rules()
+    {
+        var ahmed = AhmedSignedIn();
+
+        Assert.Equal(2, (await ahmed.ListVehicleIdsAsync()).Count);
+        Assert.Equal(
+            [Guid.Parse("40000000-0000-0000-0000-000000000001"), Guid.Parse("40000000-0000-0000-0000-000000000005")],
+            (await ahmed.ListPolicyIdsAsync()).Order());
     }
 }

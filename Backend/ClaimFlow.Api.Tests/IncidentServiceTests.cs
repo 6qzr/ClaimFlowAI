@@ -44,18 +44,39 @@ public class IncidentServiceTests : IDisposable
     private static readonly Guid Policy1 = Guid.Parse("40000000-0000-0000-0000-000000000001");
     private static readonly Guid Policy4 = Guid.Parse("40000000-0000-0000-0000-000000000004");
 
+    private static readonly Guid Policy5 = Guid.Parse("40000000-0000-0000-0000-000000000005");
+    private static readonly Guid Camry = Guid.Parse("30000000-0000-0000-0000-000000000001");
+    private static readonly Guid Patrol = Guid.Parse("30000000-0000-0000-0000-000000000002");
+    private static readonly Guid Hilux = Guid.Parse("30000000-0000-0000-0000-000000000004");
+
     private IncidentService ServiceFor(string customerId, Guid? policyId = null) =>
-        new(new IncidentRepository(NewContext()), new FixedCustomer(customerId, policyId));
+        Service(new FixedCustomer(customerId, policyId));
+
+    private IncidentService Service(FixedCustomer customer) =>
+        new(new IncidentRepository(NewContext()), customer, customer);
+
+    // Ahmed after Option A: his Camry (AMN-POL-0001) and his Patrol (AMN-POL-0005, lapsed in 2025).
+    private IncidentService Ahmed() =>
+        Service(new FixedCustomer("customer:ahmed") { Cars = [Camry, Patrol], Policies = [Policy1, Policy5] });
 
     // A signed-in customer without a database session. Option A by default (no PolicyId).
-    // Any incident date before 2026 has no policy in force, so the flag is easy to predict.
+    // Any incident date before 2026 has no policy in force, so the flag is easy to predict;
+    // nor has AMN-POL-0005, which lapsed at the end of 2025.
     // MayChoose: a policy an Option A customer may put on the draft later.
-    private record FixedCustomer(string Id, Guid? PolicyId = null, Guid? MayChoose = null) : ICurrentCustomer
+    // Cars and Policies: what T1's scope rules let this customer see.
+    private record FixedCustomer(string Id, Guid? PolicyId = null, Guid? MayChoose = null) : ICurrentCustomer, ICustomerVehicles
     {
+        public List<Guid> Cars { get; init; } = [];
+        public List<Guid> Policies { get; init; } = [];
+
         public Task<bool> CanSeePolicyAsync(Guid policyId) => Task.FromResult(policyId == (MayChoose ?? PolicyId));
 
         public Task<string?> PolicyFlagOnAsync(Guid policyId, DateOnly incidentDate) =>
-            Task.FromResult(incidentDate.Year < 2026 ? SessionCustomer.NoActivePolicy : null);
+            Task.FromResult(incidentDate.Year < 2026 || policyId == Policy5 ? SessionCustomer.NoActivePolicy : null);
+
+        public Task<List<Guid>> ListVehicleIdsAsync() => Task.FromResult(Cars);
+
+        public Task<List<Guid>> ListPolicyIdsAsync() => Task.FromResult(Policies);
     }
 
     [Fact]
@@ -238,7 +259,7 @@ public class IncidentServiceTests : IDisposable
     [Fact]
     public async Task Checks_the_policy_once_it_is_chosen_after_the_date()
     {
-        var service = new IncidentService(new IncidentRepository(NewContext()), new FixedCustomer("customer:ahmed", MayChoose: Policy1));
+        var service = Service(new FixedCustomer("customer:ahmed", MayChoose: Policy1));
         var draft = await service.CreateDraftAsync();
         var dated = await service.SetFactAsync(draft.Id, "incident_date", "2025-06-01");
         Assert.Null(dated!.PolicyFlag); // no policy yet, nothing to check
@@ -434,5 +455,57 @@ public class IncidentServiceTests : IDisposable
         var expected = notCovered.Split(',', StringSplitOptions.RemoveEmptyEntries);
 
         Assert.Equal(expected, CoverageTable.NotCovered(product, chosen.Split(',')));
+    }
+
+    [Fact]
+    public async Task Choosing_the_car_picks_the_policy_that_covers_it()
+    {
+        var service = Ahmed();
+        var draft = await service.CreateDraftAsync();
+        await service.SetFactAsync(draft.Id, "incident_date", "2026-12-22");
+
+        var chosen = await service.SetVehicleAsync(draft.Id, Camry);
+
+        Assert.Equal(Camry, chosen!.VehicleId);
+        Assert.Equal(Policy1, chosen.PolicyId);
+        Assert.Null(chosen.PolicyFlag);
+    }
+
+    [Fact]
+    public async Task A_car_whose_policy_was_not_in_force_is_flagged_not_blocked()
+    {
+        // The Patrol's only policy ended on 31 Dec 2025 (BR-POL-03).
+        var service = Ahmed();
+        var draft = await service.CreateDraftAsync();
+        await service.SetFactAsync(draft.Id, "incident_date", "2026-12-22");
+
+        var chosen = await service.SetVehicleAsync(draft.Id, Patrol);
+
+        Assert.Equal(Policy5, chosen!.PolicyId);
+        Assert.Equal(SessionCustomer.NoActivePolicy, chosen.PolicyFlag);
+    }
+
+    [Fact]
+    public async Task A_car_the_customer_may_not_see_is_not_found()
+    {
+        var service = Ahmed();
+        var draft = await service.CreateDraftAsync();
+
+        Assert.Null(await service.SetVehicleAsync(draft.Id, Hilux));
+        Assert.Null(await ServiceFor("customer-b").SetVehicleAsync(draft.Id, Camry));
+    }
+
+    [Fact]
+    public async Task Duplicates_on_Ahmeds_other_car_are_no_longer_flagged()
+    {
+        var service = Ahmed();
+        var patrol = await service.CreateDraftAsync();
+        await service.SetFactAsync(patrol.Id, "incident_date", "2026-12-21");
+        await service.SetVehicleAsync(patrol.Id, Patrol);
+        var camry = await service.CreateDraftAsync();
+        await service.SetFactAsync(camry.Id, "incident_date", "2026-12-22");
+        await service.SetVehicleAsync(camry.Id, Camry);
+
+        Assert.Empty((await service.FindPossibleDuplicatesAsync(camry.Id))!);
     }
 }

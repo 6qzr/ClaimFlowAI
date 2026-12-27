@@ -244,6 +244,10 @@ namespace ClaimFlow.Api.Migrations
                         .HasColumnType("text")
                         .HasColumnName("status");
 
+                    b.Property<Guid?>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
                     b.HasKey("Id")
                         .HasName("pk_claims");
 
@@ -253,6 +257,9 @@ namespace ClaimFlow.Api.Migrations
                     b.HasIndex("Reference")
                         .IsUnique()
                         .HasDatabaseName("ix_claims_reference");
+
+                    b.HasIndex("VehicleId")
+                        .HasDatabaseName("ix_claims_vehicle_id");
 
                     b.ToTable("claims", (string)null);
                 });
@@ -1662,6 +1669,12 @@ namespace ClaimFlow.Api.Migrations
                         .HasForeignKey("PolicyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_claims_policies_policy_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_claims_vehicles_vehicle_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.ClaimAssignment", b =>

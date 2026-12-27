@@ -60,7 +60,7 @@ public class SignedInTests : IDisposable
     {
         var http = new DefaultHttpContext();
         http.Request.Headers.Authorization = header;
-        var customer = new SessionCustomer(new PolicyService(new PolicyRepository(NewContext())));
+        var customer = new SessionCustomer(new PolicyService(new PolicyRepository(NewContext())), new VehicleService(new IdentityRepository(NewContext()), new PolicyRepository(NewContext())));
         http.RequestServices = new ServiceCollection()
             .AddSingleton(new CurrentSession(new IdentityRepository(NewContext()), new HttpContextAccessor { HttpContext = http }, TimeProvider.System))
             .AddSingleton(customer)
@@ -108,7 +108,7 @@ public class SignedInTests : IDisposable
     [Fact]
     public void Asking_without_SignedIn_fails_loudly()
     {
-        var customer = new SessionCustomer(new PolicyService(new PolicyRepository(NewContext())));
+        var customer = new SessionCustomer(new PolicyService(new PolicyRepository(NewContext())), new VehicleService(new IdentityRepository(NewContext()), new PolicyRepository(NewContext())));
 
         Assert.Throws<InvalidOperationException>(() => customer.Id);
     }
