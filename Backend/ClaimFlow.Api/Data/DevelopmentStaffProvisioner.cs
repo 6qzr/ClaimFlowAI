@@ -9,24 +9,44 @@ public static class DevelopmentStaffProvisioner
 {
     public static async Task CreateAsync(
         ClaimFlowContext db,
-        IPasswordHasher<StaffCredential> hasher)
+        IPasswordHasher<StaffCredential> hasher,
+        bool administrator = false)
     {
-        const string username = "local-supervisor";
+        // Select the development account and its role.
+        var username = administrator
+            ? "local-administrator"
+            : "local-supervisor";
+
+        var displayName = administrator
+            ? "Local Administrator"
+            : "Local Supervisor";
+
+        var role = administrator
+            ? PersonnelRoles.Administrator
+            : PersonnelRoles.Supervisor;
+
+        // Use a separate password for each account.
+        var passwordVariable = administrator
+            ? "CLAIMFLOW_DEMO_ADMIN_PASSWORD"
+            : "CLAIMFLOW_DEMO_STAFF_PASSWORD";
 
         var password = Environment.GetEnvironmentVariable(
-            "CLAIMFLOW_DEMO_STAFF_PASSWORD");
+            passwordVariable);
 
         if (string.IsNullOrEmpty(password) ||
             password.Length < 12)
         {
-            throw new InvalidOperationException( "A development password of at least 12 characters is required.");
-               
+            throw new InvalidOperationException(
+                "A development password of at least 12 characters is required.");
         }
 
+        // Do not overwrite existing accounts or change their roles.
         if (await db.StaffUsers.AnyAsync(
             s => s.Username == username))
         {
-            Console.WriteLine("Staff account already exists.");
+            Console.WriteLine(
+                $"Staff account '{username}' already exists.");
+
             return;
         }
 
@@ -34,8 +54,8 @@ public static class DevelopmentStaffProvisioner
         {
             Id = Guid.NewGuid(),
             Username = username,
-            DisplayName = "Local Supervisor",
-            Role = PersonnelRoles.Supervisor,
+            DisplayName = displayName,
+            Role = role,
             IsActive = true
         };
 
@@ -53,6 +73,7 @@ public static class DevelopmentStaffProvisioner
 
         await db.SaveChangesAsync();
 
-        Console.WriteLine("Development staff account created.");
+        Console.WriteLine(
+            $"Development staff account '{username}' created.");
     }
 }
