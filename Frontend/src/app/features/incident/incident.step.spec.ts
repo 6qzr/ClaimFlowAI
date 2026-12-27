@@ -217,6 +217,35 @@ describe('IncidentStep', () => {
     expect(reply.messages.at(-1)).toContain('Where did it happen?');
   });
 
+  it('mentions the same report only once, even when the date is changed', async () => {
+    api.duplicates = [{ id: 'c1', status: 'Draft', reference: null, incidentDate: '2026-12-20', description: null }];
+    await step.start();
+    await step.handle('A car hit mine');
+    await step.handle('Yesterday');
+    await step.handle('Yes');
+    await step.handle('City Centre Muscat');
+    await step.handle('Change the date');
+    await step.handle('Today');
+
+    const reply = await step.handle('Yes');
+
+    expect(reply.messages.join(' ')).not.toContain('You already have an open report');
+  });
+
+  it('puts the policy and duplicate warnings in one message', async () => {
+    api.policyFlag = 'no active policy on incident date';
+    api.duplicates = [{ id: 'c1', status: 'Draft', reference: null, incidentDate: '2026-12-20', description: null }];
+    await step.start();
+    await step.handle('A car hit mine');
+    await step.handle('Yesterday');
+
+    const reply = await step.handle('Yes');
+
+    expect(reply.messages).toHaveLength(2);
+    expect(reply.messages[0]).toContain('someone from our team will check your cover');
+    expect(reply.messages[0]).toContain('You already have an open report');
+  });
+
   it('carries on without a warning when the duplicate check fails', async () => {
     api.duplicates = null;
     await step.start();

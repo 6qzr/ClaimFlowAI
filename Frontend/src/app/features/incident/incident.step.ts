@@ -61,6 +61,8 @@ export class IncidentStep implements ChatStep {
   private editing = false;
   private pendingDate = '';
   private answers: Partial<Record<FactName, string>> = {};
+  // Reports the duplicate alert already mentioned, so changing the date doesn't repeat them.
+  private alerted = new Set<string>();
 
   constructor(
     private readonly api: IncidentApi = inject(IncidentApi),
@@ -89,6 +91,7 @@ export class IncidentStep implements ChatStep {
     this.editing = false;
     this.pendingDate = '';
     this.answers = {};
+    this.alerted = new Set();
 
     return resumeId ? this.resume(draft) : {
       messages: [
@@ -112,11 +115,11 @@ export class IncidentStep implements ChatStep {
           const draft = await this.save(text, 'incident_date', this.pendingDate);
           const next = this.answered('incident_date', this.pendingDate);
           // BR-POL-03, BR-POL-05 and BR-INC-05: tell the customer, but let them carry on. A person decides.
-          const warnings = [
-            ...(draft?.policyFlag ? [POLICY_CHECK] : []),
-            ...duplicateAlert(await this.possibleDuplicates()),
-          ];
-          return { ...next, messages: [...warnings, ...next.messages] };
+          // At most one warning message, and never the same report twice, so warnings stay worth reading.
+          const duplicates = (await this.possibleDuplicates()).filter((d) => !this.alerted.has(d.id));
+          duplicates.forEach((d) => this.alerted.add(d.id));
+          const warnings = [...(draft?.policyFlag ? [POLICY_CHECK] : []), ...duplicateAlert(duplicates)];
+          return warnings.length ? { ...next, messages: [warnings.join('\n\n'), ...next.messages] } : next;
         }
         await this.save(text);
         return this.ask('date');
