@@ -387,4 +387,52 @@ public class IncidentServiceTests : IDisposable
         Assert.Empty((await ServiceFor("customer-a").FindPossibleDuplicatesAsync(undated.Id))!);
         Assert.Null(await ServiceFor("customer-b").FindPossibleDuplicatesAsync(undated.Id));
     }
+
+    [Fact]
+    public async Task Coverage_uses_the_product_in_force_on_the_incident_date()
+    {
+        // AMN-POL-0001 was Standard until 30 Sep 2026, then Comprehensive.
+        var service = ServiceFor("policy-1", Policy1);
+        var current = await DraftOn("policy-1", Policy1, "2026-12-22");
+        await service.SetComponentsAsync(current, ["windscreen", "roadside_assistance", "other_uncertain"]);
+        var older = await DraftOn("policy-1", Policy1, "2026-08-01");
+        await service.SetComponentsAsync(older, ["windscreen", "theft"]);
+
+        var now = await service.CheckCoverageAsync(current);
+        var then = await service.CheckCoverageAsync(older);
+
+        Assert.Equal("comprehensive", now!.ProductCode);
+        Assert.Equal(["roadside_assistance"], now.NotCovered);  // never "other_uncertain" (BR-COV-03)
+        Assert.Equal("standard", then!.ProductCode);
+        Assert.Equal(["windscreen"], then.NotCovered);
+    }
+
+    [Fact]
+    public async Task No_coverage_warning_without_a_policy_or_a_version_that_day()
+    {
+        var noPolicy = await DraftOn("customer-a", null, "2026-12-22");
+        await ServiceFor("customer-a").SetComponentsAsync(noPolicy, ["flood"]);
+        var noVersion = await DraftOn("policy-1", Policy1, "2026-01-15");
+        await ServiceFor("policy-1", Policy1).SetComponentsAsync(noVersion, ["flood"]);
+
+        var a = await ServiceFor("customer-a").CheckCoverageAsync(noPolicy);
+        var b = await ServiceFor("policy-1", Policy1).CheckCoverageAsync(noVersion);
+
+        Assert.Null(a!.ProductCode);
+        Assert.Empty(a.NotCovered);
+        Assert.Null(b!.ProductCode);
+        Assert.Empty(b.NotCovered);
+        Assert.Null(await ServiceFor("customer-b").CheckCoverageAsync(noPolicy));
+    }
+
+    [Theory]
+    [InlineData("basic", "third_party_damage,fire,windscreen", "fire,windscreen")]
+    [InlineData("premium", "roadside_assistance,flood", "")]
+    [InlineData("unknown_product", "fire", "")]
+    public void Coverage_table_follows_BR_COV_02(string product, string chosen, string notCovered)
+    {
+        var expected = notCovered.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal(expected, CoverageTable.NotCovered(product, chosen.Split(',')));
+    }
 }

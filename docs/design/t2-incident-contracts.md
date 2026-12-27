@@ -18,6 +18,7 @@ synthetic data.
 | BR-INC-01 | Every write updates `lastActivityAt`. |
 | BR-INC-03 | A new draft starts with `incident_date`, `location` and `description` in state `Unknown` with no value. |
 | BR-INC-05 | A possible duplicate is one of the customer's **own** open claims (a draft that hasn't expired, or a sent claim) on the same car with an incident date within 2 days. A claim with no policy yet counts as the same car. Claims by anyone else are never listed. The web app shows an alert and lets the customer carry on. The "semantically similar description" part waits for the AI work. |
+| BR-COV-02, BR-COV-06 | Every category is offered. Once components are chosen, the API says which ones the product in force on the incident date may not cover; the web app warns once and the customer can still send them. "Other / uncertain" is never listed (BR-COV-03). With no policy, no date or no version that day, nothing is listed. The table lives in `Services/CoverageTable.cs` until a shared coverage table exists. |
 | BR-INC-06 | Those three facts are the ones the customer needs before leaving the draft (components come in Sprint 2). |
 
 ## 2. Endpoints
@@ -35,6 +36,7 @@ enum values are strings. Errors use the standard problem details format (`applic
 | `PUT /drafts/{id}/policy` | Choose the draft's policy, body `{ "policyId": "..." }` | `200` with the draft | `401`, `404` draft or policy not the customer's |
 | `PUT /drafts/{id}/components` | What was damaged, body `{ "categoryCodes": ["windscreen", "theft"] }`; replaces the previous list | `200` with the draft | `400` empty list or unknown category, `401`, `404` |
 | `GET /drafts/{id}/possible-duplicates` | The customer's own open claims that may be the same incident (BR-INC-05) | `200` with a list (empty if none, or while the date is unknown) | `401`, `404` |
+| `GET /drafts/{id}/coverage` | The chosen components the policy on the incident date may not cover | `200` with `{ "productCode", "notCovered": [codes] }`; `productCode` is `null` when unknown | `401`, `404` |
 | `GET /api/incidents/categories` | The categories a customer can choose: T5's switched-on ones, "Other / uncertain" last | `200` with `[{ "code", "name" }]` | `401` |
 
 Every endpoint except the list returns the whole draft, so the web app never has to merge partial
@@ -132,6 +134,14 @@ A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the 
     "description": "A car hit my rear bumper"
   }
 ]
+```
+
+### Coverage
+
+`GET /api/incidents/drafts/{id}/coverage` for a Basic policy with Theft and Third-party damage chosen.
+
+```json
+{ "productCode": "basic", "notCovered": ["theft"] }
 ```
 
 ### Someone else's draft

@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { ChatReply, ChatStep } from '../chat/chat-step';
 import { CurrentDraft } from './current-draft';
-import { Category, IncidentApi } from './incident-api';
+import { Category, Coverage, IncidentApi } from './incident-api';
 
 const DONE = "That's all";
 const START_OVER = 'Start over';
@@ -9,7 +9,8 @@ const OTHER = 'other_uncertain';
 
 // T2's step after the summary: what was damaged (BR-INC-04). The customer taps one category at
 // a time; each tap is saved to the draft (BR-INC-01), then "That's all" moves on. Every category
-// is offered: what the policy covers is checked later and never blocks the report (BR-COV-04).
+// is offered, so the customer can say what really happened. After "That's all" they are warned
+// once about anything the policy may not cover, and can still send it (BR-COV-06).
 export class ComponentsStep implements ChatStep {
   readonly id = 'components';
 
@@ -50,6 +51,7 @@ export class ComponentsStep implements ChatStep {
       return {
         messages: [
           `Thanks. Your report covers: ${this.names(this.chosen)}.`,
+          ...this.coverageWarning(await this.coverage()),
           // BR-COV-03: "Other / uncertain" always goes to a person.
           ...(this.chosen.includes(OTHER) ? ["Someone from our team will look at the part you weren't sure about."] : []),
         ],
@@ -70,6 +72,26 @@ export class ComponentsStep implements ChatStep {
     this.chosen = list;
     this.current.components = list;
     return { messages: [`Added: ${category.name}. Anything else?`], quickReplies: this.choices(), equalReplies: true };
+  }
+
+  // Only a warning, so a failed check must not stop the report: it is skipped.
+  private async coverage(): Promise<Coverage | null> {
+    try {
+      return await this.api.coverage(this.current.id);
+    } catch {
+      return null;
+    }
+  }
+
+  private coverageWarning(coverage: Coverage | null): string[] {
+    if (!coverage?.productCode || coverage.notCovered.length === 0) {
+      return [];
+    }
+    const product = coverage.productCode.charAt(0).toUpperCase() + coverage.productCode.slice(1);
+    return [
+      `Your ${product} policy may not cover: ${this.names(coverage.notCovered)}. ` +
+        'You can still include it: someone from our team will check your cover.',
+    ];
   }
 
   // The categories not chosen yet, then the ways to finish.

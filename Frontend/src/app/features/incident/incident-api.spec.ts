@@ -75,4 +75,11 @@ describe('IncidentApi', () => {
 
     expect(await found).toEqual([]);
   });
+
+  it('asks what the policy may not cover', async () => {
+    const found = api.coverage('d1');
+    backend.expectOne({ method: 'GET', url: `${base}/d1/coverage` }).flush({ productCode: 'basic', notCovered: ['fire'] });
+
+    expect(await found).toEqual({ productCode: 'basic', notCovered: ['fire'] });
+  });
 });

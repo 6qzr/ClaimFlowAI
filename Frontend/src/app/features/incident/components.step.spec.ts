@@ -1,5 +1,5 @@
 import { CurrentDraft } from './current-draft';
-import { Category, Draft, IncidentApi } from './incident-api';
+import { Category, Coverage, Draft, IncidentApi } from './incident-api';
 import { ComponentsStep } from './components.step';
 
 // Records what the step saves, and can fail like a real API.
@@ -24,6 +24,12 @@ class FakeApi {
   async addMessage(_id: string, text: string): Promise<Draft> {
     this.messages.push(text);
     return { id: 'd1', status: 'Draft', policyId: null, facts: [] };
+  }
+  // What the server would say the policy may not cover; null makes the check fail.
+  cover: Coverage | null = { productCode: null, notCovered: [] };
+  async coverage(): Promise<Coverage> {
+    if (this.cover === null) throw new Error('check failed');
+    return this.cover;
   }
 }
 
@@ -107,5 +113,30 @@ describe('ComponentsStep', () => {
     api.down = false;
     const retry = await step.handle('Theft');
     expect(retry.messages[0]).toBe('Added: Theft. Anything else?');
+  });
+
+  it('warns once about what the policy may not cover, and still moves on (BR-COV-06)', async () => {
+    api.cover = { productCode: 'basic', notCovered: ['theft', 'windscreen'] };
+    await step.start();
+    await step.handle('Theft');
+    await step.handle('Windscreen');
+
+    const reply = await step.handle("That's all");
+
+    expect(reply.messages[1]).toBe(
+      'Your Basic policy may not cover: Theft, Windscreen. You can still include it: someone from our team will check your cover.',
+    );
+    expect(reply.next).toBe('documents');
+  });
+
+  it('says nothing about cover when the check fails', async () => {
+    api.cover = null;
+    await step.start();
+    await step.handle('Theft');
+
+    const reply = await step.handle("That's all");
+
+    expect(reply.messages).toEqual(['Thanks. Your report covers: Theft.']);
+    expect(reply.next).toBe('documents');
   });
 });
