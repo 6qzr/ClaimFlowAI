@@ -165,7 +165,27 @@ export class PersonnelApi {
       }
     );
   }
+ // Perform a workflow action on a real claim.
+applyRealTransition(
+  reference: string,
+  request: PersonnelTransitionRequest,
+  componentId?: string
+) {
+  const params: Record<string, string> = {};
 
+  if (componentId) {
+    params['componentId'] = componentId;
+  }
+
+  return this.http.post<PersonnelTransitionResponse>(
+    `${this.realUrl}/claims/${encodeURIComponent(reference)}/transitions`,
+    request,
+    {
+      params,
+      headers: this.staffHeaders()
+    }
+  );
+}
   // Attach the staff token to protected requests.
   private staffHeaders() {
     return {
