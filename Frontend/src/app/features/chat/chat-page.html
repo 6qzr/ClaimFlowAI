@@ -19,7 +19,7 @@
 
     @for (message of chat.messages(); track message.id) {
       <div class="message" [class.from-customer]="message.author === 'customer'">
-        <p class="bubble" dir="auto">{{ message.text }}</p>
+        <p class="bubble" dir="auto">@if (message.file) {<span aria-hidden="true">📎 </span>}{{ message.text }}</p>
         @if (message.status === 'failed') {
           <p class="failed">
             Not sent
@@ -38,8 +38,13 @@
       </div>
     }
 
-    @if (chat.quickReplies().length > 0) {
+    @if (chat.quickReplies().length > 0 || chat.attach()) {
       <div class="quick-replies">
+        @if (chat.attach()) {
+          <!-- The rules (BR-DOC-02) are checked by the API; accept only filters the file picker. -->
+          <input #picker type="file" hidden accept=".pdf,.jpg,.jpeg,.png" (change)="onFile(picker)" />
+          <button type="button" class="quick-reply primary" (click)="picker.click()">Attach file</button>
+        }
         @for (reply of chat.quickReplies(); track reply; let first = $first) {
           <button type="button" class="quick-reply" [class.primary]="first && chat.firstReplyIsMain()" (click)="chat.send(reply)">
             {{ reply }}

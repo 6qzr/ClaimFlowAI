@@ -67,6 +67,7 @@ describe('ComponentsStep', () => {
 
     expect(api.saved.at(-1)).toEqual(['windscreen', 'theft']);
     expect(reply.messages[0]).toBe('Thanks. Your report covers: Windscreen, Theft.');
+    expect(reply.next).toBe('documents');
   });
 
   it('tells the customer a person will look at "Other / uncertain" (BR-COV-03)', async () => {

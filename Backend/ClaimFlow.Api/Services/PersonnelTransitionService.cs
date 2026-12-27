@@ -48,7 +48,7 @@ public class PersonnelTransitionService
         }
 
         // Escalated claims must be handled by a senior supervisor
-        if (isEscalated &&staff.Role != PersonnelRoles.SeniorSupervisor)
+        if (isEscalated && staff.Role != PersonnelRoles.SeniorSupervisor)
             
         {
             throw new UnauthorizedAccessException();

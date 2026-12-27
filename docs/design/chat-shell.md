@@ -48,6 +48,8 @@ provideChatStep(() => new SignInStep()),
 
 - `start()` runs when your step takes over; `handle()` runs for each customer message.
 - A quick reply sends its text as the customer's message, so typing the same words works too.
+- `attach: true` shows an "Attach file" button. The file goes to the step's `handleFile(file)`,
+  and "Try again" sends the same file again.
 - `next` hands over to another step by id. A wrong id fails loudly in development.
 - Put your step, its service and its tests in your own feature folder (`features/identity/`,
   `features/documents/`). Only `app.config.ts` is shared.
@@ -63,7 +65,7 @@ provideChatStep(() => new SignInStep()),
 | `incident` | T2 | Done: what happened, when (confirmed, BR-INC-02), where, then a summary to change |
 | `resume` | T2 | Done: "Continue my report" lists open drafts; the chosen one continues at its first missing answer |
 | `components` | T2 | Done: after the summary, the customer taps what was damaged, one category at a time; each tap is saved |
-| `documents` | T3 | To do |
+| `documents` | T3 | Done: one checklist for the components; the customer attaches each file and sees the result of the check (`t3-document-upload.md`) |
 
 ## Passing data between steps
 

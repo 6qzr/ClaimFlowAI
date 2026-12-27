@@ -8,4 +8,6 @@ export interface ChatMessage {
   // The step that was active when the customer sent it (customer messages only), so a retry
   // can tell whether the conversation has moved on since.
   stepId?: string;
+  // The attached file, kept for "Try again". The text is then the file's name.
+  file?: File;
 }

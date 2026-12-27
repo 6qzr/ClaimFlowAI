@@ -9,6 +9,7 @@ import { WelcomeStep } from './features/chat/welcome.step';
 import { IncidentStep } from './features/incident/incident.step';
 import { ResumeStep } from './features/incident/resume.step';
 import { ComponentsStep } from './features/incident/components.step';
+import { DocumentsStep } from './features/documents/documents.step';
 import { PoliciesStep } from './features/identity/policies.step';
 import { SignInStep } from './features/identity/sign-in.step';
 
@@ -26,6 +27,7 @@ export const appConfig: ApplicationConfig = {
     provideChatStep(() => new IncidentStep()),
     provideChatStep(() => new ResumeStep()),
     provideChatStep(() => new ComponentsStep()),
+    provideChatStep(() => new DocumentsStep()),
     provideChatStep(() => new SignInStep()),
     provideChatStep(() => new PoliciesStep())
   ]

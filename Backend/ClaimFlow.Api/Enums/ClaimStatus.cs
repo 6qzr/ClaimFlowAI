@@ -2,5 +2,6 @@ namespace ClaimFlow.Api.Enums;
 
 public enum ClaimStatus
 {
-    Draft
+    Draft,
+    Received
 }

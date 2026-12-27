@@ -90,7 +90,7 @@ FK = foreign key; UK = unique.
 
 | Table | Columns | Notes |
 |---|---|---|
-| **`Claim`** | **Id**, **Status**, **ReporterId**, **CreatedAt**, **LastActivityAt**; later: `PolicyVersionId` FK (T2, Day 8), `Reference` UK (T3, BR-WF-01, at submission) | Statuses grow as owners need them (open question 9) |
+| **`Claim`** | **Id**, **Status**, **ReporterId**, **CreatedAt**, **LastActivityAt**; later: `PolicyVersionId` FK (T2, Day 8), **`Reference`** UK (T3, BR-WF-01, at submission) | Statuses grow as owners need them (open question 9) |
 | **`IncidentFact`** | **Id**, **ClaimId** FK, **Name**, **Value**, **State**, **Source**, **SourceText**; UK (ClaimId, Name) | One row per fact; unknown stays unknown (BR-INC-03) |
 | **`IncidentMessage`** | **Id**, **ClaimId** FK, **Seq**, **Author**, **Text**, **CreatedAt**; UK (ClaimId, Seq) | |
 | `ComponentSuggestion` | Id, ClaimId FK, CategoryCode FK, Confidence, Reason, Status | T2, Day 9; under 0.6 not offered (BR-INC-08) |
@@ -119,7 +119,7 @@ FK = foreign key; UK = unique.
 | `ClaimDocument` | Id, ClaimId FK, DocumentTypeCode FK, CurrentVersion, Status, Reason, Flags | One status per document (BR-DOC-03) |
 | `DocumentFile` | Id, DocumentId FK, Version, StorageKey, OriginalName, ContentType, SizeBytes, Sha256, UploadedBy, UploadedAt; UK (DocumentId, Version) | |
 | `DocumentAnalysis` | FileId FK (also the key), DetectedType, Fields, ReadQuality, Flags, AiStatus, AnalysedAt | AI only advises |
-| `ClaimSubmission` | ClaimId (FK and key), ExceptionRequested, ExceptionReason, SubmittedBy, SubmittedAt | One per claim |
+| **`ClaimSubmission`** | **ClaimId** (FK and key), **ExceptionRequested**, **ExceptionReason**, **SubmittedBy**, **SubmittedAt** | One per claim |
 
 ### T4: personnel workflow
 

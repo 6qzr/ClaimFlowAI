@@ -1,3 +1,3 @@
 namespace ClaimFlow.Api.DTOs;
 
-public record EventRequest(string Type, Guid ClaimId);
+public record EventRequest(Guid EventId, string Type, Guid ClaimId);

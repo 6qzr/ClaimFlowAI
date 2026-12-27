@@ -18,7 +18,8 @@ import { environment } from '../../../environments/environment';
     }
 
     <h2>Test event</h2>
-    <button (click)="sendEvent()">Send claim.submitted</button>
+    <input #claim placeholder="Claim ID" aria-label="Claim ID" />
+    <button (click)="sendEvent(claim.value)">Send claim.received</button>
     <pre>{{ eventResult() }}</pre>
   `,
 })
@@ -42,8 +43,16 @@ export class AdminPage {
     });
   }
 
-  sendEvent() {
-    this.http.post(this.api + '/events', { type: 'claim.submitted', claimId: crypto.randomUUID() })
-      .subscribe((data) => this.eventResult.set(JSON.stringify(data)));
+  sendEvent(claimId: string) {
+    // Test box shortcut: "1" means claim 00000000-0000-0000-0000-000000000001
+    if (/^[0-9]{1,12}$/.test(claimId)) {
+      claimId = '00000000-0000-0000-0000-' + claimId.padStart(12, '0');
+    }
+
+    const event = { eventId: crypto.randomUUID(), type: 'claim.received', claimId: claimId };
+    this.http.post(this.api + '/events', event).subscribe({
+      next: (data) => this.eventResult.set(JSON.stringify(data)),
+      error: () => this.eventResult.set('Could not send. Check the claim ID.'),
+    });
   }
 }

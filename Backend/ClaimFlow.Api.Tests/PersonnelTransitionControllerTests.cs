@@ -126,8 +126,8 @@ public class PersonnelTransitionControllerTests
         var queue =
             Assert.IsType<List<PersonnelQueueDto>>(queueResponse.Value);
 
-        Assert.Single(queue.Where(item =>
-            item.ComponentId == componentId));
+        Assert.Single(queue, item =>
+             item.ComponentId == componentId);
     }
 
     // Test 4: Return a claim for additional information

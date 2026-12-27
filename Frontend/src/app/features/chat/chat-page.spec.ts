@@ -8,7 +8,10 @@ class EchoStep implements ChatStep {
     return { messages: ['What would you like to do?'], quickReplies: ['Report an incident'] };
   }
   async handle(text: string): Promise<ChatReply> {
-    return { messages: [`You chose: ${text}`] };
+    return { messages: [`You chose: ${text}`], attach: true };
+  }
+  async handleFile(file: File): Promise<ChatReply> {
+    return { messages: [`You attached: ${file.name}`] };
   }
 }
 
@@ -50,6 +53,21 @@ describe('ChatPage', () => {
       'Report an incident',
       'You chose: Report an incident',
     ]);
+  });
+
+  it('shows "Attach file" only when the step wants a file, and sends the chosen one', async () => {
+    const { fixture, page } = await render();
+    expect(page.querySelector('input[type=file]')).toBeNull();
+    (page.querySelector('.quick-reply') as HTMLButtonElement).click();
+    await settle(fixture);
+
+    const picker = page.querySelector('input[type=file]') as HTMLInputElement;
+    Object.defineProperty(picker, 'files', { value: [new File(['x'], 'report.pdf')] });
+    picker.dispatchEvent(new Event('change'));
+    await settle(fixture);
+
+    const bubbles = [...page.querySelectorAll('.bubble')].map((b) => b.textContent?.trim());
+    expect(bubbles.slice(-2)).toEqual(['📎 report.pdf', 'You attached: report.pdf']);
   });
 
   it('sends typed Arabic text and lets the browser pick its direction', async () => {

@@ -43,6 +43,15 @@ export class ChatPage implements OnInit {
     this.draft.set((event.target as HTMLInputElement).value);
   }
 
+  protected onFile(picker: HTMLInputElement): void {
+    const file = picker.files?.[0];
+    // Emptied so that choosing the same file again still counts as a change.
+    picker.value = '';
+    if (file) {
+      void this.chat.sendFile(file);
+    }
+  }
+
   protected submit(event: Event, box: HTMLInputElement): void {
     event.preventDefault();
     if (!this.canSend()) {

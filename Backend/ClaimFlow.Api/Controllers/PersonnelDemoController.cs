@@ -104,7 +104,7 @@ public class PersonnelDemoController : ControllerBase
 
         return Ok(details);
     }
-        // Perform a supervisor workflow action
+       // Perform a supervisor workflow action
     [HttpPost("claims/{reference}/transitions")]
     public IActionResult ApplyTransition(
         string reference,

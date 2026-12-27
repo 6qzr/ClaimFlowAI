@@ -63,6 +63,9 @@ builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<DocumentService>();
 builder.Services.AddSingleton<PersonnelDemoRepository>();
 builder.Services.AddScoped<PersonnelTransitionService>();
+builder.Services.AddScoped<ISubmissionRepository, SubmissionRepository>();
+builder.Services.AddScoped<SubmissionService>();
+builder.Services.AddScoped<PersonnelDemoRepository>();
 builder.Services.AddScoped<IPersonnelRepository, PersonnelRepository>();
 var app = builder.Build();
 
