@@ -17,6 +17,8 @@ export class Supervisor implements OnInit {
   realMode =
     this.route.snapshot.queryParamMap.get('mode') === 'real';
 
+  scenario = 'supervisor';
+
   claims = signal<PersonnelQueueItem[]>([]);
   loading = signal(false);
   loggingIn = signal(false);
@@ -25,16 +27,25 @@ export class Supervisor implements OnInit {
   username = '';
   password = '';
 
+  // Check whether the staff member is signed in.
   isSignedIn() {
     return !this.realMode || !!this.api.staffSession();
   }
 
   ngOnInit(): void {
+
+    // Select the supervisor demo scenario
+    this.scenario =
+      this.route.snapshot.queryParamMap.get('scenario') === 'senior'
+        ? 'senior'
+        : 'supervisor';
+
     if (this.isSignedIn()) {
       this.loadQueue();
     }
   }
 
+  // Sign in using real staff credentials.
   login(): void {
     if (!this.username || !this.password || this.loggingIn()) {
       return;
@@ -47,6 +58,7 @@ export class Supervisor implements OnInit {
     this.password = '';
 
     this.api.login(this.username, password).subscribe({
+
       next: (staff) => {
         this.loggingIn.set(false);
 
@@ -58,6 +70,7 @@ export class Supervisor implements OnInit {
 
         this.loadQueue();
       },
+
       error: () => {
         this.loggingIn.set(false);
         this.error.set('Unable to sign in. Check your credentials.');
@@ -65,20 +78,24 @@ export class Supervisor implements OnInit {
     });
   }
 
+  // Get the selected supervisor queue
   loadQueue(): void {
+
     this.loading.set(true);
     this.error.set('');
     this.claims.set([]);
 
     const request = this.realMode
       ? this.api.getRealQueue()
-      : this.api.getQueue('supervisor');
+      : this.api.getQueue(this.scenario);
 
     request.subscribe({
+
       next: (data) => {
         this.claims.set(data);
         this.loading.set(false);
       },
+
       error: (error) => {
         this.loading.set(false);
 

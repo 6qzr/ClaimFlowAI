@@ -1,7 +1,8 @@
-import { Injectable, inject , signal  } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { tap } from 'rxjs';
+
 // Component information
 export interface PersonnelComponent {
   componentId: string;
@@ -25,6 +26,7 @@ export interface PersonnelClaimDetails {
   incidentDate: string;
   location: string;
   description: string;
+  isEscalated: boolean;
   components: PersonnelComponent[];
   documents: PersonnelEvidence[];
 }
@@ -38,6 +40,8 @@ export interface PersonnelQueueItem {
   status: string;
   departmentCode: string | null;
 }
+
+// Staff login response
 export interface PersonnelLoginResponse {
   token: string;
   staffId: string;
@@ -46,6 +50,32 @@ export interface PersonnelLoginResponse {
   departmentCode: string | null;
   expiresAt: string;
 }
+
+// Available supervisor actions
+export type PersonnelTransitionAction =
+  | 'StartReview'
+  | 'Forward'
+  | 'Return'
+  | 'Escalate';
+
+// Transition request
+export interface PersonnelTransitionRequest {
+  action: PersonnelTransitionAction;
+  reason: string;
+}
+
+// Transition response
+export interface PersonnelTransitionResponse {
+  claimId: string;
+  componentId: string | null;
+  claimReference: string;
+  action: PersonnelTransitionAction;
+  claimStatus: string;
+  componentStatus: string | null;
+  departmentCode: string | null;
+  isEscalated: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -53,7 +83,16 @@ export class PersonnelApi {
 
   private http = inject(HttpClient);
 
-  private url = `${environment.apiBaseUrl}/api/personnel/demo`;
+  private url =
+    `${environment.apiBaseUrl}/api/personnel/demo`;
+
+  private realUrl =
+    `${environment.apiBaseUrl}/api/personnel`;
+
+  private session =
+    signal<PersonnelLoginResponse | null>(null);
+
+  readonly staffSession = this.session.asReadonly();
 
   // Get the selected claim details
   getClaimDetails(reference: string, scenario: string) {
@@ -74,53 +113,67 @@ export class PersonnelApi {
       }
     );
   }
-  private realUrl =
-  `${environment.apiBaseUrl}/api/personnel`;
 
-private session = signal<PersonnelLoginResponse | null>(null);
+  // Perform a supervisor workflow action
+  applyTransition(
+    reference: string,
+    scenario: string,
+    request: PersonnelTransitionRequest,
+    componentId?: string
+  ) {
+    const params: Record<string, string> = { scenario };
 
-readonly staffSession = this.session.asReadonly();
-
-// Sign in using real staff credentials.
-login(username: string, password: string) {
-  this.session.set(null);
-
-  return this.http.post<PersonnelLoginResponse>(
-    `${this.realUrl}/login`,
-    { username, password }
-  ).pipe(
-    tap(result => this.session.set(result))
-  );
-}
-
-// Get real assigned claims.
-getRealQueue() {
-  return this.http.get<PersonnelQueueItem[]>(
-    `${this.realUrl}/queue`,
-    {
-      headers: this.staffHeaders()
+    if (componentId) {
+      params['componentId'] = componentId;
     }
-  );
-}
 
-// Get real claim details.
-getRealClaimDetails(reference: string) {
-  return this.http.get<PersonnelClaimDetails>(
-    `${this.realUrl}/claims/${encodeURIComponent(reference)}`,
-    {
-      headers: this.staffHeaders()
-    }
-  );
-}
+    return this.http.post<PersonnelTransitionResponse>(
+      `${this.url}/claims/${encodeURIComponent(reference)}/transitions`,
+      request,
+      { params }
+    );
+  }
 
-// Attach the staff token to protected requests.
-private staffHeaders() {
-  return {
-    Authorization: `Bearer ${this.session()?.token ?? ''}`
-  };
-}
+  // Sign in using real staff credentials.
+  login(username: string, password: string) {
+    this.session.set(null);
 
-clearSession() {
-  this.session.set(null);
-}
+    return this.http.post<PersonnelLoginResponse>(
+      `${this.realUrl}/login`,
+      { username, password }
+    ).pipe(
+      tap(result => this.session.set(result))
+    );
+  }
+
+  // Get real assigned claims.
+  getRealQueue() {
+    return this.http.get<PersonnelQueueItem[]>(
+      `${this.realUrl}/queue`,
+      {
+        headers: this.staffHeaders()
+      }
+    );
+  }
+
+  // Get real claim details.
+  getRealClaimDetails(reference: string) {
+    return this.http.get<PersonnelClaimDetails>(
+      `${this.realUrl}/claims/${encodeURIComponent(reference)}`,
+      {
+        headers: this.staffHeaders()
+      }
+    );
+  }
+
+  // Attach the staff token to protected requests.
+  private staffHeaders() {
+    return {
+      Authorization: `Bearer ${this.session()?.token ?? ''}`
+    };
+  }
+
+  clearSession() {
+    this.session.set(null);
+  }
 }

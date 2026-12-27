@@ -37,7 +37,190 @@ public class SubmissionServiceTests : IDisposable
         db.Claims.Add(claim);
         db.SaveChanges();
         claimId = claim.Id;
+        
     }
+    // Create a staff member for assignment tests.
+private Guid CreateStaff(
+    string username,
+    bool isActive = true,
+    string role = PersonnelRoles.Supervisor)
+{
+    using var db = NewContext();
+
+    var staff = new StaffUser
+    {
+        Id = Guid.NewGuid(),
+        Username = username,
+        DisplayName = username,
+        Role = role,
+        IsActive = isActive
+    };
+
+    db.StaffUsers.Add(staff);
+    db.SaveChanges();
+
+    return staff.Id;
+}
+
+// Create assignment history for a supervisor.
+private void AddAssignmentHistory(
+    Guid staffId,
+    AssignmentStatus status,
+    DateTimeOffset assignedAt)
+{
+    using var db = NewContext();
+
+    var claim = new Claim
+    {
+        Id = Guid.NewGuid(),
+        ReporterId = "test-customer",
+        Status = ClaimStatus.Received,
+        Reference = $"TEST-{Guid.NewGuid()}",
+        CreatedAt = assignedAt,
+        LastActivityAt = assignedAt
+    };
+
+    db.Claims.Add(claim);
+
+    db.ClaimAssignments.Add(new ClaimAssignment
+    {
+        Id = Guid.NewGuid(),
+        ClaimId = claim.Id,
+        AssignedUserId = staffId,
+        AssignmentType = AssignmentType.Supervisor,
+        Status = status,
+        AssignedAt = assignedAt,
+        CompletedAt = status == AssignmentStatus.Completed
+            ? assignedAt.AddHours(1)
+            : null
+    });
+
+    db.SaveChanges();
+}
+
+// Test 1: Automatically assign a submitted claim.
+[Fact]
+public async Task SubmissionCreatesSupervisorAssignment()
+{
+    var supervisorId = CreateStaff("supervisor-a");
+
+    AddDocuments("police_report", "vehicle_registration");
+
+    await ServiceFor("customer-a")
+        .SubmitAsync(claimId, NoException);
+
+    using var db = NewContext();
+
+    var assignment = Assert.Single(
+        db.ClaimAssignments,
+        a => a.ClaimId == claimId);
+
+    Assert.Equal(supervisorId, assignment.AssignedUserId);
+    Assert.Equal(AssignmentStatus.Active, assignment.Status);
+    Assert.Equal(AssignmentType.Supervisor, assignment.AssignmentType);
+}
+
+// Test 2: Choose the supervisor with fewer open claims.
+[Fact]
+public async Task AssignToSupervisorWithFewestOpenClaims()
+{
+    var supervisorA = CreateStaff("supervisor-a");
+    var supervisorB = CreateStaff("supervisor-b");
+
+    AddAssignmentHistory(
+        supervisorA,
+        AssignmentStatus.Active,
+        Now.AddDays(-3));
+
+    AddDocuments("police_report", "vehicle_registration");
+
+    await ServiceFor("customer-a")
+        .SubmitAsync(claimId, NoException);
+
+    using var db = NewContext();
+
+    var assignment = Assert.Single(
+        db.ClaimAssignments,
+        a => a.ClaimId == claimId);
+
+    Assert.Equal(supervisorB, assignment.AssignedUserId);
+}
+
+// Test 3: Break ties using the oldest last assignment.
+[Fact]
+public async Task AssignToLongestWaitingSupervisor()
+{
+    var supervisorA = CreateStaff("supervisor-a");
+    var supervisorB = CreateStaff("supervisor-b");
+
+    AddAssignmentHistory(
+        supervisorA,
+        AssignmentStatus.Completed,
+        Now.AddDays(-5));
+
+    AddAssignmentHistory(
+        supervisorB,
+        AssignmentStatus.Completed,
+        Now.AddDays(-1));
+
+    AddDocuments("police_report", "vehicle_registration");
+
+    await ServiceFor("customer-a")
+        .SubmitAsync(claimId, NoException);
+
+    using var db = NewContext();
+
+    var assignment = Assert.Single(
+        db.ClaimAssignments,
+        a => a.ClaimId == claimId);
+
+    Assert.Equal(supervisorA, assignment.AssignedUserId);
+}
+
+// Test 4: Ignore inactive staff and unsupported roles.
+[Fact]
+public async Task NoAssignmentWithoutEligibleSupervisor()
+{
+    CreateStaff(
+        "inactive-supervisor",
+        isActive: false);
+
+    CreateStaff(
+        "senior-supervisor",
+        role: PersonnelRoles.SeniorSupervisor);
+
+    AddDocuments("police_report", "vehicle_registration");
+
+    var result = await ServiceFor("customer-a")
+        .SubmitAsync(claimId, NoException);
+
+    Assert.NotNull(result?.Receipt);
+
+    using var db = NewContext();
+
+    Assert.Empty(db.ClaimAssignments);
+}
+
+// Test 5: Prevent duplicate assignments on repeated submission.
+[Fact]
+public async Task RepeatedSubmissionDoesNotDuplicateAssignment()
+{
+    CreateStaff("supervisor-a");
+
+    AddDocuments("police_report", "vehicle_registration");
+
+    await ServiceFor("customer-a")
+        .SubmitAsync(claimId, NoException);
+
+    await ServiceFor("customer-a")
+        .SubmitAsync(claimId, NoException);
+
+    using var db = NewContext();
+
+    Assert.Single(
+        db.ClaimAssignments,
+        a => a.ClaimId == claimId);
+}
 
     public void Dispose() => connection.Dispose();
 

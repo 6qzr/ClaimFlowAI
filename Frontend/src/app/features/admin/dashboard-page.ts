@@ -8,6 +8,8 @@ interface Metrics {
   byCategory: Record<string, number>;
   byDepartment: Record<string, number>;
   byAge: Record<string, number>;
+  byDay: Record<string, number>;
+  bySupervisor: { id: string; name: string; openClaims: number }[];
 }
 
 @Component({
@@ -27,7 +29,16 @@ interface Metrics {
         }
       </select>
     </label>
-    <button (click)="load(from.value, to.value, department.value)">Show</button>
+    <label>
+      Category
+      <select #category>
+        <option value="">All</option>
+        @for (c of categories(); track c.code) {
+          <option [value]="c.code">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <button (click)="load(from.value, to.value, department.value, category.value)">Show</button>
 
     <p>{{ error() }}</p>
 
@@ -48,6 +59,18 @@ interface Metrics {
       @for (row of m.byAge | keyvalue: keepOrder; track row.key) {
         <p>{{ row.key }}: {{ row.value }}</p>
       }
+
+      <h2>Submitted per day</h2>
+      @for (row of m.byDay | keyvalue; track row.key) {
+        <p>{{ row.key }}: {{ row.value }}</p>
+      }
+
+      <h2>Open work per supervisor</h2>
+      @for (row of m.bySupervisor; track row.id) {
+        <p>{{ row.name }}: {{ row.openClaims }}</p>
+      } @empty {
+        <p>No claims assigned.</p>
+      }
     }
   `,
 })
@@ -56,6 +79,7 @@ export class DashboardPage {
   private api = environment.apiBaseUrl + '/api/admin';
 
   departments = signal<{ code: string; name: string }[]>([]);
+  categories = signal<{ code: string; name: string }[]>([]);
   metrics = signal<Metrics | null>(null);
   error = signal('');
   keepOrder = () => 0;
@@ -63,14 +87,17 @@ export class DashboardPage {
   constructor() {
     this.http.get<{ code: string; name: string }[]>(this.api + '/departments')
       .subscribe((data) => this.departments.set(data));
-    this.load('', '', '');
+    this.http.get<{ code: string; name: string }[]>(this.api + '/categories')
+      .subscribe((data) => this.categories.set(data));
+    this.load('', '', '', '');
   }
 
-  load(from: string, to: string, department: string) {
+  load(from: string, to: string, department: string, category: string) {
     let params = new HttpParams();
     if (from) params = params.set('from', from);
     if (to) params = params.set('to', to);
     if (department) params = params.set('department', department);
+    if (category) params = params.set('category', category);
 
     this.error.set('');
     this.http.get<Metrics>(this.api + '/metrics', { params }).subscribe({

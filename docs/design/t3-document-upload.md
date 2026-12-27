@@ -37,6 +37,5 @@ To see the other results, put `blurry` or `unclear` in the file name.
 
 ## Not here yet
 
-- Sending the claim and showing the receipt (`t3-claim-receipt.md`).
 - The 25 files per claim limit (BR-DOC-02). The chat stops at each line's maximum, but the API
   doesn't check either limit yet.

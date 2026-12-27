@@ -26,6 +26,8 @@ builder.Services.AddDbContext<ClaimFlowContext>(options =>
            .UseSnakeCaseNamingConvention());
 builder.Services.AddHealthChecks().AddDbContextCheck<ClaimFlowContext>();
 builder.Services.AddScoped<PersonnelService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<MetricsService>();
 
 // CORS: browsers may call the API only from the web app's own address(es).
 // The list comes from configuration (appsettings.Development.json for local work),
@@ -69,9 +71,10 @@ builder.Services.AddSingleton<IDocumentStorage>(
     new LocalDocumentStorage(Path.Combine(builder.Environment.ContentRootPath, storagePath)));
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<DocumentService>();
+builder.Services.AddSingleton<PersonnelDemoRepository>();
+builder.Services.AddScoped<PersonnelTransitionService>();
 builder.Services.AddScoped<ISubmissionRepository, SubmissionRepository>();
 builder.Services.AddScoped<SubmissionService>();
-builder.Services.AddScoped<PersonnelDemoRepository>();
 builder.Services.AddScoped<IPersonnelRepository, PersonnelRepository>();
 builder.Services.AddScoped<PersonnelClaimDetailsRepository>();
 builder.Services.AddScoped<IPasswordHasher<StaffCredential>,PasswordHasher<StaffCredential>>();
@@ -157,11 +160,11 @@ if (app.Configuration.GetValue<bool>("ProvisionStaff"))
         .GetRequiredService<
             IPasswordHasher<StaffCredential>>();
 
-   var administrator = app.Configuration.GetValue<bool>(
-    "ProvisionAdministrator");
+      var administrator = app.Configuration.GetValue<bool>(
+        "ProvisionAdministrator");
 
-await DevelopmentStaffProvisioner.CreateAsync(
-    db, hasher, administrator);
+    await DevelopmentStaffProvisioner.CreateAsync(
+        db, hasher, administrator);
 
     return;
 }
@@ -191,3 +194,5 @@ app.MapControllers();
 app.MapHealthChecks("/health");
 
 app.Run();
+
+public partial class Program { }

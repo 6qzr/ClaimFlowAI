@@ -1,6 +1,7 @@
 using ClaimFlow.Api.Controllers;
 using ClaimFlow.Api.DTOs;
 using ClaimFlow.Api.Models;
+using ClaimFlow.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +31,7 @@ public class EventsControllerTests : IDisposable
     }
 
     private Task<IActionResult> Send(Guid eventId, string type, Guid claim) =>
-        new EventsController(db).Receive(new EventRequest(eventId, type, claim));
+        new EventsController(new EventService(db)).Receive(new EventRequest(eventId, type, claim));
 
     [Fact]
     public async Task Saves_the_event_and_notifies_the_reporter()
