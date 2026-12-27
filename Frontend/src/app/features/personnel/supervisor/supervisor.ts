@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PersonnelApi, PersonnelQueueItem } from '../personnel-api';
 
 @Component({
@@ -11,15 +11,24 @@ import { PersonnelApi, PersonnelQueueItem } from '../personnel-api';
 export class Supervisor implements OnInit {
 
   private api = inject(PersonnelApi);
+  private route = inject(ActivatedRoute);
 
   claims = signal<PersonnelQueueItem[]>([]);
   loading = signal(true);
   error = signal('');
 
+  scenario = 'supervisor';
+
   ngOnInit(): void {
 
-    // Get claims assigned to the supervisor
-    this.api.getQueue('supervisor').subscribe({
+    // Select the supervisor demo scenario
+    this.scenario =
+      this.route.snapshot.queryParamMap.get('scenario') === 'senior'
+        ? 'senior'
+        : 'supervisor';
+
+    // Get the selected supervisor queue
+    this.api.getQueue(this.scenario).subscribe({
       next: (data) => {
         this.claims.set(data);
         this.loading.set(false);

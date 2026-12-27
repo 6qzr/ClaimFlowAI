@@ -25,6 +25,7 @@ export interface PersonnelClaimDetails {
   incidentDate: string;
   location: string;
   description: string;
+  isEscalated: boolean;
   components: PersonnelComponent[];
   documents: PersonnelEvidence[];
 }
@@ -37,6 +38,31 @@ export interface PersonnelQueueItem {
   componentName: string | null;
   status: string;
   departmentCode: string | null;
+}
+
+// Available supervisor actions
+export type PersonnelTransitionAction =
+  | 'StartReview'
+  | 'Forward'
+  | 'Return'
+  | 'Escalate';
+
+// Transition request
+export interface PersonnelTransitionRequest {
+  action: PersonnelTransitionAction;
+  reason: string;
+}
+
+// Transition response
+export interface PersonnelTransitionResponse {
+  claimId: string;
+  componentId: string | null;
+  claimReference: string;
+  action: PersonnelTransitionAction;
+  claimStatus: string;
+  componentStatus: string | null;
+  departmentCode: string | null;
+  isEscalated: boolean;
 }
 
 @Injectable({
@@ -65,6 +91,26 @@ export class PersonnelApi {
       {
         params: { scenario: scenario }
       }
+    );
+  }
+
+  // Perform a supervisor workflow action
+  applyTransition(
+    reference: string,
+    scenario: string,
+    request: PersonnelTransitionRequest,
+    componentId?: string
+  ) {
+    const params: Record<string, string> = { scenario };
+
+    if (componentId) {
+      params['componentId'] = componentId;
+    }
+
+    return this.http.post<PersonnelTransitionResponse>(
+      `${this.url}/claims/${encodeURIComponent(reference)}/transitions`,
+      request,
+      { params }
     );
   }
 }

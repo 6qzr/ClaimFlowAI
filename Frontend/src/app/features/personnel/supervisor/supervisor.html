@@ -1,18 +1,27 @@
 <div class="container">
 
-  <h1>Supervisor Dashboard</h1>
+  <h1>
+    {{ scenario === 'senior'
+        ? 'Senior Supervisor Dashboard'
+        : 'Supervisor Dashboard' }}
+  </h1>
 
   <p>Total Claims: {{ claims().length }}</p>
 
   <h2>Claims Queue</h2>
 
   @if (loading()) {
+
     <p>Loading claims...</p>
+
   } @else if (error()) {
+
     <p>{{ error() }}</p>
+
   } @else {
 
     <table>
+
       <thead>
         <tr>
           <th>Claim Reference</th>
@@ -22,25 +31,37 @@
       </thead>
 
       <tbody>
+
         @for (claim of claims(); track claim.claimId) {
+
           <tr>
+
             <td>{{ claim.claimReference }}</td>
+
             <td>{{ claim.status }}</td>
+
             <td>
               <a
                 [routerLink]="['/personnel/claims', claim.claimReference]"
-                [queryParams]="{ scenario: 'supervisor' }">
+                [queryParams]="{ scenario: scenario }">
                 Open
               </a>
             </td>
+
           </tr>
+
         } @empty {
+
           <tr>
             <td colspan="3">No assigned claims.</td>
           </tr>
+
         }
+
       </tbody>
+
     </table>
+
   }
 
 </div>

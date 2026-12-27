@@ -14,6 +14,8 @@ public class PersonnelClaimDetailsDto
 
     public string Description { get; set; } = "";
 
+    public bool IsEscalated { get; set; }
+
     public List<PersonnelComponentDto> Components { get; set; } = new();
 
     public List<PersonnelEvidenceDto> Documents { get; set; } = new();
