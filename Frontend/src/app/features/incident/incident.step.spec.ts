@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { CurrentDraft } from './current-draft';
 import { DraftToResume } from './draft-to-resume';
-import { Draft, FactName, IncidentApi, PossibleDuplicate } from './incident-api';
+import { Draft, FactName, IncidentApi, PossibleDuplicate, Vehicle } from './incident-api';
 import { IncidentStep } from './incident.step';
 
 // Records what the step saves, and can fail like a real API.
@@ -41,6 +41,18 @@ class FakeApi {
 
   // What the server would find as possible duplicates (BR-INC-05); null makes the check fail.
   duplicates: PossibleDuplicate[] | null = [];
+
+  // T1's cars for this customer, and the car the step chose.
+  cars: Vehicle[] = [];
+  vehicle: string | null = null;
+
+  async listVehicles(): Promise<Vehicle[]> {
+    return this.cars;
+  }
+  async setVehicle(_id: string, vehicleId: string): Promise<Draft> {
+    this.vehicle = vehicleId;
+    return { ...this.draft, vehicleId, policyFlag: this.policyFlag };
+  }
 
   async possibleDuplicates(): Promise<PossibleDuplicate[]> {
     if (this.duplicates === null) throw new Error('check failed');
@@ -244,6 +256,69 @@ describe('IncidentStep', () => {
     expect(reply.messages).toHaveLength(2);
     expect(reply.messages[0]).toContain('someone from our team will check your cover');
     expect(reply.messages[0]).toContain('You already have an open report');
+  });
+
+  describe('which car', () => {
+    const camry: Vehicle = { id: 'v1', plateNumber: '1001 A', make: 'Toyota', model: 'Camry' };
+    const patrol: Vehicle = { id: 'v2', plateNumber: '1002 A', make: 'Nissan', model: 'Patrol' };
+
+    async function confirmDate(): Promise<void> {
+      await step.start();
+      await step.handle('A car hit mine');
+      await step.handle('Yesterday');
+    }
+
+    it('asks which car when the customer has more than one', async () => {
+      api.cars = [camry, patrol];
+      await confirmDate();
+
+      const asked = await step.handle('Yes');
+      expect(asked.messages).toEqual(['Which car was it?']);
+      expect(asked.quickReplies).toEqual(['Toyota Camry (1001 A)', 'Nissan Patrol (1002 A)']);
+      expect(asked.equalReplies).toBe(true);
+
+      const reply = await step.handle('Nissan Patrol (1002 A)');
+      expect(api.vehicle).toBe('v2');
+      expect(reply.messages.at(-1)).toContain('Where did it happen?');
+    });
+
+    it('asks again for a car that is not in the list', async () => {
+      api.cars = [camry, patrol];
+      await confirmDate();
+      await step.handle('Yes');
+
+      const reply = await step.handle('My bike');
+
+      expect(reply.messages).toEqual(['Please choose one of the cars below.']);
+      expect(api.vehicle).toBeNull();
+    });
+
+    it('does not ask when there is only one car, but says which it is', async () => {
+      api.cars = [camry];
+      await confirmDate();
+
+      const reply = await step.handle('Yes');
+
+      expect(api.vehicle).toBe('v1');
+      expect(reply.messages[0]).toBe('This is about your Toyota Camry (1001 A).');
+      expect(reply.messages.at(-1)).toContain('Where did it happen?');
+    });
+
+    it('shows the car in the summary and lets the customer change it', async () => {
+      api.cars = [camry, patrol];
+      await confirmDate();
+      await step.handle('Yes');
+      await step.handle('Toyota Camry (1001 A)');
+      const summary = await step.handle('City Centre Muscat');
+      expect(summary.messages[0]).toContain('Car: Toyota Camry (1001 A)');
+      expect(summary.quickReplies).toContain('Change the car');
+
+      await step.handle('Change the car');
+      const back = await step.handle('Nissan Patrol (1002 A)');
+
+      expect(api.vehicle).toBe('v2');
+      expect(back.messages[0]).toContain('Car: Nissan Patrol (1002 A)');
+    });
   });
 
   it('carries on without a warning when the duplicate check fails', async () => {

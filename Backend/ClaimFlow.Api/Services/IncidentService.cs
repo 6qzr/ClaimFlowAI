@@ -11,7 +11,7 @@ namespace ClaimFlow.Api.Services;
 // so the controller answers 404 in both cases and never reveals another customer's draft.
 // IDs are left to EF Core: it generates a Guid when a new row is added. Setting one by hand
 // on a child of a loaded claim makes EF think the row already exists and UPDATE it.
-public class IncidentService(IIncidentRepository drafts, ICurrentCustomer customer)
+public class IncidentService(IIncidentRepository drafts, ICurrentCustomer customer, ICustomerVehicles garage)
 {
     // The facts BR-INC-06 needs before the customer can leave the draft.
     public static readonly string[] FactNames = ["incident_date", "location", "description"];
@@ -200,6 +200,24 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         return ToResponse(claim);
     }
 
+    // Which car it was. Null when the draft isn't theirs OR they may not see that car, so the
+    // controller answers 404 in both cases and never confirms that a car exists.
+    public async Task<DraftResponse?> SetVehicleAsync(Guid id, Guid vehicleId)
+    {
+        var claim = await drafts.FindOwnDraftAsync(id, customer.Id, ActiveSince());
+        if (claim == null || !(await garage.ListVehicleIdsAsync()).Contains(vehicleId))
+        {
+            return null;
+        }
+
+        claim.VehicleId = vehicleId;
+        claim.LastActivityAt = DateTimeOffset.UtcNow;
+        await RecheckPolicyAsync(claim);
+
+        await drafts.SaveChangesAsync();
+        return ToResponse(claim);
+    }
+
     // BR-INC-05: an open claim within 2 days of the incident date, on the same car, may be the same
     // incident. The window is the PO's open question 3 in assumed-business-rules.md.
     public const int DuplicateWindowDays = 2;
@@ -233,10 +251,10 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         var policyIds = others.Select(x => x.Claim.PolicyId).Append(claim.PolicyId)
             .OfType<Guid>().Distinct().ToList();
         var versions = await drafts.ListPolicyVersionsAsync(policyIds);
-        var car = CarOn(versions, claim.PolicyId, date);
+        var car = claim.VehicleId ?? CarOn(versions, claim.PolicyId, date);
 
         return others
-            .Where(x => SameCar(car, CarOn(versions, x.Claim.PolicyId, x.Date!.Value)))
+            .Where(x => SameCar(car, x.Claim.VehicleId ?? CarOn(versions, x.Claim.PolicyId, x.Date!.Value)))
             .OrderBy(x => Math.Abs(x.Date!.Value.DayNumber - date.DayNumber))
             .Select(x => new PossibleDuplicateResponse(
                 x.Claim.Id,
@@ -280,6 +298,7 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         return version?.VehicleId;
     }
 
+    // The car a claim is about: the one the customer chose, else the one on its policy (see CarOn).
     // A car that isn't known yet may be the same one: a wrong alert costs the customer one tap,
     // a missed duplicate costs a second payout.
     private static bool SameCar(Guid? a, Guid? b) => a == null || b == null || a == b;
@@ -289,13 +308,33 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
 
     // BR-POL-02: once the incident date is confirmed, the version in force that day decides.
-    // A date or policy that isn't known yet means nothing to check yet.
+    // After Option A the chosen car decides which policy that is, so a new date can mean another
+    // policy. A car with no policy at all is flagged for a person, never blocked (BR-POL-03).
+    // A date or car that isn't known yet means nothing to check yet.
     private async Task RecheckPolicyAsync(Claim claim)
     {
-        var date = claim.Facts.Single(f => f.Name == "incident_date").Value;
-        claim.PolicyFlag = claim.PolicyId is { } policyId && DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var incidentDate)
-            ? await customer.PolicyFlagOnAsync(policyId, incidentDate)
+        var date = IncidentDate(claim);
+        if (customer.PolicyId == null && claim.VehicleId is { } car)
+        {
+            claim.PolicyId = await PolicyForCarAsync(car, date);
+        }
+
+        claim.PolicyFlag = date is not { } incidentDate ? null
+            : claim.PolicyId is { } policyId ? await customer.PolicyFlagOnAsync(policyId, incidentDate)
+            : claim.VehicleId != null ? SessionCustomer.NoActivePolicy
             : null;
+    }
+
+    // Of the policies the customer may see, the one with this car on the incident date; else the
+    // one that had it most recently, so the flag can say the policy wasn't in force that day.
+    private async Task<Guid?> PolicyForCarAsync(Guid car, DateOnly? date)
+    {
+        var versions = (await drafts.ListPolicyVersionsAsync(await garage.ListPolicyIdsAsync()))
+            .Where(v => v.VehicleId == car)
+            .ToList();
+        var version = versions.FirstOrDefault(v => date is { } d && v.StartDate <= d && d <= v.EndDate)
+                      ?? versions.MaxBy(v => v.EndDate);
+        return version?.PolicyId;
     }
 
     private static DraftResponse ToResponse(Claim claim) => new(
@@ -317,5 +356,6 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
             .OrderBy(c => c.CreatedAt)
             .ThenBy(c => c.CategoryCode)
             .Select(c => c.CategoryCode)
-            .ToList());
+            .ToList(),
+        claim.VehicleId);
 }

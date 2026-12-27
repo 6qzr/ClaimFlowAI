@@ -13,6 +13,16 @@ export interface Draft {
   facts: { name: FactName; value: string | null; state: string }[];
   // Category codes of the confirmed components (BR-INC-04).
   components?: string[];
+  // The car it happened to; null until the customer has said.
+  vehicleId?: string | null;
+}
+
+// A car the customer may see, from T1's GET /api/identity/vehicles.
+export interface Vehicle {
+  id: string;
+  plateNumber: string;
+  make: string;
+  model: string;
 }
 
 // A category the customer can choose as a component.
@@ -92,6 +102,16 @@ export class IncidentApi {
   // The chosen components the policy on the incident date may not cover (BR-COV-06).
   coverage(draftId: string): Promise<Coverage> {
     return firstValueFrom(this.http.get<Coverage>(`${this.drafts}/${draftId}/coverage`));
+  }
+
+  // T1's list of the cars this session may see (BR-ID-06).
+  listVehicles(): Promise<Vehicle[]> {
+    return firstValueFrom(this.http.get<Vehicle[]>(`${environment.apiBaseUrl}/api/identity/vehicles`));
+  }
+
+  // Which car it was. After Option A the server also picks the policy covering it that day.
+  setVehicle(draftId: string, vehicleId: string): Promise<Draft> {
+    return firstValueFrom(this.http.put<Draft>(`${this.drafts}/${draftId}/vehicle`, { vehicleId }));
   }
 
   setFact(draftId: string, name: FactName, value: string): Promise<Draft> {

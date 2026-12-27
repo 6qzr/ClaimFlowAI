@@ -5,7 +5,7 @@ namespace ClaimFlow.Api.Services;
 // ICurrentCustomer backed by T1's signed-in session. [SignedIn] finds the session once per
 // request and hands it over with Use(). There is one instance per request (scoped), so every
 // service that asks later gets the same answer without another database lookup.
-public class SessionCustomer(PolicyService policies) : ICurrentCustomer
+public class SessionCustomer(PolicyService policies, VehicleService vehicles) : ICurrentCustomer, ICustomerVehicles
 {
     private VerifiedSession? session;
 
@@ -39,4 +39,11 @@ public class SessionCustomer(PolicyService policies) : ICurrentCustomer
         }
         return version.Status is "lapsed" or "cancelled" ? PolicyLapsed : null;
     }
+
+    // T1's own lists, so the incident draft follows exactly the same scope rules.
+    public async Task<List<Guid>> ListVehicleIdsAsync() =>
+        (await vehicles.ListAsync(Session)).Select(v => v.Id).ToList();
+
+    public async Task<List<Guid>> ListPolicyIdsAsync() =>
+        (await policies.ListAsync(Session)).Select(p => p.Id).ToList();
 }

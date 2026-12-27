@@ -3,10 +3,10 @@ import { inject } from '@angular/core';
 import { ChatReply, ChatStep } from '../chat/chat-step';
 import { CurrentDraft } from './current-draft';
 import { DraftToResume } from './draft-to-resume';
-import { Draft, FactName, IncidentApi, PossibleDuplicate } from './incident-api';
+import { Draft, FactName, IncidentApi, PossibleDuplicate, Vehicle } from './incident-api';
 import { formatDate, resolveIncidentDate, todayInMuscat } from './incident-date';
 
-type Question = 'description' | 'date' | 'confirm-date' | 'location' | 'summary' | 'done';
+type Question = 'description' | 'date' | 'confirm-date' | 'car' | 'location' | 'summary' | 'done';
 
 const QUESTIONS: Record<'description' | 'date' | 'location', ChatReply> = {
   description: { messages: ['What happened? Tell me in your own words.'] },
@@ -47,6 +47,13 @@ const CHANGES: Record<string, 'description' | 'date' | 'location'> = {
   'Change the date': 'date',
   'Change the place': 'location',
 };
+// Only offered when the customer has more than one car.
+const CHANGE_CAR = 'Change the car';
+
+// How a car is shown on a button and in the summary, e.g. "Toyota Camry (1001 A)".
+function carName(car: Vehicle): string {
+  return `${car.make} ${car.model} (${car.plateNumber})`;
+}
 
 // T2's step: one question at a time for the three facts BR-INC-06 needs (what happened, when,
 // where), then a summary the customer can change before going on. Every answer is saved to the
@@ -63,6 +70,9 @@ export class IncidentStep implements ChatStep {
   private answers: Partial<Record<FactName, string>> = {};
   // Reports the duplicate alert already mentioned, so changing the date doesn't repeat them.
   private alerted = new Set<string>();
+  // The cars the customer may see (loaded once), and the one this report is about.
+  private cars: Vehicle[] | null = null;
+  private vehicleId: string | null = null;
 
   constructor(
     private readonly api: IncidentApi = inject(IncidentApi),
@@ -92,6 +102,11 @@ export class IncidentStep implements ChatStep {
     this.pendingDate = '';
     this.answers = {};
     this.alerted = new Set();
+    this.cars = null;
+    this.vehicleId = draft.vehicleId ?? null;
+    if (this.vehicleId) {
+      await this.loadCars(); // for the summary line
+    }
 
     return resumeId ? this.resume(draft) : {
       messages: [
@@ -113,16 +128,14 @@ export class IncidentStep implements ChatStep {
       case 'confirm-date':
         if (['yes', 'نعم'].includes(text.trim().toLowerCase())) {
           const draft = await this.save(text, 'incident_date', this.pendingDate);
-          const next = this.answered('incident_date', this.pendingDate);
-          // BR-POL-03, BR-POL-05 and BR-INC-05: tell the customer, but let them carry on. A person decides.
-          // At most one warning message, and never the same report twice, so warnings stay worth reading.
-          const duplicates = (await this.possibleDuplicates()).filter((d) => !this.alerted.has(d.id));
-          duplicates.forEach((d) => this.alerted.add(d.id));
-          const warnings = [...(draft?.policyFlag ? [POLICY_CHECK] : []), ...duplicateAlert(duplicates)];
-          return warnings.length ? { ...next, messages: [warnings.join('\n\n'), ...next.messages] } : next;
+          this.answers.incident_date = this.pendingDate;
+          return this.vehicleId ? this.afterDate(draft) : this.chooseCar(draft);
         }
         await this.save(text);
         return this.ask('date');
+
+      case 'car':
+        return this.readCar(text);
 
       case 'location':
         await this.save(text, 'location', text);
@@ -187,12 +200,74 @@ export class IncidentStep implements ChatStep {
     return { messages: [`So it happened on ${formatDate(date)}. Is that right?`], quickReplies: ['Yes', 'No, change it'] };
   }
 
+  // Which car it was, asked once the date is known: the policy that applies depends on both
+  // (BR-POL-02). One car needs no question, and no cars (or a failed list) means carry on.
+  private async chooseCar(draft: Draft | undefined): Promise<ChatReply> {
+    const cars = await this.loadCars();
+    if (cars.length === 1) {
+      const chosen = await this.api.setVehicle(this.draftId, cars[0].id);
+      this.vehicleId = cars[0].id;
+      return this.afterDate(chosen, [`This is about your ${carName(cars[0])}.`]);
+    }
+    if (cars.length === 0) {
+      return this.afterDate(draft);
+    }
+    return this.askCar();
+  }
+
+  private askCar(): ChatReply {
+    this.asking = 'car';
+    return { messages: ['Which car was it?'], quickReplies: this.cars!.map(carName), equalReplies: true };
+  }
+
+  private async readCar(text: string): Promise<ChatReply> {
+    const car = this.cars!.find((c) => carName(c).toLowerCase() === text.trim().toLowerCase());
+    if (!car) {
+      await this.save(text);
+      return { ...this.askCar(), messages: ['Please choose one of the cars below.'] };
+    }
+    const draft = await this.api.setVehicle(this.draftId, car.id);
+    await this.save(text);
+    this.vehicleId = car.id;
+    return this.afterDate(draft);
+  }
+
+  // After the date (and car) are known: the warnings, then the next question or the summary.
+  // BR-POL-03, BR-POL-05 and BR-INC-05: tell the customer, but let them carry on. A person decides.
+  // At most one warning message, and never the same report twice, so warnings stay worth reading.
+  private async afterDate(draft: Draft | undefined, intro: string[] = []): Promise<ChatReply> {
+    const next = this.answered('incident_date', this.answers.incident_date!);
+    const duplicates = (await this.possibleDuplicates()).filter((d) => !this.alerted.has(d.id));
+    duplicates.forEach((d) => this.alerted.add(d.id));
+    const warnings = [...(draft?.policyFlag ? [POLICY_CHECK] : []), ...duplicateAlert(duplicates)];
+    return {
+      ...next,
+      messages: [...intro, ...(warnings.length ? [warnings.join('\n\n')] : []), ...next.messages],
+    };
+  }
+
+  // T1's list of cars, loaded once. A failed list means no question, not a stuck report.
+  private async loadCars(): Promise<Vehicle[]> {
+    if (this.cars === null) {
+      try {
+        this.cars = await this.api.listVehicles();
+      } catch {
+        return [];
+      }
+    }
+    return this.cars;
+  }
+
   private async chooseFromSummary(text: string): Promise<ChatReply> {
     await this.save(text);
     if (text === LOOKS_RIGHT) {
       this.asking = 'done';
       // The components step (#118) asks what was damaged.
       return { messages: [], next: 'components' };
+    }
+    if (text === CHANGE_CAR && (this.cars?.length ?? 0) > 1) {
+      this.editing = true;
+      return this.askCar();
     }
     const change = CHANGES[text];
     if (!change) {
@@ -247,7 +322,7 @@ export class IncidentStep implements ChatStep {
     this.asking = 'summary';
     return {
       messages: [
-        "Here's your report so far:\n" + FACT_ORDER.map(([fact]) => this.line(fact)).join('\n'),
+        "Here's your report so far:\n" + [...FACT_ORDER.map(([fact]) => this.line(fact)), ...this.carLine()].join('\n'),
         'Is this right?',
       ],
       quickReplies: this.summaryChoices(),
@@ -266,7 +341,12 @@ export class IncidentStep implements ChatStep {
     }
   }
 
+  private carLine(): string[] {
+    const car = this.cars?.find((c) => c.id === this.vehicleId);
+    return car ? [`Car: ${carName(car)}`] : [];
+  }
+
   private summaryChoices(): string[] {
-    return [LOOKS_RIGHT, ...Object.keys(CHANGES)];
+    return [LOOKS_RIGHT, ...Object.keys(CHANGES), ...((this.cars?.length ?? 0) > 1 ? [CHANGE_CAR] : [])];
   }
 }

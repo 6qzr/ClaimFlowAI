@@ -45,6 +45,7 @@ erDiagram
     Customer |o--o{ VerifiedSession : "signed in as"
     Policy |o--o{ VerifiedSession : "policy-only access"
     PolicyVersion |o--o{ Claim : "covers (Day 8)"
+    Vehicle |o--o{ Claim : "happened to"
 
     %% T3 documents and receipt
     Claim ||--o{ ChecklistItem : "needs"
