@@ -157,7 +157,11 @@ if (app.Configuration.GetValue<bool>("ProvisionStaff"))
         .GetRequiredService<
             IPasswordHasher<StaffCredential>>();
 
-    await DevelopmentStaffProvisioner.CreateAsync(db, hasher);
+   var administrator = app.Configuration.GetValue<bool>(
+    "ProvisionAdministrator");
+
+await DevelopmentStaffProvisioner.CreateAsync(
+    db, hasher, administrator);
 
     return;
 }
