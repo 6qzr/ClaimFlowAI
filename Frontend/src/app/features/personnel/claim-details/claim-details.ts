@@ -74,7 +74,7 @@ export class ClaimDetails implements OnInit {
       return;
     }
 
-    // Choose the correct API.
+    // Choose the correct API for the selected mode.
     const request = this.isRealDepartment()
 
       ? this.api.getRealDepartmentClaimDetails(
@@ -141,12 +141,39 @@ export class ClaimDetails implements OnInit {
     });
   }
 
-  // Check the selected demo staff role.
+  // Check the staff role in real or demo mode.
   isSupervisor(): boolean {
 
-    return !this.realMode &&
-           (this.scenario === 'supervisor' ||
-            this.scenario === 'senior');
+    if (this.isRealDepartment()) {
+      return false;
+    }
+
+    if (this.realMode) {
+
+      const role = this.api.staffSession()?.role;
+
+      return role === 'supervisor' ||
+             role === 'senior-supervisor';
+    }
+
+    return this.scenario === 'supervisor' ||
+           this.scenario === 'senior';
+  }
+
+  // Check whether the staff member is a senior supervisor.
+  isSeniorSupervisor(): boolean {
+
+    return this.realMode
+      ? this.api.staffSession()?.role === 'senior-supervisor'
+      : this.scenario === 'senior';
+  }
+
+  // Check whether a component is ready for routing.
+  isReadyToForward(status: string): boolean {
+
+    return this.realMode
+      ? status === 'Confirmed'
+      : status === 'PendingRouting';
   }
 
   // Check if any supervisor action is available.
@@ -162,8 +189,8 @@ export class ClaimDetails implements OnInit {
            item.status === 'SupervisorReview' ||
            (
              item.status === 'DepartmentalProcessing' &&
-             item.components.some(
-               c => c.status === 'PendingRouting'
+             item.components.some(c =>
+               this.isReadyToForward(c.status)
              )
            );
   }
@@ -171,20 +198,20 @@ export class ClaimDetails implements OnInit {
   // Check whether actions can be submitted.
   actionDisabled(): boolean {
 
-    return this.realMode ||
+    return !this.isSupervisor() ||
            this.loading() ||
            this.saving() ||
-           !this.reason().trim();
+           !this.reason().trim() ||
+           this.reason().trim().length > 1000;
   }
 
-  // Execute a demo supervisor action.
+  // Execute a supervisor workflow action.
   applyAction(
     action: PersonnelTransitionAction,
     componentId?: string
   ): void {
 
-    if (this.realMode ||
-        !this.claim() ||
+    if (!this.claim() ||
         !this.isSupervisor() ||
         this.actionDisabled()) {
 
@@ -195,16 +222,29 @@ export class ClaimDetails implements OnInit {
     this.actionError.set('');
     this.success.set('');
 
-    this.api.applyTransition(
-      this.reference,
-      this.scenario,
-      {
-        action: action,
-        reason: this.reason().trim()
-      },
-      componentId
+    const request = {
 
-    ).subscribe({
+      action: action,
+      reason: this.reason().trim()
+    };
+
+    // Use the correct API for the selected mode.
+    const operation = this.realMode
+
+      ? this.api.applyRealTransition(
+          this.reference,
+          request,
+          componentId
+        )
+
+      : this.api.applyTransition(
+          this.reference,
+          this.scenario,
+          request,
+          componentId
+        );
+
+    operation.subscribe({
 
       next: (result) => {
 
@@ -213,7 +253,7 @@ export class ClaimDetails implements OnInit {
 
         // Escalated claims move to the senior supervisor.
         if (result.action === 'Escalate' &&
-            this.scenario === 'supervisor') {
+            !this.isSeniorSupervisor()) {
 
           this.claim.set(null);
 
@@ -235,6 +275,18 @@ export class ClaimDetails implements OnInit {
       error: (response) => {
 
         this.saving.set(false);
+
+        if (this.realMode && response.status === 401) {
+
+          this.api.clearSession();
+          this.claim.set(null);
+
+          this.actionError.set(
+            'Session expired. Please sign in again.'
+          );
+
+          return;
+        }
 
         this.actionError.set(
           response.error?.title ||
