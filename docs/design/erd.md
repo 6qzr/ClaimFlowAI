@@ -98,6 +98,14 @@ FK = foreign key; UK = unique.
 | `ClaimComponent` | Id, ClaimId FK, CategoryCode FK, Status, CreatedAt, UpdatedAt | Created when the customer confirms components. Owner: open question 1 |
 | `ClaimAuditEntry` | Id, ClaimId FK, ComponentId (nullable), FromStatus, ToStatus, ActorId, ActorRole, Reason, CreatedAt | Every lifecycle change. Owner: open question 2 |
 
+### T2: policy assistant (#191, docs/design/t2-policy-assistant.md)
+
+| Table | Columns | Notes |
+|---|---|---|
+| **`PolicyQuestion`** | **Id**, **Subject**, **PolicyId** FK, **Question**, **Status**, **Answer**, **CitedChunkIds**, **Model**, **AskedAt** | Every question and answer, for audit |
+| **`policy_documents`** | **id**, **product_code** (null = general conditions), **title**, **version**, **source_file** UK, **loaded_at** | SQL only, written by the AI service's `ingest`; not in the EF model |
+| **`policy_chunks`** | **id**, **document_id** FK, **product_code**, **clause**, **heading**, **text**, **embedding** vector(256) | One row per clause; HNSW index for the search |
+
 ### T1: identity, vehicle and policy
 
 | Table | Columns | Notes |
