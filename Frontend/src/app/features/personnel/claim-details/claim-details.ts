@@ -144,7 +144,7 @@ export class ClaimDetails implements OnInit {
   // Check the staff role in real or demo mode.
   isSupervisor(): boolean {
 
-    if (this.isRealDepartment()) {
+   if (this.isRealDepartment()) {
       return false;
     }
 
@@ -223,20 +223,17 @@ export class ClaimDetails implements OnInit {
     this.success.set('');
 
     const request = {
-
       action: action,
       reason: this.reason().trim()
     };
 
     // Use the correct API for the selected mode.
     const operation = this.realMode
-
       ? this.api.applyRealTransition(
           this.reference,
           request,
           componentId
         )
-
       : this.api.applyTransition(
           this.reference,
           this.scenario,

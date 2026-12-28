@@ -3,5 +3,10 @@ namespace ClaimFlow.Api.Enums;
 public enum ClaimStatus
 {
     Draft,
-    Received
+    Received,
+    SupervisorReview,
+    DepartmentalProcessing,
+    AwaitingInformation,
+    Resolved,
+    Closed
 }

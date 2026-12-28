@@ -118,6 +118,16 @@ public class IncidentController(IncidentService incidents) : ControllerBase
         return draft == null ? NotFound() : Ok(draft);
     }
 
+    // Which car it was. After Option A this also picks the policy covering that car on the incident date.
+    [HttpPut("{id:guid}/vehicle")]
+    [ProducesResponseType<DraftResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DraftResponse>> SetVehicle(Guid id, SetVehicleRequest request)
+    {
+        var draft = await incidents.SetVehicleAsync(id, request.VehicleId);
+        return draft == null ? NotFound() : Ok(draft);
+    }
+
     // Option A: the customer picks one of their policies. Option B's draft already has its one.
     [HttpPut("{id:guid}/policy")]
     [ProducesResponseType<DraftResponse>(StatusCodes.Status200OK)]

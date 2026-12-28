@@ -26,6 +26,10 @@ public class Claim
     // Worked out again whenever the incident date or the policy changes (BR-POL-02).
     public string? PolicyFlag { get; set; }
 
+    // The car the incident happened to, as the customer chose it (or the only car they may see).
+    // After Option A it decides the policy: the one covering this car on the incident date.
+    public Guid? VehicleId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     // Drafts expire after 30 days without activity (BR-INC-01).

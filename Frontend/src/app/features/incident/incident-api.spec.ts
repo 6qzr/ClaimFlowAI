@@ -82,4 +82,16 @@ describe('IncidentApi', () => {
 
     expect(await found).toEqual({ productCode: 'basic', notCovered: ['fire'] });
   });
+
+  it('lists the cars and saves the chosen one', async () => {
+    const list = api.listVehicles();
+    backend.expectOne({ method: 'GET', url: `${environment.apiBaseUrl}/api/identity/vehicles` }).flush([]);
+    expect(await list).toEqual([]);
+
+    const saved = api.setVehicle('d1', 'v1');
+    const call = backend.expectOne({ method: 'PUT', url: `${base}/d1/vehicle` });
+    expect(call.request.body).toEqual({ vehicleId: 'v1' });
+    call.flush(draft);
+    await saved;
+  });
 });

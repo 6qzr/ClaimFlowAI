@@ -13,7 +13,8 @@ synthetic data.
 | Rule | What the API does |
 |---|---|
 | The reporter comes from the server | The API reads the reporter from T1's signed-in session (`Authorization: Bearer <token>`), never from the request body: `customer:{customerId}` after Option A, `policy:{policyId}` after Option B. No valid session is `401`. |
-| The draft's policy | After Option B the draft starts with the session's one policy. After Option A `policyId` is `null` until the customer chooses one of their own policies. |
+| The draft's policy | After Option B the draft starts with the session's one policy. After Option A `policyId` is `null` until the customer says which car it was; the API then picks the policy covering that car on the incident date. |
+| The draft's car | `vehicleId` is `null` until the customer says which car it was, after the date. The chat doesn't ask when the customer may see only one car; it says which car it used. Only cars from T1's `GET /api/identity/vehicles` are accepted. |
 | A customer never sees another customer's draft | A draft that belongs to someone else returns `404`, the same as a draft that does not exist, so its existence is not revealed. |
 | BR-INC-01 | Every write updates `lastActivityAt`. |
 | BR-INC-03 | A new draft starts with `incident_date`, `location` and `description` in state `Unknown` with no value. |
@@ -33,6 +34,7 @@ enum values are strings. Errors use the standard problem details format (`applic
 | `GET /drafts/{id}` | Resume a draft: facts and conversation | `200` with the draft | `401`, `404` |
 | `POST /drafts/{id}/messages` | Save one customer message | `201` with the draft | `400` empty text, `401`, `404` |
 | `PUT /drafts/{id}/facts/{name}` | Customer types or clears one fact | `200` with the draft | `400` unknown fact name, or an `incident_date` that isn't `YYYY-MM-DD` or is after today in Muscat (BR-INC-09), `401`, `404` |
+| `PUT /drafts/{id}/vehicle` | Which car it was, body `{ "vehicleId": "..." }`; after Option A also sets the policy and recomputes `policyFlag` | `200` with the draft | `401`, `404` draft or car not the customer's |
 | `PUT /drafts/{id}/policy` | Choose the draft's policy, body `{ "policyId": "..." }` | `200` with the draft | `401`, `404` draft or policy not the customer's |
 | `PUT /drafts/{id}/components` | What was damaged, body `{ "categoryCodes": ["windscreen", "theft"] }`; replaces the previous list | `200` with the draft | `400` empty list or unknown category, `401`, `404` |
 | `GET /drafts/{id}/possible-duplicates` | The customer's own open claims that may be the same incident (BR-INC-05) | `200` with a list (empty if none, or while the date is unknown) | `401`, `404` |
@@ -57,6 +59,7 @@ other endpoints answer `404` for it, as if it were already deleted.
   "status": "Draft",
   "policyId": null,
   "policyFlag": null,
+  "vehicleId": null,
   "components": [],
   "createdAt": "2026-12-16T09:15:00+04:00",
   "lastActivityAt": "2026-12-16T09:15:00+04:00",
@@ -159,6 +162,7 @@ A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the 
 | The signed-in session (`CurrentSession`) | T1 | Real since #151 |
 | Which policies a session may see (`PolicyService`) | T1 | Real since #151 |
 | The version in force on a date (`PolicyService.GetVersionOnDateAsync`) | T1 | Real since #153 |
+| Which cars a session may see (`VehicleService`, `GET /api/identity/vehicles`) | T1 | Real |
 
 ### The policy on the incident date (BR-POL-02, BR-POL-03, BR-POL-05)
 
@@ -173,7 +177,10 @@ that date and sets `policyFlag`:
 
 A flag never blocks the customer: the chat tells them a person will check their cover. Until the
 draft has both a confirmed date and a policy, `policyFlag` is `null` (nothing to check yet).
-After Option A the draft gets its policy when the customer chooses it, and the check runs then.
+After Option A the draft gets its policy from the car the customer chose: the policy with that car
+on the incident date, else the one that had it most recently, so the flag says it wasn't in force.
+A car on none of the customer's policies is flagged `"no active policy on incident date"`. A new
+date can mean another policy, so the policy is worked out again whenever the date changes.
 
 ## 5. Open questions
 

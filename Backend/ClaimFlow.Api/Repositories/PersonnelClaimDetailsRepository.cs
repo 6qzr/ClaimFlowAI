@@ -8,35 +8,39 @@ public class PersonnelClaimDetailsRepository
 {
     private readonly ClaimFlowContext _context;
 
-    public PersonnelClaimDetailsRepository(ClaimFlowContext context)
+    public PersonnelClaimDetailsRepository(
+        ClaimFlowContext context)
     {
         _context = context;
     }
 
-    // Get real claim details for an authorized supervisor
+    // Get real claim details for an authorized supervisor.
     public async Task<PersonnelClaimDetailsDto?> GetClaimDetailsAsync(
         string reference,
         Guid staffId)
     {
-        // Find an active staff member
-        var staff = await _context.StaffUsers.AsNoTracking().FirstOrDefaultAsync(s =>s.Id == staffId && s.IsActive);
-            
-        
+        // Find an active staff member.
+        var staff = await _context.StaffUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s =>
+                s.Id == staffId && s.IsActive);
+
         if (staff == null)
         {
             return null;
         }
 
-        // Only supervisor roles are supported in this first step
-        if (staff.Role != PersonnelRoles.Supervisor &&staff.Role != PersonnelRoles.SeniorSupervisor)
-            
+        // Only supervisor roles are supported in this first step.
+        if (staff.Role != PersonnelRoles.Supervisor &&
+            staff.Role != PersonnelRoles.SeniorSupervisor)
         {
             return null;
         }
 
-        bool isSenior = staff.Role == PersonnelRoles.SeniorSupervisor;
+        bool isSenior =
+            staff.Role == PersonnelRoles.SeniorSupervisor;
 
-        // Find a submitted claim within the staff member's scope
+        // Find a submitted claim within the staff member's scope.
         var claim = await _context.Claims
             .AsNoTracking()
             .Include(c => c.Facts)
@@ -58,19 +62,30 @@ public class PersonnelClaimDetailsRepository
             return null;
         }
 
-        // Get claim category names from T5
+        // Check whether the active assignment belongs to a senior supervisor.
+        bool isEscalated = await _context.ClaimAssignments
+            .AnyAsync(a =>
+                a.ClaimId == claim.Id &&
+                a.AssignmentType == AssignmentType.Supervisor &&
+                (a.Status == AssignmentStatus.Active ||
+                 a.Status == AssignmentStatus.Pending) &&
+                _context.StaffUsers.Any(s =>
+                    s.Id == a.AssignedUserId &&
+                    s.Role == PersonnelRoles.SeniorSupervisor));
+
+        // Get claim category names from T5.
         var categories = await _context.ClaimCategories
             .AsNoTracking()
             .ToDictionaryAsync(c => c.Code, c => c.Name);
 
-        // Get documents and file versions from T3
+        // Get documents and file versions from T3.
         var documents = await _context.ClaimDocuments
             .AsNoTracking()
             .Include(d => d.Files)
             .Where(d => d.ClaimId == claim.Id)
             .ToListAsync();
 
-        // Read confirmed incident information from T2
+        // Read confirmed incident information from T2.
         string GetFact(string name)
         {
             return claim.Facts
@@ -80,7 +95,7 @@ public class PersonnelClaimDetailsRepository
                 ?.Value ?? "";
         }
 
-        // Convert real database records into the personnel DTO
+        // Convert real database records into the personnel DTO.
         return new PersonnelClaimDetailsDto
         {
             ClaimId = claim.Id,
@@ -89,13 +104,15 @@ public class PersonnelClaimDetailsRepository
 
             Status = claim.Status.ToString(),
 
+            IsEscalated = isEscalated,
+
             IncidentDate = GetFact("incident_date"),
 
             Location = GetFact("location"),
 
             Description = GetFact("description"),
 
-            // Map real claim components
+            // Map real claim components.
             Components = claim.Components
                 .Select(c => new PersonnelComponentDto
                 {
@@ -108,7 +125,7 @@ public class PersonnelClaimDetailsRepository
                 })
                 .ToList(),
 
-            // Map real documents and their current file versions
+            // Map real documents and their current file versions.
             Documents = documents
                 .Select(d =>
                 {

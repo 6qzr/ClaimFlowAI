@@ -65,6 +65,7 @@ builder.Services.AddScoped<VehicleService>();
 // The caller of the incident and document endpoints is the signed-in session ([SignedIn]).
 builder.Services.AddScoped<SessionCustomer>();
 builder.Services.AddScoped<ICurrentCustomer>(services => services.GetRequiredService<SessionCustomer>());
+builder.Services.AddScoped<ICustomerVehicles>(services => services.GetRequiredService<SessionCustomer>());
 // Uploaded documents live in a private folder, relative to the project ("uploads/" is git-ignored).
 var storagePath = builder.Configuration["Documents:StoragePath"] ?? "uploads";
 builder.Services.AddSingleton<IDocumentStorage>(
@@ -73,6 +74,7 @@ builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
 builder.Services.AddScoped<DocumentService>();
 builder.Services.AddSingleton<PersonnelDemoRepository>();
 builder.Services.AddScoped<PersonnelTransitionService>();
+builder.Services.AddScoped<PersonnelWorkflowService>();
 builder.Services.AddScoped<ISubmissionRepository, SubmissionRepository>();
 builder.Services.AddScoped<SubmissionService>();
 builder.Services.AddScoped<IPersonnelRepository, PersonnelRepository>();

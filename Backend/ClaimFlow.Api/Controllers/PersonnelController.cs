@@ -107,4 +107,68 @@ public async Task<IActionResult> GetClaimDetails(
 
     return Ok(details);
 }
+// Perform a real supervisor workflow action.
+[Authorize(Policy = "SupervisorAccess")]
+[HttpPost("claims/{reference}/transitions")]
+[ProducesResponseType(typeof(PersonnelTransitionResponseDto), 200)]
+[ProducesResponseType(400)]
+[ProducesResponseType(401)]
+[ProducesResponseType(403)]
+[ProducesResponseType(404)]
+[ProducesResponseType(409)]
+public async Task<IActionResult> ApplyTransition(
+    string reference,
+    [FromBody] PersonnelTransitionRequestDto request,
+    [FromServices] PersonnelWorkflowService workflowService,
+    [FromQuery] Guid? componentId = null,
+    [FromHeader(Name = "X-Correlation-ID")]
+    Guid? correlationId = null)
+{
+    // Real personnel endpoints are currently Development-only.
+    if (!_environment.IsDevelopment())
+    {
+        return NotFound();
+    }
+
+    // Get the staff identity from the authenticated session.
+    var staffIdValue = User.FindFirstValue(
+        ClaimTypes.NameIdentifier);
+
+    if (!Guid.TryParse(staffIdValue, out var staffId))
+    {
+        return Unauthorized();
+    }
+
+    try
+    {
+        var result = await workflowService.ApplyTransitionAsync(
+            staffId,
+            reference,
+            request,
+            correlationId ?? Guid.NewGuid(),
+            componentId);
+
+        return Ok(result);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return NotFound();
+    }
+    catch (KeyNotFoundException)
+    {
+        return NotFound();
+    }
+    catch (ArgumentException ex)
+    {
+        return Problem(
+            title: ex.Message,
+            statusCode: 400);
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Problem(
+            title: ex.Message,
+            statusCode: 409);
+    }
+}
 }

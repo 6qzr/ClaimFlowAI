@@ -164,9 +164,9 @@ export class PersonnelApi {
       }
     );
   }
-
-  // Get claim details scoped to the officer's department.
+   // Get claim details scoped to the officer's department.
   getRealDepartmentClaimDetails(reference: string) {
+
     return this.http.get<PersonnelClaimDetails>(
       `${this.realUrl}/department/claims/${encodeURIComponent(reference)}`,
       {
@@ -181,6 +181,7 @@ export class PersonnelApi {
     request: PersonnelTransitionRequest,
     componentId?: string
   ) {
+
     const params: Record<string, string> = {};
 
     if (componentId) {
@@ -199,12 +200,14 @@ export class PersonnelApi {
 
   // Attach the staff token to protected requests.
   private staffHeaders() {
+
     return {
       Authorization: `Bearer ${this.session()?.token ?? ''}`
     };
   }
 
   clearSession() {
+
     this.session.set(null);
   }
 }
