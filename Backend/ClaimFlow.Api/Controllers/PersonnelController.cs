@@ -164,6 +164,14 @@ public async Task<IActionResult> ApplyTransition(
             title: ex.Message,
             statusCode: 400);
     }
+        catch (WorkflowConflictException ex)
+    {
+        return Conflict(new
+        {
+            code = "invalid_transition",
+            message = ex.Message
+        });
+    }
     catch (InvalidOperationException ex)
     {
         return Problem(

@@ -81,6 +81,7 @@ builder.Services.AddScoped<IPersonnelRepository, PersonnelRepository>();
 builder.Services.AddScoped<PersonnelClaimDetailsRepository>();
 builder.Services.AddScoped<IPasswordHasher<StaffCredential>,PasswordHasher<StaffCredential>>();
 builder.Services.AddScoped<StaffAuthenticationService>();
+builder.Services.AddScoped<DepartmentDecisionService>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode =
