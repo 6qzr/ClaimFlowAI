@@ -80,6 +80,7 @@ export type DepartmentDecisionAction =
   | 'Approve'
   | 'Reject'
   | 'RequestInformation'
+  | 'InformationReceived'
   | 'CloseComponent';
 
 export interface DepartmentDecisionRequest {

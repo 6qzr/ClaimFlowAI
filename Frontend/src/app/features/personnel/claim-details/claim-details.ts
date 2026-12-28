@@ -234,45 +234,59 @@ export class ClaimDetails implements OnInit {
            this.reason().trim().length > 1000;
   }
 
-  // Return valid department actions for a component.
-  departmentActions(
-    component: PersonnelComponent
-  ): DepartmentDecisionAction[] {
+ // Return valid department actions for a component.
+departmentActions(
+  component: PersonnelComponent
+): DepartmentDecisionAction[] {
 
-    const item = this.claim();
+  const item = this.claim();
 
-    if (!item || !this.isDepartmentOfficer()) {
-      return [];
-    }
-
-    if (
-      item.status === 'DepartmentalProcessing' &&
-      component.status === 'InDepartment'
-    ) {
-
-      return [
-        'Approve',
-        'Reject',
-        'RequestInformation'
-      ];
-    }
-
-    if (
-      (
-        item.status === 'DepartmentalProcessing' ||
-        item.status === 'Resolved'
-      ) &&
-      (
-        component.status === 'Approved' ||
-        component.status === 'Rejected'
-      )
-    ) {
-
-      return ['CloseComponent'];
-    }
-
+  if (!item || !this.isDepartmentOfficer()) {
     return [];
   }
+
+  // Resume a component after information is received.
+  if (
+    (
+      item.status === 'DepartmentalProcessing' ||
+      item.status === 'AwaitingInformation'
+    ) &&
+    component.status === 'AwaitingInformation'
+  ) {
+
+    return ['InformationReceived'];
+  }
+
+  // Components that are not waiting can still be decided.
+  if (
+    item.status === 'DepartmentalProcessing' &&
+    component.status === 'InDepartment'
+  ) {
+
+    return [
+      'Approve',
+      'Reject',
+      'RequestInformation'
+    ];
+  }
+
+  // Close components with a final decision.
+  if (
+    (
+      item.status === 'DepartmentalProcessing' ||
+      item.status === 'Resolved'
+    ) &&
+    (
+      component.status === 'Approved' ||
+      component.status === 'Rejected'
+    )
+  ) {
+
+    return ['CloseComponent'];
+  }
+
+  return [];
+}
 
   // Check whether department actions are available.
   hasDepartmentActions(): boolean {

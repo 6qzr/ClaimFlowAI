@@ -286,7 +286,8 @@
                       [class.approve-action]="action === 'Approve'"
                       [class.reject-action]="action === 'Reject'"
                       [class.information-action]="
-                        action === 'RequestInformation'
+                      action === 'RequestInformation' ||
+                      action === 'InformationReceived'
                       "
                       [class.close-action]="
                         action === 'CloseComponent'
@@ -309,6 +310,9 @@
 
                         @case ('RequestInformation') {
                           Request Information
+                        }
+                        @case ('InformationReceived') {
+                        Information Received
                         }
 
                         @case ('CloseComponent') {

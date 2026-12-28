@@ -118,17 +118,19 @@ describe('Real Department Decisions', () => {
 
                 case 'Approve':
                   componentStatus = 'Approved';
-                  claim.status = 'Resolved';
                   break;
 
                 case 'Reject':
                   componentStatus = 'Rejected';
-                  claim.status = 'Resolved';
                   break;
 
                 case 'RequestInformation':
                   componentStatus = 'AwaitingInformation';
-                  claim.status = 'AwaitingInformation';
+                  break;
+
+                case 'InformationReceived':
+                  componentStatus = 'InDepartment';
+                  claim.status = 'DepartmentalProcessing';
                   break;
 
                 case 'CloseComponent':
@@ -136,8 +138,24 @@ describe('Real Department Decisions', () => {
                   break;
               }
 
-              claim.components[0].status =
-                componentStatus;
+              const target = claim.components.find(
+                component => component.componentId === componentId
+              );
+
+              if (!target) {
+                throw new Error('Component not found');
+              }
+
+              target.status = componentStatus;
+
+              if (
+                claim.components.every(component =>
+                  ['Approved', 'Rejected', 'Closed']
+                    .includes(component.status)
+                )
+              ) {
+                claim.status = 'Resolved';
+              }
 
               return of({
 
@@ -296,8 +314,7 @@ describe('Real Department Decisions', () => {
     expect(component.claim()?.components[0].status)
       .toBe('Rejected');
   });
-
-  // Test 5: Request additional information.
+  // Test 5: Request information without blocking the claim.
   it('should request additional information', async () => {
 
     const { component } = await openClaim();
@@ -312,15 +329,15 @@ describe('Real Department Decisions', () => {
     );
 
     expect(component.claim()?.status)
-      .toBe('AwaitingInformation');
+      .toBe('DepartmentalProcessing');
 
     expect(component.claim()?.components[0].status)
       .toBe('AwaitingInformation');
 
-    expect(component.hasDepartmentActions())
-      .toBe(false);
+    expect(
+      component.departmentActions(claim.components[0])
+    ).toEqual(['InformationReceived']);
   });
-
   // Test 6: Close an approved component.
   it('should close an approved component', async () => {
 
@@ -360,12 +377,13 @@ describe('Real Department Decisions', () => {
 
     expect(actions).toEqual(['CloseComponent']);
   });
+  // Test 8: Prevent approval while awaiting information.
+  it('should prevent approval while awaiting information', async () => {
 
-  // Test 8: Prevent decisions while awaiting information.
-  it('should prevent actions while awaiting information', async () => {
+    claim.status = 'DepartmentalProcessing';
 
-    claim.status = 'AwaitingInformation';
-    claim.components[0].status = 'AwaitingInformation';
+    claim.components[0].status =
+      'AwaitingInformation';
 
     const { component } = await openClaim();
 
@@ -376,13 +394,13 @@ describe('Real Department Decisions', () => {
       '456'
     );
 
-    expect(component.hasDepartmentActions())
-      .toBe(false);
+    expect(
+      component.departmentActions(claim.components[0])
+    ).toEqual(['InformationReceived']);
 
     expect(departmentRequests.length)
       .toBe(0);
   });
-
   // Test 9: Prevent unauthorized roles.
   it('should prevent administrators from making decisions', async () => {
 
@@ -511,5 +529,95 @@ describe('Real Department Decisions', () => {
       .toBe('Decision not allowed.');
 
     expect(component.saving()).toBe(false);
+  });
+  // Test 15: Resume a component after information is received.
+  it('should resume processing after information is received', async () => {
+
+    claim.status = 'DepartmentalProcessing';
+
+    claim.components[0].status =
+      'AwaitingInformation';
+
+    const { harness, component } = await openClaim();
+
+    expect(harness.routeNativeElement?.textContent)
+      .toContain('Information Received');
+
+    component.departmentReason.set(
+      'Requested documents received'
+    );
+
+    component.applyDepartmentAction(
+      'InformationReceived',
+      '456'
+    );
+
+    expect(departmentRequests[0].request.action)
+      .toBe('InformationReceived');
+
+    expect(component.claim()?.components[0].status)
+      .toBe('InDepartment');
+
+    expect(
+      component.departmentActions(claim.components[0])
+    ).toEqual([
+      'Approve',
+      'Reject',
+      'RequestInformation'
+    ]);
+  });
+
+  // Test 16: Waiting components do not block other components.
+  it('should allow decisions on other components', async () => {
+
+    claim.components[0].status =
+      'AwaitingInformation';
+
+    claim.components.push({
+      componentId: '789',
+      name: 'Windscreen damage',
+      status: 'InDepartment'
+    });
+
+    const { component } = await openClaim();
+
+    component.departmentReason.set(
+      'Windscreen assessment approved'
+    );
+
+    component.applyDepartmentAction(
+      'Approve',
+      '789'
+    );
+
+    expect(component.claim()?.components[0].status)
+      .toBe('AwaitingInformation');
+
+    expect(component.claim()?.components[1].status)
+      .toBe('Approved');
+
+    expect(component.claim()?.status)
+      .toBe('DepartmentalProcessing');
+
+    component.departmentReason.set(
+      'Requested documents received'
+    );
+
+    component.applyDepartmentAction(
+      'InformationReceived',
+      '456'
+    );
+
+    component.departmentReason.set(
+      'Vehicle assessment approved'
+    );
+
+    component.applyDepartmentAction(
+      'Approve',
+      '456'
+    );
+
+    expect(component.claim()?.status)
+      .toBe('Resolved');
   });
 });

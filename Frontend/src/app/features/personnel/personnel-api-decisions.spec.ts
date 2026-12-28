@@ -99,6 +99,7 @@ describe('Personnel Decision API', () => {
     const actions = [
       'Reject',
       'RequestInformation',
+      'InformationReceived',
       'CloseComponent'
     ] as const;
 
