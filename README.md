@@ -268,7 +268,52 @@ Start the API and Angular application, then open:
 http://localhost:4200/personnel/supervisor?mode=real
 
 Sign in using the provisioned staff credentials.
+### Real Department Dashboard
 
+Create a local department officer account using an active
+department code and a separate development password.
+
+```powershell
+$password = Read-Host "Department password" -AsSecureString
+
+$credential = New-Object System.Management.Automation.PSCredential(
+    "local-department-vehicle_assessment",
+    $password
+)
+
+$env:CLAIMFLOW_DEMO_DEPARTMENT_PASSWORD = $credential.GetNetworkCredential().Password
+
+dotnet run --project Backend/ClaimFlow.Api -- --ProvisionStaff=true --ProvisionDepartment=vehicle_assessment
+
+Remove-Item Env:CLAIMFLOW_DEMO_DEPARTMENT_PASSWORD
+```
+
+The password must contain at least 12 characters.
+Provisioning is restricted to Development.
+
+Start the API and Angular application, then open:
+
+http://localhost:4200/personnel/department?mode=real
+
+Sign in using:
+
+- Username: `local-department-vehicle_assessment`
+- Password: the configured development password
+
+#### Department API
+
+| Method | Endpoint |
+|--------|----------|
+| GET | `/api/personnel/queue` |
+| GET | `/api/personnel/department/claims/{reference}` |
+
+Department officers can access only components assigned to
+their active department.
+
+Claim-wide documents and incident information are not exposed
+in real department mode.
+
+Department decisions and claim closure are handled separately.
 ### Personnel Tests
 
 ```powershell
