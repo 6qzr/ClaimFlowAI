@@ -61,16 +61,14 @@
       </p>
 
       @if (item.isEscalated) {
-
         <p>
           <span class="escalated-status">
             Escalated to Senior Supervisor
           </span>
         </p>
-
       }
 
-      <!-- Claim-wide facts are not exposed in real department mode -->
+      <!-- Restrict claim-wide information in department mode -->
       @if (!isRealDepartment()) {
 
         <p>
@@ -206,7 +204,7 @@
                     item.status === 'SupervisorReview' ||
                     item.status === 'DepartmentalProcessing'
                   ) &&
-                  component.status === 'PendingRouting'
+                  isReadyToForward(component.status)
                 ) {
 
                   <button
@@ -276,11 +274,8 @@
             <tr>
 
               <td>{{ document.name }}</td>
-
               <td>{{ document.fileName }}</td>
-
               <td>{{ document.status }}</td>
-
               <td>{{ document.reason }}</td>
 
             </tr>
@@ -290,9 +285,7 @@
             <tr>
 
               <td colspan="4">
-
                 No documents available.
-
               </td>
 
             </tr>
