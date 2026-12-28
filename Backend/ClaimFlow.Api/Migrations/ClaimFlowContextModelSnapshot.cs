@@ -654,6 +654,57 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ComponentDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<Guid>("ComponentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("component_id");
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid>("DecidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("decision");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_component_decisions");
+
+                    b.HasIndex("AssignmentId")
+                        .HasDatabaseName("ix_component_decisions_assignment_id");
+
+                    b.HasIndex("ComponentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_component_decisions_component_id");
+
+                    b.ToTable("component_decisions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_component_decision_status", "decision IN ('Approved', 'Rejected')");
+                        });
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.Customer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -938,6 +989,68 @@ namespace ClaimFlow.Api.Migrations
                         .HasDatabaseName("ix_incident_messages_claim_id_seq");
 
                     b.ToTable("incident_messages", (string)null);
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.InformationRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset>("DueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_at");
+
+                    b.Property<string>("PreviousClaimStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("previous_claim_status");
+
+                    b.Property<string>("PreviousStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("previous_status");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("responded_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_information_requests");
+
+                    b.HasIndex("AssignmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_information_requests_assignment_id")
+                        .HasFilter("status = 'Pending'");
+
+                    b.ToTable("information_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_information_request_status", "status IN ('Pending', 'Responded', 'Expired')");
+                        });
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.Notification", b =>
@@ -1899,6 +2012,23 @@ namespace ClaimFlow.Api.Migrations
                         .HasConstraintName("fk_claim_submissions_claims_claim_id");
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ComponentDecision", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.ClaimAssignment", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_component_decisions_claim_assignments_assignment_id");
+
+                    b.HasOne("ClaimFlow.Api.Models.ClaimComponent", null)
+                        .WithMany()
+                        .HasForeignKey("ComponentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_component_decisions_claim_components_component_id");
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>
                 {
                     b.HasOne("ClaimFlow.Api.Models.ClaimDocument", "Document")
@@ -1933,6 +2063,16 @@ namespace ClaimFlow.Api.Migrations
                         .HasConstraintName("fk_incident_messages_claims_claim_id");
 
                     b.Navigation("Claim");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.InformationRequest", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.ClaimAssignment", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_information_requests_claim_assignments_assignment_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.Notification", b =>
