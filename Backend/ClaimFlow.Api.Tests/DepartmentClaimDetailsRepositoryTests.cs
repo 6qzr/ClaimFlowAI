@@ -3,6 +3,16 @@ using ClaimFlow.Api.Models;
 using ClaimFlow.Api.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using ClaimFlow.Api.DTOs;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ClaimFlow.Api.Tests;
 
@@ -269,6 +279,294 @@ public class DepartmentClaimDetailsRepositoryTests : IDisposable
 
         Assert.Null(result);
     }
+    // Test 8: Department queue returns only assigned components.
+[Fact]
+public async Task DepartmentQueueReturnsOwnComponents()
+{
+    using var db = NewContext();
+
+    var repository = new PersonnelRepository(db);
+
+    var queue = await repository.GetQueueAsync(
+        vehicleOfficerId);
+
+    Assert.NotNull(queue);
+
+    var item = Assert.Single(queue);
+
+    Assert.Equal(vehicleComponentId, item.ComponentId);
+
+    Assert.Equal(
+        "vehicle_assessment",
+        item.DepartmentCode);
+
+    Assert.Equal(Reference, item.ClaimReference);
+}
+
+// Test 9: Inactive departments cannot access the queue.
+[Fact]
+public async Task InactiveDepartmentCannotAccessQueue()
+{
+    using var db = NewContext();
+
+    var department = await db.Departments
+        .FindAsync("vehicle_assessment");
+
+    Assert.NotNull(department);
+
+    department.IsActive = false;
+
+    await db.SaveChangesAsync();
+
+    var repository = new PersonnelRepository(db);
+
+    var queue = await repository.GetQueueAsync(
+        vehicleOfficerId);
+
+    Assert.Null(queue);
+}
+
+// Test 10: Department officers cannot access claims
+// without an active assignment to their department.
+[Fact]
+public async Task DepartmentCannotAccessUnassignedClaim()
+{
+    using var db = NewContext();
+
+    var assignment = await db.ClaimAssignments
+        .SingleAsync(a =>
+            a.ComponentId == vehicleComponentId);
+
+    assignment.Status = AssignmentStatus.Completed;
+    assignment.CompletedAt = DateTimeOffset.UtcNow;
+
+    await db.SaveChangesAsync();
+
+    var repository =
+        new DepartmentClaimDetailsRepository(db);
+
+    var result = await repository.GetClaimDetailsAsync(
+        Reference,
+        vehicleOfficerId);
+
+    Assert.Null(result);
+
+    // The other department still has access.
+    var otherDepartment =
+        await repository.GetClaimDetailsAsync(
+            Reference,
+            thirdPartyOfficerId);
+
+    Assert.NotNull(otherDepartment);
+
+    var component = Assert.Single(
+        otherDepartment.Components);
+
+    Assert.Equal(
+        thirdPartyComponentId,
+        component.ComponentId);
+}
+private const string TestPassword =
+    "DepartmentTest123!";
+
+// Create a test API using the existing SQLite database.
+private WebApplicationFactory<Program> CreateApiFactory()
+{
+    return new WebApplicationFactory<Program>()
+        .WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+
+            builder.UseSetting("ProvisionStaff", "false");
+
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<ClaimFlowContext>();
+
+                services.AddScoped<ClaimFlowContext>(
+                    _ => NewContext());
+            });
+        });
+}
+
+// Authenticate an existing test staff user.
+private async Task SignInAsync(
+    HttpClient client,
+    Guid staffId)
+{
+    using var db = NewContext();
+
+    var staff = await db.StaffUsers.FindAsync(staffId);
+
+    Assert.NotNull(staff);
+
+    var credential = new StaffCredential
+    {
+        StaffUserId = staff.Id,
+        PasswordHash = string.Empty
+    };
+
+    var hasher = new PasswordHasher<StaffCredential>();
+
+    credential.PasswordHash = hasher.HashPassword(
+        credential,
+        TestPassword);
+
+    db.StaffCredentials.Add(credential);
+
+    await db.SaveChangesAsync();
+
+    var response = await client.PostAsJsonAsync(
+        "/api/personnel/login",
+        new
+        {
+            username = staff.Username,
+            password = TestPassword
+        });
+
+    response.EnsureSuccessStatusCode();
+
+    using var json = JsonDocument.Parse(
+        await response.Content.ReadAsStringAsync());
+
+    var token = json.RootElement
+        .GetProperty("token")
+        .GetString();
+
+    Assert.False(string.IsNullOrWhiteSpace(token));
+
+    client.DefaultRequestHeaders.Authorization =
+        new AuthenticationHeaderValue("Bearer", token);
+}
+// Test 11: Requests without a staff token are rejected.
+[Fact]
+public async Task DepartmentApiRequiresAuthentication()
+{
+    using var factory = CreateApiFactory();
+
+    using var client = factory.CreateClient(
+        new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+    var response = await client.GetAsync(
+        $"/api/personnel/department/claims/{Reference}");
+
+    Assert.Equal(
+        HttpStatusCode.Unauthorized,
+        response.StatusCode);
+}
+
+// Test 12: Return only the officer's assigned components.
+[Fact]
+public async Task DepartmentApiReturnsScopedDetails()
+{
+    using var factory = CreateApiFactory();
+
+    using var client = factory.CreateClient(
+        new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+    await SignInAsync(client, vehicleOfficerId);
+
+    var response = await client.GetAsync(
+        $"/api/personnel/department/claims/{Reference}");
+
+    Assert.Equal(
+        HttpStatusCode.OK,
+        response.StatusCode);
+
+    var details = await response.Content
+        .ReadFromJsonAsync<PersonnelClaimDetailsDto>();
+
+    Assert.NotNull(details);
+
+    var component = Assert.Single(details.Components);
+
+    Assert.Equal(
+        vehicleComponentId,
+        component.ComponentId);
+
+    Assert.Empty(details.Documents);
+    Assert.Empty(details.Description);
+    Assert.Empty(details.Location);
+    Assert.Empty(details.IncidentDate);
+}
+
+// Test 13: Administrators cannot access department endpoints.
+[Fact]
+public async Task DepartmentApiRejectsAdministrator()
+{
+    var adminId = Guid.NewGuid();
+
+    using (var db = NewContext())
+    {
+        db.StaffUsers.Add(new StaffUser
+        {
+            Id = adminId,
+            Username = "test-department-admin",
+            DisplayName = "Test Administrator",
+            Role = PersonnelRoles.Administrator,
+            IsActive = true
+        });
+
+        await db.SaveChangesAsync();
+    }
+
+    using var factory = CreateApiFactory();
+
+    using var client = factory.CreateClient(
+        new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+    await SignInAsync(client, adminId);
+
+    var response = await client.GetAsync(
+        $"/api/personnel/department/claims/{Reference}");
+
+    Assert.Equal(
+        HttpStatusCode.Forbidden,
+        response.StatusCode);
+}
+
+// Test 14: Claims outside the department scope are hidden.
+[Fact]
+public async Task DepartmentApiReturnsNotFoundOutsideScope()
+{
+    using (var db = NewContext())
+    {
+        var assignment = await db.ClaimAssignments
+            .SingleAsync(a =>
+                a.ComponentId == vehicleComponentId);
+
+        assignment.Status = AssignmentStatus.Completed;
+        assignment.CompletedAt = DateTimeOffset.UtcNow;
+
+        await db.SaveChangesAsync();
+    }
+
+    using var factory = CreateApiFactory();
+
+    using var client = factory.CreateClient(
+        new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+    await SignInAsync(client, vehicleOfficerId);
+
+    var response = await client.GetAsync(
+        $"/api/personnel/department/claims/{Reference}");
+
+    Assert.Equal(
+        HttpStatusCode.NotFound,
+        response.StatusCode);
+}
 
     public void Dispose()
     {

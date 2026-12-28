@@ -2,47 +2,112 @@
 
   <h1>Department Dashboard</h1>
 
-  <p>Total Components: {{ components().length }}</p>
+  @if (realMode && !isSignedIn()) {
 
-  <h2>Department Worklist</h2>
+    <form class="login-card" (ngSubmit)="login()">
 
-  @if (loading()) {
-    <p>Loading components...</p>
-  } @else if (error()) {
-    <p>{{ error() }}</p>
+      <h2>Department Staff Sign In</h2>
+
+      <label for="username">Username</label>
+
+      <input
+        id="username"
+        name="username"
+        [(ngModel)]="username"
+        autocomplete="username"
+        required
+      />
+
+      <label for="password">Password</label>
+
+      <input
+        id="password"
+        type="password"
+        name="password"
+        [(ngModel)]="password"
+        autocomplete="current-password"
+        required
+      />
+
+      <button type="submit" [disabled]="loggingIn()">
+        {{ loggingIn() ? 'Signing in...' : 'Sign In' }}
+      </button>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+    </form>
+
   } @else {
 
-    <table>
-      <thead>
-        <tr>
-          <th>Claim Reference</th>
-          <th>Component</th>
-          <th>Status</th>
-          <th>Action</th>
-        </tr>
-      </thead>
+    <p>Total Components: {{ components().length }}</p>
 
-      <tbody>
-        @for (item of components(); track item.componentId) {
+    <h2>Department Worklist</h2>
+
+    @if (loading()) {
+
+      <p>Loading components...</p>
+
+    } @else if (error()) {
+
+      <p class="error" role="alert">{{ error() }}</p>
+
+    } @else {
+
+      <table>
+
+        <thead>
           <tr>
-            <td>{{ item.claimReference }}</td>
-            <td>{{ item.componentName }}</td>
-            <td>{{ item.status }}</td>
-            <td>
-              <a
-                [routerLink]="['/personnel/claims', item.claimReference]"
-                [queryParams]="{ scenario: 'department' }">
-                Open
-              </a>
-            </td>
+            <th>Claim Reference</th>
+            <th>Component</th>
+            <th>Status</th>
+            <th>Action</th>
           </tr>
-        } @empty {
-          <tr>
-            <td colspan="4">No components available.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+
+        <tbody>
+
+          @for (item of components(); track item.componentId) {
+
+            <tr>
+
+              <td>{{ item.claimReference }}</td>
+
+              <td>{{ item.componentName }}</td>
+
+              <td>{{ item.status }}</td>
+
+              <td>
+                <a
+                  [routerLink]="[
+                    '/personnel/claims',
+                    item.claimReference
+                  ]"
+                  [queryParams]="realMode
+                    ? { mode: 'real', scenario: 'department' }
+                    : { scenario: 'department' }">
+                  Open
+                </a>
+              </td>
+
+            </tr>
+
+          } @empty {
+
+            <tr>
+              <td colspan="4">
+                No components available.
+              </td>
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    }
 
   }
 

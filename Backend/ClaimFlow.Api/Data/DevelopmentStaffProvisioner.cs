@@ -10,25 +10,60 @@ public static class DevelopmentStaffProvisioner
     public static async Task CreateAsync(
         ClaimFlowContext db,
         IPasswordHasher<StaffCredential> hasher,
-        bool administrator = false)
+        bool administrator = false,
+        string? departmentCode = null)
     {
-        // Select the development account and its role.
-        var username = administrator
-            ? "local-administrator"
-            : "local-supervisor";
+        bool departmentOfficer = departmentCode != null;
 
-        var displayName = administrator
-            ? "Local Administrator"
-            : "Local Supervisor";
+        // Do not combine administrator and department roles.
+        if (administrator && departmentOfficer)
+        {
+            throw new InvalidOperationException(
+                "Select only one staff role.");
+        }
 
-        var role = administrator
-            ? PersonnelRoles.Administrator
-            : PersonnelRoles.Supervisor;
+        // Validate the selected department.
+        if (departmentOfficer)
+        {
+            departmentCode = departmentCode!.Trim();
 
-        // Use a separate password for each account.
-        var passwordVariable = administrator
-            ? "CLAIMFLOW_DEMO_ADMIN_PASSWORD"
-            : "CLAIMFLOW_DEMO_STAFF_PASSWORD";
+            bool activeDepartment = await db.Departments
+                .AnyAsync(d =>
+                    d.Code == departmentCode &&
+                    d.IsActive);
+
+            if (!activeDepartment)
+            {
+                throw new InvalidOperationException(
+                    "An active department is required.");
+            }
+        }
+
+        // Select the development account.
+        var username = departmentOfficer
+            ? $"local-department-{departmentCode}"
+            : administrator
+                ? "local-administrator"
+                : "local-supervisor";
+
+        var displayName = departmentOfficer
+            ? $"Local Department Officer - {departmentCode}"
+            : administrator
+                ? "Local Administrator"
+                : "Local Supervisor";
+
+        var role = departmentOfficer
+            ? PersonnelRoles.DepartmentOfficer
+            : administrator
+                ? PersonnelRoles.Administrator
+                : PersonnelRoles.Supervisor;
+
+        // Use a separate password for each role.
+        var passwordVariable = departmentOfficer
+            ? "CLAIMFLOW_DEMO_DEPARTMENT_PASSWORD"
+            : administrator
+                ? "CLAIMFLOW_DEMO_ADMIN_PASSWORD"
+                : "CLAIMFLOW_DEMO_STAFF_PASSWORD";
 
         var password = Environment.GetEnvironmentVariable(
             passwordVariable);
@@ -40,7 +75,7 @@ public static class DevelopmentStaffProvisioner
                 "A development password of at least 12 characters is required.");
         }
 
-        // Do not overwrite existing accounts or change their roles.
+        // Do not overwrite existing accounts or change roles.
         if (await db.StaffUsers.AnyAsync(
             s => s.Username == username))
         {
@@ -56,6 +91,9 @@ public static class DevelopmentStaffProvisioner
             Username = username,
             DisplayName = displayName,
             Role = role,
+            DepartmentCode = departmentOfficer
+                ? departmentCode
+                : null,
             IsActive = true
         };
 

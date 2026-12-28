@@ -183,3 +183,53 @@ tbody tr:hover {
     padding: 16px;
   }
 }
+/* Department decision actions */
+.department-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.department-actions button {
+  padding: 10px 16px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Approve component */
+.approve-action {
+  background: #15803d;
+  color: white;
+}
+
+/* Reject component */
+.reject-action {
+  background: #b91c1c;
+  color: white;
+}
+
+/* Request additional information */
+.information-action {
+  background: #b45309;
+  color: white;
+}
+
+/* Close component or claim */
+.close-action {
+  background: #334155;
+  color: white;
+}
+
+@media (max-width: 600px) {
+
+  .department-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .department-actions button {
+    width: 100%;
+  }
+
+}

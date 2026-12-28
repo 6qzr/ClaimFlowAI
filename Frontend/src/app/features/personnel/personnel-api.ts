@@ -56,7 +56,8 @@ export type PersonnelTransitionAction =
   | 'StartReview'
   | 'Forward'
   | 'Return'
-  | 'Escalate';
+  | 'Escalate'
+  | 'CloseClaim';
 
 // Transition request
 export interface PersonnelTransitionRequest {
@@ -75,7 +76,27 @@ export interface PersonnelTransitionResponse {
   departmentCode: string | null;
   isEscalated: boolean;
 }
+export type DepartmentDecisionAction =
+  | 'Approve'
+  | 'Reject'
+  | 'RequestInformation'
+  | 'InformationReceived'
+  | 'CloseComponent';
 
+export interface DepartmentDecisionRequest {
+  action: DepartmentDecisionAction;
+  reason: string;
+}
+
+export interface DepartmentDecisionResponse {
+  claimId: string;
+  componentId: string;
+  claimReference: string;
+  claimStatus: string;
+  componentStatus: string;
+  departmentCode: string;
+  action: DepartmentDecisionAction;
+}
 @Injectable({
   providedIn: 'root'
 })
@@ -155,7 +176,6 @@ export class PersonnelApi {
       }
     );
   }
-
   // Get real claim details.
   getRealClaimDetails(reference: string) {
     return this.http.get<PersonnelClaimDetails>(
@@ -165,35 +185,63 @@ export class PersonnelApi {
       }
     );
   }
- // Perform a workflow action on a real claim.
-applyRealTransition(
-  reference: string,
-  request: PersonnelTransitionRequest,
-  componentId?: string
-) {
-  const params: Record<string, string> = {};
+   // Get claim details scoped to the officer's department.
+  getRealDepartmentClaimDetails(reference: string) {
 
-  if (componentId) {
-    params['componentId'] = componentId;
+    return this.http.get<PersonnelClaimDetails>(
+      `${this.realUrl}/department/claims/${encodeURIComponent(reference)}`,
+      {
+        headers: this.staffHeaders()
+      }
+    );
   }
 
-  return this.http.post<PersonnelTransitionResponse>(
-    `${this.realUrl}/claims/${encodeURIComponent(reference)}/transitions`,
+  // Perform a workflow action on a real claim.
+  applyRealTransition(
+    reference: string,
+    request: PersonnelTransitionRequest,
+    componentId?: string
+  ) {
+
+    const params: Record<string, string> = {};
+
+    if (componentId) {
+      params['componentId'] = componentId;
+    }
+
+    return this.http.post<PersonnelTransitionResponse>(
+      `${this.realUrl}/claims/${encodeURIComponent(reference)}/transitions`,
+      request,
+      {
+        params,
+        headers: this.staffHeaders()
+      }
+    );
+  }
+  // Perform a real department workflow action.
+applyDepartmentDecision(
+  componentId: string,
+  request: DepartmentDecisionRequest
+) {
+  return this.http.post<DepartmentDecisionResponse>(
+    `${this.realUrl}/components/${encodeURIComponent(componentId)}/transitions`,
     request,
     {
-      params,
       headers: this.staffHeaders()
     }
   );
 }
+
   // Attach the staff token to protected requests.
   private staffHeaders() {
+
     return {
       Authorization: `Bearer ${this.session()?.token ?? ''}`
     };
   }
 
   clearSession() {
+
     this.session.set(null);
   }
 }

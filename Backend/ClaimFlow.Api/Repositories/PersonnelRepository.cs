@@ -103,12 +103,24 @@ public async Task<List<PersonnelQueueDto>?> GetQueueAsync(
     }
 
     // Department officers see their own department's components.
-    if (staff.Role == PersonnelRoles.DepartmentOfficer &&
-        !string.IsNullOrWhiteSpace(staff.DepartmentCode))
+     if (staff.Role == PersonnelRoles.DepartmentOfficer &&
+    !string.IsNullOrWhiteSpace(staff.DepartmentCode))
     {
-        assignments = assignments.Where(a =>
-            a.AssignmentType == AssignmentType.Department &&
-            a.DepartmentCode == staff.DepartmentCode);
+    // Inactive departments cannot access the work queue.
+    var departmentIsActive = await _context.Departments
+        .AsNoTracking()
+        .AnyAsync(d =>
+            d.Code == staff.DepartmentCode &&
+            d.IsActive);
+
+    if (!departmentIsActive)
+    {
+        return null;
+    }
+
+    assignments = assignments.Where(a =>
+        a.AssignmentType == AssignmentType.Department &&
+        a.DepartmentCode == staff.DepartmentCode);
 
         var rows = await (
             from assignment in assignments
