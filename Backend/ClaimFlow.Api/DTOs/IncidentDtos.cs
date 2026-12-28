@@ -47,3 +47,8 @@ public record PossibleDuplicateResponse(Guid Id, string Status, string? Referenc
 // What the policy on the incident date may not cover (BR-COV-02, BR-COV-06). ProductCode is null
 // when it isn't known yet (no policy, no date, or no version that day); NotCovered is then empty.
 public record CoverageResponse(string? ProductCode, List<string> NotCovered);
+
+// BR-INC-08. Available is false when the AI couldn't answer; the chat then shows the normal list.
+public record ComponentSuggestionsResponse(bool Available, List<SuggestedComponent> Suggestions);
+
+public record SuggestedComponent(string Code, string Name, decimal Confidence);

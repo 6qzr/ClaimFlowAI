@@ -25,5 +25,13 @@ public interface IIncidentRepository
     // T5's categories that are switched on, for the customer to choose from.
     Task<List<ClaimCategory>> ListActiveCategoriesAsync();
 
+    // The newest AI component suggestion for this claim, or null (BR-INC-08).
+    Task<ComponentSuggestion?> FindLatestSuggestionAsync(Guid claimId);
+
+    void AddSuggestion(ComponentSuggestion suggestion);
+
+    // One of T5's settings, e.g. classification.min_confidence; null when it isn't set.
+    Task<string?> FindSettingAsync(string key);
+
     Task SaveChangesAsync();
 }

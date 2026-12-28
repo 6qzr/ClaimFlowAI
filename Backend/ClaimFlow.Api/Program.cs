@@ -40,6 +40,14 @@ builder.Services.AddCors(options =>
         .AllowAnyMethod()));
 builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
 builder.Services.AddScoped<IncidentService>();
+// T2 AI suggestion (BR-INC-08): the AI service's address comes from configuration (Ai:BaseUrl).
+// 8 seconds, then the customer gets the normal list (docs/design/t2-incident-contracts.md).
+builder.Services.AddScoped<ComponentSuggestionService>();
+builder.Services.AddHttpClient<IComponentAdvisor, AiServiceAdvisor>(http =>
+{
+    http.BaseAddress = new Uri(builder.Configuration["Ai:BaseUrl"] ?? "http://localhost:8000");
+    http.Timeout = TimeSpan.FromSeconds(8);
+});
 // T1 sign-in: the clock (tests replace it), the development SMS and the OTP logic.
 builder.Services.AddSingleton(TimeProvider.System);
 // The development sender writes the code to the log, so it is only used in Development.

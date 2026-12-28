@@ -48,5 +48,16 @@ public class IncidentRepository(ClaimFlowContext db) : IIncidentRepository
     public Task<List<ClaimCategory>> ListActiveCategoriesAsync() =>
         db.ClaimCategories.Where(c => c.IsActive).ToListAsync();
 
+    public Task<ComponentSuggestion?> FindLatestSuggestionAsync(Guid claimId) =>
+        db.ComponentSuggestions
+            .Where(s => s.ClaimId == claimId)
+            .OrderByDescending(s => s.CreatedAt)
+            .FirstOrDefaultAsync();
+
+    public void AddSuggestion(ComponentSuggestion suggestion) => db.ComponentSuggestions.Add(suggestion);
+
+    public Task<string?> FindSettingAsync(string key) =>
+        db.Settings.Where(s => s.Key == key).Select(s => s.Value).SingleOrDefaultAsync();
+
     public Task SaveChangesAsync() => db.SaveChangesAsync();
 }
