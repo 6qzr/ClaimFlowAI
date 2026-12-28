@@ -32,8 +32,8 @@ MAX_DISTANCE = float(os.environ.get("ASSISTANT_MAX_DISTANCE", "0.8"))
 UNKNOWN = "I can't find that in your policy. A member of our team can help when you send your claim."
 OUT_OF_SCOPE = "I can explain what your policy says, but a person reviews every claim and decides."
 NOT_IN_FORCE = "Your policy isn't in force today, but this is what its terms say."
-# Without a real model (AI_MODEL=claimflow-fake) the answer is the best clause itself, and
-# these phrases are refused, so the demo still never gives a decision.
+# Asked before anything else, with or without a real model: these always get the "a person
+# decides" answer. The model's own out_of_scope covers the wordings this list misses.
 DECISION_PHRASES = ("will you pay", "approve my claim", "approved", "how much will i get", "will i get paid", "reject my claim")
 
 
@@ -90,6 +90,8 @@ async def answer(
     facts = request.policy
     if facts.product_code not in KNOWN_PRODUCTS:
         raise HTTPException(status_code=422, detail="Unknown product.")
+    if any(phrase in request.question.lower() for phrase in DECISION_PHRASES):
+        return AnswerResponse(status="out_of_scope", answer=OUT_OF_SCOPE, citations=[], model=llm.model)
 
     try:
         [embedding] = await embedder.embed([request.question])
@@ -128,8 +130,7 @@ def checked(reply: dict, found: list[Found], facts: PolicyFacts, model: str) -> 
 
 
 def extractive(request: AnswerRequest, found: list[Found], model: str) -> AnswerResponse:
-    if any(phrase in request.question.lower() for phrase in DECISION_PHRASES):
-        return AnswerResponse(status="out_of_scope", answer=OUT_OF_SCOPE, citations=[], model=model)
+    """Without a real model (AI_MODEL=claimflow-fake) the answer is the best clause itself."""
     best = found[0]
     prefix = "" if request.policy.in_force_today else NOT_IN_FORCE + " "
     return AnswerResponse(status="answered", answer=prefix + best.text, citations=[cite(best)], model=model)

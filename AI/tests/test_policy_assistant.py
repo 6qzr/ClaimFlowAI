@@ -101,6 +101,15 @@ def test_a_policy_not_in_force_says_so():
     assert body["answer"].startswith("Your policy isn't in force today")
 
 
+def test_decision_questions_are_refused_before_searching():
+    llm, store = FakeLlm(), FakeStore()
+
+    body = ask(llm, store, question="Will you pay for my bumper?").json()
+
+    assert body["status"] == "out_of_scope"
+    assert store.products == [] and llm.prompts == []
+
+
 def test_without_a_real_model_the_best_clause_is_the_answer_and_decisions_are_refused():
     fake = FakeLlm(model="claimflow-fake")
 
