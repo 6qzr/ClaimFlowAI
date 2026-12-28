@@ -1,0 +1,22 @@
+# LiteLLM proxy: one OpenAI-style endpoint in front of whichever model the team uses.
+# The AI service asks for a model alias, never a provider, so changing provider means
+# changing .env only. Docs: https://docs.litellm.ai/docs/proxy/configs
+model_list:
+  # The real model. LITELLM_MODEL is "provider/model", e.g. "anthropic/<model-id>" or
+  # "openai/<model-id>"; LITELLM_PROVIDER_KEY is that provider's API key (from .env, never committed).
+  - model_name: claimflow
+    litellm_params:
+      model: os.environ/LITELLM_MODEL
+      api_key: os.environ/LITELLM_PROVIDER_KEY
+
+  # No key needed: always answers with no suggestions. Set AI_MODEL=claimflow-fake to run
+  # the whole stack before the team has a key, or in a demo without internet.
+  - model_name: claimflow-fake
+    litellm_params:
+      model: openai/fake
+      api_key: fake
+      mock_response: '{"suggestions": []}'
+
+general_settings:
+  # Callers must send this as a bearer token, so only our services can spend the key.
+  master_key: os.environ/LITELLM_MASTER_KEY

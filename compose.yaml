@@ -1,5 +1,5 @@
 # Local database for development. The API, AI service and web app run on your machine
-# (see README). LiteLLM and n8n are added here when the first task needs them.
+# (see README). LiteLLM is the AI gateway; n8n is added here when the first task needs it.
 name: claimflow
 
 services:
@@ -17,6 +17,19 @@ services:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       retries: 10
+
+  # One endpoint for every AI call (see litellm/config.yaml and docs/design/ai-service.md).
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MODEL: ${LITELLM_MODEL:?copy .env.example to .env}
+      LITELLM_PROVIDER_KEY: ${LITELLM_PROVIDER_KEY:?copy .env.example to .env}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?copy .env.example to .env}
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    ports:
+      - "${LITELLM_PORT:-4000}:4000"
 
 volumes:
   pgdata:

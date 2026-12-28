@@ -61,7 +61,10 @@ Install the **.NET 10 SDK**, **Node.js 24**, **[uv](https://docs.astral.sh/uv/)*
 Copy-Item .env.example .env
 ```
 
-Open `.env` and choose your own `POSTGRES_PASSWORD`. Then give the API the same password:
+Open `.env` and choose your own `POSTGRES_PASSWORD` and `LITELLM_MASTER_KEY`. For the AI
+model, put the provider and key from the team lead in `LITELLM_MODEL` and `LITELLM_PROVIDER_KEY`,
+or set `AI_MODEL=claimflow-fake` to run without a key (the AI then gives no suggestions).
+Then give the API the same database password:
 
 ```powershell
 cd Backend/ClaimFlow.Api
@@ -76,9 +79,9 @@ Open one terminal per app, each starting at the repository root:
 
 | Terminal | Run | You should see |
 |---|---|---|
-| 1. Database | `docker compose up -d` | `Container claimflow-postgres-1 Started` |
+| 1. Database and AI gateway | `docker compose up -d` | `Container claimflow-postgres-1 Started` and `claimflow-litellm-1 Started` |
 | 2. API | `dotnet run --project Backend/ClaimFlow.Api` | `Now listening on: http://localhost:5062` |
-| 3. AI | `cd AI; uv run uvicorn main:app --reload` | `Uvicorn running on http://127.0.0.1:8000` |
+| 3. AI | `cd AI; uv run --env-file ../.env uvicorn main:app --reload` | `Uvicorn running on http://127.0.0.1:8000` |
 | 4. Web app | `cd Frontend; npm install; npx ng serve` | `Local: http://localhost:4200/` |
 
 **After every `git pull`**, update your database too. Merged code never changes it for you, and
