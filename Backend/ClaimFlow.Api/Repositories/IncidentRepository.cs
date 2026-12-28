@@ -30,13 +30,16 @@ public class IncidentRepository(ClaimFlowContext db) : IIncidentRepository
             .OrderByDescending(c => c.LastActivityAt)
             .ToListAsync();
 
-    // Sent claims stay open until a later status closes them; no closing status exists yet.
+    // A sent claim stays open through every workflow status (review, department, awaiting
+    // information) until it is Resolved or Closed. Listing the closed ones, not the open ones,
+    // means a status added later counts as open, so a duplicate is never missed by accident.
     public Task<List<Claim>> ListOwnOpenClaimsAsync(string reporterId, DateTimeOffset activeSince) =>
         db.Claims
             .Include(c => c.Facts)
             .Where(c => c.ReporterId == reporterId
-                     && (c.Status == ClaimStatus.Received
-                         || (c.Status == ClaimStatus.Draft && c.LastActivityAt >= activeSince)))
+                     && c.Status != ClaimStatus.Resolved
+                     && c.Status != ClaimStatus.Closed
+                     && (c.Status != ClaimStatus.Draft || c.LastActivityAt >= activeSince))
             .ToListAsync();
 
     public Task<List<PolicyVersion>> ListPolicyVersionsAsync(IReadOnlyCollection<Guid> policyIds) =>

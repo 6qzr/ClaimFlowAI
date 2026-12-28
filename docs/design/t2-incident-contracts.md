@@ -18,7 +18,7 @@ synthetic data.
 | A customer never sees another customer's draft | A draft that belongs to someone else returns `404`, the same as a draft that does not exist, so its existence is not revealed. |
 | BR-INC-01 | Every write updates `lastActivityAt`. |
 | BR-INC-03 | A new draft starts with `incident_date`, `location` and `description` in state `Unknown` with no value. |
-| BR-INC-05 | A possible duplicate is one of the customer's **own** open claims (a draft that hasn't expired, or a sent claim) on the same car with an incident date within 2 days. A claim with no policy yet counts as the same car. Claims by anyone else are never listed. The web app shows an alert and lets the customer carry on. The "semantically similar description" part waits for the AI work. |
+| BR-INC-05 | A possible duplicate is one of the customer's **own** open claims (a draft that hasn't expired, or a sent claim not yet Resolved or Closed) on the same car with an incident date within 2 days. A claim with no policy yet counts as the same car. Claims by anyone else are never listed. The web app shows an alert and lets the customer carry on. The "semantically similar description" part waits for the AI work. |
 | BR-COV-02, BR-COV-06 | Every category is offered. Once components are chosen, the API says which ones the product in force on the incident date may not cover; the web app warns once and the customer can still send them. "Other / uncertain" is never listed (BR-COV-03). With no policy, no date or no version that day, nothing is listed. The table lives in `Services/CoverageTable.cs` until a shared coverage table exists. |
 | BR-INC-06 | Those three facts are the ones the customer needs before leaving the draft (components come in Sprint 2). |
 
