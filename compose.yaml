@@ -26,6 +26,7 @@ services:
       LITELLM_MODEL: ${LITELLM_MODEL:?copy .env.example to .env}
       LITELLM_PROVIDER_KEY: ${LITELLM_PROVIDER_KEY:?copy .env.example to .env}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?copy .env.example to .env}
+      LITELLM_EMBEDDING_MODEL: ${LITELLM_EMBEDDING_MODEL:-replace-me}
     volumes:
       - ./litellm/config.yaml:/app/config.yaml:ro
     ports:

@@ -38,7 +38,10 @@ Angular → .NET API → AI service (FastAPI) → LiteLLM proxy → the model
 - `docker compose up -d` starts LiteLLM on port 4000 next to PostgreSQL.
 - `cd AI; uv run --env-file ../.env uvicorn main:app --reload` starts the AI service on port 8000.
 - `cd AI; uv run pytest` runs the tests.
-- Without a key: set `AI_MODEL=claimflow-fake` in `.env`. Every call answers with no suggestions.
+- `cd AI; uv run --env-file ../.env python -m ingest` loads the policy documents into the clause
+  index (after `dotnet ef database update`; safe to repeat).
+- Without a key: set `AI_MODEL=claimflow-fake` and `EMBEDDING_MODEL=fake` in `.env`. Suggestions
+  are empty, and the policy assistant answers with the best-matching clause.
 
 ## Endpoints
 
