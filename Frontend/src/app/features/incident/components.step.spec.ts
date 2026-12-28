@@ -1,5 +1,5 @@
 import { CurrentDraft } from './current-draft';
-import { Category, Coverage, Draft, IncidentApi } from './incident-api';
+import { Category, ComponentSuggestions, Coverage, Draft, IncidentApi } from './incident-api';
 import { ComponentsStep } from './components.step';
 
 // Records what the step saves, and can fail like a real API.
@@ -24,6 +24,12 @@ class FakeApi {
   async addMessage(_id: string, text: string): Promise<Draft> {
     this.messages.push(text);
     return { id: 'd1', status: 'Draft', policyId: null, facts: [] };
+  }
+  // The AI's advice (BR-INC-08); null makes the call fail. None by default.
+  advice: ComponentSuggestions | null = { available: true, suggestions: [] };
+  async suggestComponents(): Promise<ComponentSuggestions> {
+    if (this.advice === null) throw new Error('AI call failed');
+    return this.advice;
   }
   // What the server would say the policy may not cover; null makes the check fail.
   cover: Coverage | null = { productCode: null, notCovered: [] };
@@ -138,5 +144,58 @@ describe('ComponentsStep', () => {
 
     expect(reply.messages).toEqual(['Thanks. Your report covers: Theft.']);
     expect(reply.next).toBe('documents');
+  });
+
+  describe('AI suggestions (BR-INC-08)', () => {
+    it('names the suggestions and lists them first, without adding anything', async () => {
+      api.advice = { available: true, suggestions: [{ code: 'windscreen', name: 'Windscreen', confidence: 0.9 }] };
+
+      const reply = await step.start();
+
+      expect(reply.messages[0]).toBe('From what you told me, it may be: Windscreen. Tap each one that applies.');
+      expect(reply.quickReplies).toEqual(['Windscreen', 'Theft', 'Other / uncertain']);
+      expect(api.saved).toEqual([]);
+    });
+
+    it('keeps the suggestions first after a tap', async () => {
+      api.advice = { available: true, suggestions: [{ code: 'windscreen', name: 'Windscreen', confidence: 0.9 }] };
+      await step.start();
+
+      const reply = await step.handle('Theft');
+
+      expect(reply.quickReplies?.slice(0, 2)).toEqual(['Windscreen', 'Other / uncertain']);
+    });
+
+    it('shows the normal list when the AI is unavailable or the call fails', async () => {
+      api.advice = { available: false, suggestions: [] };
+      expect((await step.start()).quickReplies).toEqual(['Theft', 'Windscreen', 'Other / uncertain']);
+
+      api.advice = null;
+      const reply = await new ComponentsStep(api as unknown as IncidentApi, current).start();
+      expect(reply.messages[0]).toBe('What was damaged? Choose everything that applies, one at a time.');
+    });
+
+    it('ignores codes that are not offered and never suggests Other / uncertain', async () => {
+      api.advice = {
+        available: true,
+        suggestions: [
+          { code: 'flood', name: 'Flood', confidence: 0.9 },
+          { code: 'other_uncertain', name: 'Other / uncertain', confidence: 0.8 },
+        ],
+      };
+
+      const reply = await step.start();
+
+      expect(reply.messages[0]).toBe('What was damaged? Choose everything that applies, one at a time.');
+    });
+
+    it('does not ask the AI again for a resumed report with choices', async () => {
+      current.components = ['theft'];
+      api.advice = { available: true, suggestions: [{ code: 'windscreen', name: 'Windscreen', confidence: 0.9 }] };
+
+      const reply = await step.start();
+
+      expect(reply.messages).toEqual(['What was damaged? Choose everything that applies, one at a time.', 'So far: Theft.']);
+    });
   });
 });
