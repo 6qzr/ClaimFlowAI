@@ -38,9 +38,9 @@ public class DepartmentDecisionController(
 
         // Only approved workflow operations are enabled.
         if (request.Action != "Approve" &&
-           request.Action != "CloseComponent" && 
-           request.Action != "CloseComponent" &&
-           request.Action != "RequestInformation")
+            request.Action != "Reject" &&
+            request.Action != "CloseComponent" &&
+            request.Action != "RequestInformation")
         {
             return BadRequest(new
             {

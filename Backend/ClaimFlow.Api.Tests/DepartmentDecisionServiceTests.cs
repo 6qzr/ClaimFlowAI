@@ -694,4 +694,37 @@ public async Task CannotCloseClaimBeforeComponentClosure()
     {
         connection.Dispose();
     }
+    [Fact]
+public async Task DecisionApiAllowsRejection()
+{
+    using var factory = CreateApiFactory();
+
+    using var client = factory.CreateClient(
+        new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+    await SignInAsync(client, officerId);
+
+    var response = await client.PostAsJsonAsync(
+        $"/api/personnel/components/{componentId}/transitions",
+        new
+        {
+            action = "Reject",
+            reason = "Component assessment rejected"
+        });
+
+    Assert.Equal(
+        HttpStatusCode.OK,
+        response.StatusCode);
+
+    using var db = NewContext();
+
+    var decision = await db.ComponentDecisions.SingleAsync();
+
+    Assert.Equal(
+        ComponentStatus.Rejected,
+        decision.Decision);
+}
 }
