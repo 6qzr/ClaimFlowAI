@@ -38,8 +38,11 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     // T4: personnel assignments
     public DbSet<ClaimAssignment> ClaimAssignments => Set<ClaimAssignment>();
     public DbSet<ClaimAuditEntry> ClaimAuditEntries =>Set<ClaimAuditEntry>();
+    public DbSet<ComponentDecision> ComponentDecisions=> Set<ComponentDecision>();
     public DbSet<StaffCredential> StaffCredentials=> Set<StaffCredential>();
     public DbSet<StaffSession> StaffSessions=> Set<StaffSession>();
+    public DbSet<InformationRequest> InformationRequests=> Set<InformationRequest>();
+    
     
     // T2: the parts of a claim the customer confirmed
     public DbSet<ClaimComponent> ClaimComponents => Set<ClaimComponent>();
