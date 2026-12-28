@@ -1,0 +1,5 @@
+# The team lead reviews every change to a shared contract (docs/design/contracts.md).
+/docs/design/                          @6qzr
+/Backend/ClaimFlow.Api/Controllers/    @6qzr
+/Backend/ClaimFlow.Api/DTOs/           @6qzr
+/AI/routers/                           @6qzr

@@ -53,6 +53,13 @@ jobs:
       - run: npx ng test --watch=false
       - run: npx ng build
 
+  contracts:
+    name: Contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/check_contracts.py
+
   compose:
     name: Compose file
     runs-on: ubuntu-latest
