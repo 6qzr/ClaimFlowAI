@@ -55,18 +55,21 @@ From week 4 the roles stop rotating: T1 has left, and T2 keeps the team lead and
 
 ## After T1 left (28 Dec)
 
-T2 owns everything a gate depends on, everything other teams build on, and the main security
-boundary. The others keep their own modules.
+T2 owns everything a gate depends on and everything other teams build on. The others keep their
+own modules and take some of T1's and T2's feature work.
 
 | Work | Owner | Gate |
 |---|---|---|
 | Docker images for API, AI service and web app, published by CI | T2 | Day 20 |
 | Shared AI setup: LiteLLM and the AI service pattern every module reuses | T2 | Day 20 |
 | Contract freeze and hand-off sign-off | T2 | Day 20 |
-| Identity, sign-in and policy code (T1's module) | T2 | Ongoing |
+| Identity, sign-in and policy code (T1's module) and its QA scenarios | T4 | Day 25 |
 | Security tests across modules: unauthorized access, prompt injection, AI or registry outage | T2 (each owner writes the tests for their endpoints) | Day 25 |
 | Final demo script and clean-machine rehearsal | T2 | Day 30 |
 | Customer claim-status screen (was T1's customer UI) | T4 | Day 25 |
+| AI pulls the date and place from the customer's story (T2's module) | T4 | Day 25 |
+| AI component suggestion, contract and build (BR-INC-08, T2's module) | T5 | Day 20 contract, Day 25 build |
+| Arabic and mixed text in the chat (T2's module) | T5 | Day 25 |
 | Coverage table (BR-COV-02) | T5 | Day 25 |
 | Policy assistant: answers questions about the customer's policy with citations (RAG, full scope) | T2 | Day 25 |
 
@@ -85,9 +88,9 @@ boundary. The others keep their own modules.
 
 | Scenario | Owner(s) |
 |---|---|
-| Identity + OTP, policy-only session | T2 |
-| Multiple vehicles and historical policy | T2 |
-| English/Arabic, draft resume, corrections, multi-component | T2 |
+| Identity + OTP, policy-only session | T4 |
+| Multiple vehicles and historical policy | T4 |
+| English/Arabic, draft resume, corrections, multi-component | T2 / T5 |
 | Checklist, invalid/valid uploads, verification pending | T3 / T5 |
 | Claim receipt and supervisor queue | T3 / T4 / T5 |
 | Return, forward, department decision, closure | T4 / T5 |
