@@ -3,14 +3,16 @@
   <!-- Return to the correct dashboard -->
   <a
     [routerLink]="scenario === 'department'
-        ? '/personnel/department'
-        : '/personnel/supervisor'"
+      ? '/personnel/department'
+      : '/personnel/supervisor'"
     [queryParams]="realMode
-        ? { mode: 'real' }
-        : scenario === 'senior'
-          ? { scenario: 'senior' }
-          : {}">
+      ? { mode: 'real' }
+      : scenario === 'senior'
+        ? { scenario: 'senior' }
+        : {}">
+
     Back to Dashboard
+
   </a>
 
   <h1>Claim Details</h1>
@@ -22,7 +24,9 @@
 
   <!-- Claim loading error -->
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">
+      {{ error() }}
+    </p>
   }
 
   <!-- Success message -->
@@ -57,38 +61,47 @@
       </p>
 
       @if (item.isEscalated) {
+
         <p>
           <span class="escalated-status">
             Escalated to Senior Supervisor
           </span>
         </p>
+
       }
 
-      <p>
-        <strong>Incident Date:</strong>
-        {{ item.incidentDate }}
-      </p>
+      <!-- Claim-wide facts are not exposed in real department mode -->
+      @if (!isRealDepartment()) {
 
-      <p>
-        <strong>Location:</strong>
-        {{ item.location }}
-      </p>
+        <p>
+          <strong>Incident Date:</strong>
+          {{ item.incidentDate }}
+        </p>
 
-      <p>
-        <strong>Description:</strong>
-        {{ item.description }}
-      </p>
+        <p>
+          <strong>Location:</strong>
+          {{ item.location }}
+        </p>
+
+        <p>
+          <strong>Description:</strong>
+          {{ item.description }}
+        </p>
+
+      }
 
     </div>
 
-    <!-- Show actions only when they are available -->
+    <!-- Show supervisor actions only when available -->
     @if (hasAvailableActions()) {
 
       <section class="details">
 
         <h2>Supervisor Actions</h2>
 
-        <label for="action-reason">Reason</label>
+        <label for="action-reason">
+          Reason
+        </label>
 
         <textarea
           id="action-reason"
@@ -107,7 +120,9 @@
               type="button"
               [disabled]="actionDisabled()"
               (click)="applyAction('StartReview')">
+
               Start Review
+
             </button>
 
           }
@@ -119,7 +134,9 @@
               type="button"
               [disabled]="actionDisabled()"
               (click)="applyAction('Return')">
+
               Return for Information
+
             </button>
 
           }
@@ -133,7 +150,9 @@
               type="button"
               [disabled]="actionDisabled()"
               (click)="applyAction('Escalate')">
+
               Escalate
+
             </button>
 
           }
@@ -182,16 +201,24 @@
 
               <td>
 
-                @if ((item.status === 'SupervisorReview' ||
-                      item.status === 'DepartmentalProcessing') &&
-                      component.status === 'PendingRouting') {
+                @if (
+                  (
+                    item.status === 'SupervisorReview' ||
+                    item.status === 'DepartmentalProcessing'
+                  ) &&
+                  component.status === 'PendingRouting'
+                ) {
 
                   <button
                     type="button"
                     [disabled]="actionDisabled()"
                     (click)="applyAction(
-                      'Forward', component.componentId)">
+                      'Forward',
+                      component.componentId
+                    )">
+
                     Forward
+
                   </button>
 
                 } @else {
@@ -209,9 +236,13 @@
         } @empty {
 
           <tr>
+
             <td [attr.colspan]="isSupervisor() ? 3 : 2">
+
               No components available.
+
             </td>
+
           </tr>
 
         }
@@ -221,43 +252,65 @@
     </table>
 
     <!-- Claim documents and evidence -->
-    <h2>Documents</h2>
+    @if (!isRealDepartment()) {
 
-    <table>
+      <h2>Documents</h2>
 
-      <thead>
-        <tr>
-          <th>Document</th>
-          <th>File Name</th>
-          <th>Status</th>
-          <th>Reason</th>
-        </tr>
-      </thead>
+      <table>
 
-      <tbody>
-
-        @for (document of item.documents; track $index) {
-
+        <thead>
           <tr>
-            <td>{{ document.name }}</td>
-            <td>{{ document.fileName }}</td>
-            <td>{{ document.status }}</td>
-            <td>{{ document.reason }}</td>
+
+            <th>Document</th>
+            <th>File Name</th>
+            <th>Status</th>
+            <th>Reason</th>
+
           </tr>
+        </thead>
 
-        } @empty {
+        <tbody>
 
-          <tr>
-            <td colspan="4">
-              No documents available.
-            </td>
-          </tr>
+          @for (document of item.documents; track $index) {
 
-        }
+            <tr>
 
-      </tbody>
+              <td>{{ document.name }}</td>
 
-    </table>
+              <td>{{ document.fileName }}</td>
+
+              <td>{{ document.status }}</td>
+
+              <td>{{ document.reason }}</td>
+
+            </tr>
+
+          } @empty {
+
+            <tr>
+
+              <td colspan="4">
+
+                No documents available.
+
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    } @else {
+
+      <p>
+        Claim-wide documents are not available
+        in department mode.
+      </p>
+
+    }
 
   }
 

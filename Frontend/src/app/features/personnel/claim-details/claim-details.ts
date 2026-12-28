@@ -35,12 +35,13 @@ export class ClaimDetails implements OnInit {
 
   ngOnInit(): void {
 
-    // Get claim information from the URL
+    // Get claim information from the URL.
     this.reference =
       this.route.snapshot.paramMap.get('reference') || '';
 
     this.scenario =
-      this.route.snapshot.queryParamMap.get('scenario') || 'supervisor';
+      this.route.snapshot.queryParamMap.get('scenario')
+      || 'supervisor';
 
     this.realMode =
       this.route.snapshot.queryParamMap.get('mode') === 'real';
@@ -48,49 +49,99 @@ export class ClaimDetails implements OnInit {
     this.loadClaim();
   }
 
-  // Load the latest claim details
+  // Identify real department mode.
+  isRealDepartment(): boolean {
+
+    return this.realMode &&
+           this.scenario === 'department';
+  }
+
+  // Load the latest claim details.
   loadClaim(): void {
 
     this.loading.set(true);
     this.error.set('');
+    this.claim.set(null);
 
     if (this.realMode && !this.api.staffSession()) {
-      this.claim.set(null);
-      this.error.set('Please sign in from the dashboard.');
+
+      this.error.set(
+        'Please sign in from the dashboard.'
+      );
+
       this.loading.set(false);
+
       return;
     }
 
-    const request = this.realMode
-      ? this.api.getRealClaimDetails(this.reference)
-      : this.api.getClaimDetails(
-          this.reference, this.scenario
-        );
+    // Choose the correct API.
+    const request = this.isRealDepartment()
+
+      ? this.api.getRealDepartmentClaimDetails(
+          this.reference
+        )
+
+      : this.realMode
+
+        ? this.api.getRealClaimDetails(
+            this.reference
+          )
+
+        : this.api.getClaimDetails(
+            this.reference,
+            this.scenario
+          );
 
     request.subscribe({
 
       next: (data) => {
+
         this.claim.set(data);
         this.loading.set(false);
       },
 
-      error: (error) => {
+      error: (response) => {
 
         this.claim.set(null);
         this.loading.set(false);
 
-        if (this.realMode && error.status === 401) {
+        if (this.realMode && response.status === 401) {
+
           this.api.clearSession();
-          this.error.set('Session expired. Please sign in again.');
+
+          this.error.set(
+            'Session expired. Please sign in again.'
+          );
+
           return;
         }
 
-        this.error.set('Unable to load claim details.');
+        if (response.status === 403) {
+
+          this.error.set(
+            'You do not have access to this claim.'
+          );
+
+          return;
+        }
+
+        if (response.status === 404) {
+
+          this.error.set(
+            'Claim not found or unavailable.'
+          );
+
+          return;
+        }
+
+        this.error.set(
+          'Unable to load claim details.'
+        );
       }
     });
   }
 
-  // Check the selected demo staff role
+  // Check the selected demo staff role.
   isSupervisor(): boolean {
 
     return !this.realMode &&
@@ -98,7 +149,7 @@ export class ClaimDetails implements OnInit {
             this.scenario === 'senior');
   }
 
-  // Check if any supervisor action is available
+  // Check if any supervisor action is available.
   hasAvailableActions(): boolean {
 
     const item = this.claim();
@@ -117,7 +168,7 @@ export class ClaimDetails implements OnInit {
            );
   }
 
-  // Check whether actions can be submitted
+  // Check whether actions can be submitted.
   actionDisabled(): boolean {
 
     return this.realMode ||
@@ -126,7 +177,7 @@ export class ClaimDetails implements OnInit {
            !this.reason().trim();
   }
 
-  // Execute a supervisor action
+  // Execute a demo supervisor action.
   applyAction(
     action: PersonnelTransitionAction,
     componentId?: string
@@ -136,6 +187,7 @@ export class ClaimDetails implements OnInit {
         !this.claim() ||
         !this.isSupervisor() ||
         this.actionDisabled()) {
+
       return;
     }
 
@@ -151,6 +203,7 @@ export class ClaimDetails implements OnInit {
         reason: this.reason().trim()
       },
       componentId
+
     ).subscribe({
 
       next: (result) => {
@@ -158,7 +211,7 @@ export class ClaimDetails implements OnInit {
         this.saving.set(false);
         this.reason.set('');
 
-        // Escalated claims move to the senior supervisor
+        // Escalated claims move to the senior supervisor.
         if (result.action === 'Escalate' &&
             this.scenario === 'supervisor') {
 
@@ -171,9 +224,11 @@ export class ClaimDetails implements OnInit {
           return;
         }
 
-        this.success.set('Action completed successfully.');
+        this.success.set(
+          'Action completed successfully.'
+        );
 
-        // Reload the updated claim details
+        // Reload the updated claim details.
         this.loadClaim();
       },
 
