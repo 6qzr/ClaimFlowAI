@@ -68,7 +68,7 @@ boundary. The others keep their own modules.
 | Final demo script and clean-machine rehearsal | T2 | Day 30 |
 | Customer claim-status screen (was T1's customer UI) | T4 | Day 25 |
 | Coverage table (BR-COV-02) | T5 | Day 25 |
-| Policy assistant (RAG with citations) | Waiting on the trainer: cut, shrink or keep | — |
+| Policy assistant: answers questions about the customer's policy with citations (RAG, full scope) | T2 | Day 25 |
 
 ## Milestones
 
