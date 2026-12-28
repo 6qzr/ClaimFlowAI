@@ -319,3 +319,43 @@ dotnet test Backend/ClaimFlow.slnx --filter "FullyQualifiedName~Personnel"
 | The database refuses your password | You may have an older database volume. Check the configured password. For disposable local data only, run `docker compose down -v --remove-orphans` and start again. This deletes the local database. |
 | No sign-in code arrives | It's in the API terminal, not on your phone |
 | Too many sign-in attempts | Wait 15 minutes, or use another demo customer |
+## Real Department Decisions and Claim Closure
+
+The real personnel workflow supports:
+
+- Approve a component.
+- Reject a component.
+- Request additional information.
+- Close a decided component.
+- Close a fully completed claim.
+- Record workflow actions in the audit trail.
+
+### API Endpoints
+
+POST /api/personnel/components/{componentId}/transitions
+
+POST /api/personnel/claims/{reference}/transitions
+
+### Business Rules
+
+- Department officers can only process components
+  assigned to their active department.
+- Each component can have only one final decision.
+- A reason is required for every workflow action.
+- A component must be approved or rejected before closure.
+- A claim can be closed only after all its components
+  are closed and no pending information requests remain.
+- All workflow transitions are recorded in the audit trail.
+
+### Database Migrations
+
+- AddComponentDecisions
+- AddInformationRequests
+
+### Development Scope
+
+The selected decision and closure permissions are
+provisional and subject to team approval.
+
+Information response, reminders, and expiry automation
+require further integration with T3 and T5.
