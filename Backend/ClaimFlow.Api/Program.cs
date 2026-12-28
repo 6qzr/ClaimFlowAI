@@ -77,6 +77,7 @@ builder.Services.AddScoped<ISubmissionRepository, SubmissionRepository>();
 builder.Services.AddScoped<SubmissionService>();
 builder.Services.AddScoped<IPersonnelRepository, PersonnelRepository>();
 builder.Services.AddScoped<PersonnelClaimDetailsRepository>();
+builder.Services.AddScoped<DepartmentClaimDetailsRepository>();
 builder.Services.AddScoped<IPasswordHasher<StaffCredential>,PasswordHasher<StaffCredential>>();
 builder.Services.AddScoped<StaffAuthenticationService>();
 builder.Services.AddRateLimiter(options =>
@@ -163,8 +164,11 @@ if (app.Configuration.GetValue<bool>("ProvisionStaff"))
       var administrator = app.Configuration.GetValue<bool>(
         "ProvisionAdministrator");
 
-    await DevelopmentStaffProvisioner.CreateAsync(
-        db, hasher, administrator);
+     var departmentCode =
+     app.Configuration["ProvisionDepartment"];
+
+   await DevelopmentStaffProvisioner.CreateAsync(
+    db, hasher, administrator, departmentCode);
 
     return;
 }
