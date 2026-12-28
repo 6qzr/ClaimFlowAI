@@ -56,7 +56,8 @@ export type PersonnelTransitionAction =
   | 'StartReview'
   | 'Forward'
   | 'Return'
-  | 'Escalate';
+  | 'Escalate'
+  | 'CloseClaim';
 
 // Transition request
 export interface PersonnelTransitionRequest {
@@ -75,7 +76,26 @@ export interface PersonnelTransitionResponse {
   departmentCode: string | null;
   isEscalated: boolean;
 }
+export type DepartmentDecisionAction =
+  | 'Approve'
+  | 'Reject'
+  | 'RequestInformation'
+  | 'CloseComponent';
 
+export interface DepartmentDecisionRequest {
+  action: DepartmentDecisionAction;
+  reason: string;
+}
+
+export interface DepartmentDecisionResponse {
+  claimId: string;
+  componentId: string;
+  claimReference: string;
+  claimStatus: string;
+  componentStatus: string;
+  departmentCode: string;
+  action: DepartmentDecisionAction;
+}
 @Injectable({
   providedIn: 'root'
 })
@@ -197,6 +217,19 @@ export class PersonnelApi {
       }
     );
   }
+  // Perform a real department workflow action.
+applyDepartmentDecision(
+  componentId: string,
+  request: DepartmentDecisionRequest
+) {
+  return this.http.post<DepartmentDecisionResponse>(
+    `${this.realUrl}/components/${encodeURIComponent(componentId)}/transitions`,
+    request,
+    {
+      headers: this.staffHeaders()
+    }
+  );
+}
 
   // Attach the staff token to protected requests.
   private staffHeaders() {

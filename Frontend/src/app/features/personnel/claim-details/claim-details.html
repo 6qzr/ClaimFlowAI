@@ -17,26 +17,22 @@
 
   <h1>Claim Details</h1>
 
-  <!-- Loading message -->
   @if (loading()) {
     <p>Loading claim details...</p>
   }
 
-  <!-- Claim loading error -->
   @if (error()) {
     <p class="error" role="alert">
       {{ error() }}
     </p>
   }
 
-  <!-- Success message -->
   @if (success()) {
     <p class="success" role="status">
       {{ success() }}
     </p>
   }
 
-  <!-- Workflow action error -->
   @if (actionError()) {
     <p class="error" role="alert">
       {{ actionError() }}
@@ -68,7 +64,6 @@
         </p>
       }
 
-      <!-- Restrict claim-wide information in department mode -->
       @if (!isRealDepartment()) {
 
         <p>
@@ -90,7 +85,7 @@
 
     </div>
 
-    <!-- Show supervisor actions only when available -->
+    <!-- Supervisor actions -->
     @if (hasAvailableActions()) {
 
       <section class="details">
@@ -106,12 +101,12 @@
           #reasonInput
           [value]="reason()"
           (input)="reason.set(reasonInput.value)"
+          maxlength="1000"
           placeholder="Enter the reason for this action">
         </textarea>
 
         <div class="actions">
 
-          <!-- Start reviewing a received claim -->
           @if (item.status === 'Received') {
 
             <button
@@ -125,7 +120,6 @@
 
           }
 
-          <!-- Return for additional information -->
           @if (item.status === 'SupervisorReview') {
 
             <button
@@ -139,7 +133,6 @@
 
           }
 
-          <!-- Escalate to the senior supervisor -->
           @if (!item.isEscalated &&
                (item.status === 'Received' ||
                 item.status === 'SupervisorReview')) {
@@ -155,10 +148,55 @@
 
           }
 
+          <!-- Close a fully completed claim -->
+          @if (canCloseClaim()) {
+
+            <button
+              type="button"
+              class="close-action"
+              [disabled]="actionDisabled()"
+              (click)="applyAction('CloseClaim')">
+
+              Close Claim
+
+            </button>
+
+          }
+
         </div>
 
         @if (saving()) {
           <p>Submitting action...</p>
+        }
+
+      </section>
+
+    }
+
+    <!-- Department decision reason -->
+    @if (hasDepartmentActions()) {
+
+      <section class="details">
+
+        <h2>Department Decisions</h2>
+
+        <label for="department-reason">
+          Decision Reason
+        </label>
+
+        <textarea
+          id="department-reason"
+          #departmentReasonInput
+          [value]="departmentReason()"
+          (input)="departmentReason.set(
+            departmentReasonInput.value
+          )"
+          maxlength="1000"
+          placeholder="Enter the reason for your decision">
+        </textarea>
+
+        @if (saving()) {
+          <p>Submitting decision...</p>
         }
 
       </section>
@@ -171,16 +209,18 @@
     <table>
 
       <thead>
+
         <tr>
 
           <th>Component</th>
           <th>Status</th>
 
-          @if (isSupervisor()) {
+          @if (isSupervisor() || isDepartmentOfficer()) {
             <th>Action</th>
           }
 
         </tr>
+
       </thead>
 
       <tbody>
@@ -194,7 +234,7 @@
 
             <td>{{ component.status }}</td>
 
-            <!-- Component forwarding action -->
+            <!-- Supervisor forwarding -->
             @if (isSupervisor()) {
 
               <td>
@@ -206,6 +246,7 @@
                   ) &&
                   isReadyToForward(component.status)
                 ) {
+
                   <button
                     type="button"
                     [disabled]="actionDisabled()"
@@ -228,13 +269,79 @@
 
             }
 
+            <!-- Real department decisions -->
+            @if (isDepartmentOfficer()) {
+
+              <td>
+
+                <div class="department-actions">
+
+                  @for (
+                    action of departmentActions(component);
+                    track action
+                  ) {
+
+                    <button
+                      type="button"
+                      [class.approve-action]="action === 'Approve'"
+                      [class.reject-action]="action === 'Reject'"
+                      [class.information-action]="
+                        action === 'RequestInformation'
+                      "
+                      [class.close-action]="
+                        action === 'CloseComponent'
+                      "
+                      [disabled]="departmentActionDisabled()"
+                      (click)="applyDepartmentAction(
+                        action,
+                        component.componentId
+                      )">
+
+                      @switch (action) {
+
+                        @case ('Approve') {
+                          Approve
+                        }
+
+                        @case ('Reject') {
+                          Reject
+                        }
+
+                        @case ('RequestInformation') {
+                          Request Information
+                        }
+
+                        @case ('CloseComponent') {
+                          Close Component
+                        }
+
+                      }
+
+                    </button>
+
+                  } @empty {
+
+                    —
+
+                  }
+
+                </div>
+
+              </td>
+
+            }
+
           </tr>
 
         } @empty {
 
           <tr>
 
-            <td [attr.colspan]="isSupervisor() ? 3 : 2">
+            <td
+              [attr.colspan]="
+                isSupervisor() || isDepartmentOfficer()
+                  ? 3 : 2
+              ">
 
               No components available.
 
@@ -248,7 +355,7 @@
 
     </table>
 
-    <!-- Claim documents and evidence -->
+    <!-- Claim documents -->
     @if (!isRealDepartment()) {
 
       <h2>Documents</h2>
@@ -256,6 +363,7 @@
       <table>
 
         <thead>
+
           <tr>
 
             <th>Document</th>
@@ -264,6 +372,7 @@
             <th>Reason</th>
 
           </tr>
+
         </thead>
 
         <tbody>
