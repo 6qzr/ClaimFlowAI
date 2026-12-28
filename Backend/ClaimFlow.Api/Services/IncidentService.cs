@@ -177,6 +177,15 @@ public class IncidentService(IIncidentRepository drafts, ICurrentCustomer custom
         }
         claim.LastActivityAt = now;
 
+        // BR-INC-08: remember which suggested codes the customer kept, to judge the AI later.
+        if (await drafts.FindLatestSuggestionAsync(claim.Id) is { } suggestion)
+        {
+            suggestion.Accepted = suggestion.Scores
+                .Where(s => s.Confidence >= suggestion.Threshold && wanted.Contains(s.Code))
+                .Select(s => s.Code)
+                .ToList();
+        }
+
         await drafts.SaveChangesAsync();
         return ToResponse(claim);
     }
