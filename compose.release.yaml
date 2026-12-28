@@ -1,0 +1,66 @@
+# The whole stack from the published images: no source code or build tools needed.
+#   docker compose -f compose.release.yaml up -d
+# Settings come from .env (copy .env.example). CLAIMFLOW_TAG picks the version (default: latest).
+name: claimflow-release
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  # Applies database migrations once, then exits. The API waits for it.
+  migrate:
+    image: ghcr.io/6qzr/claimflowai/api:${CLAIMFLOW_TAG:-latest}
+    entrypoint: ["/app/migrate", "--connection",
+      "Host=postgres;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: ghcr.io/6qzr/claimflowai/api:${CLAIMFLOW_TAG:-latest}
+    environment:
+      ConnectionStrings__ClaimFlow: "Host=postgres;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      ASPNETCORE_ENVIRONMENT: ${CLAIMFLOW_ENVIRONMENT:-Development}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MODEL: ${LITELLM_MODEL:?copy .env.example to .env}
+      LITELLM_PROVIDER_KEY: ${LITELLM_PROVIDER_KEY:?copy .env.example to .env}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?copy .env.example to .env}
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+
+  ai:
+    image: ghcr.io/6qzr/claimflowai/ai:${CLAIMFLOW_TAG:-latest}
+    environment:
+      LITELLM_BASE_URL: http://litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      AI_MODEL: ${AI_MODEL:-claimflow}
+    depends_on:
+      - litellm
+
+  # The only port opened on the machine: the web app, which forwards /api to the API.
+  web:
+    image: ghcr.io/6qzr/claimflowai/web:${CLAIMFLOW_TAG:-latest}
+    ports:
+      - "${CLAIMFLOW_PORT:-8080}:8080"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

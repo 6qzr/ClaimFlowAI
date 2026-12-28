@@ -1,0 +1,12 @@
+# Keep build contexts small and free of local secrets.
+**/.git
+**/.env
+**/.env.*
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
+**/.venv
+**/__pycache__
+**/.pytest_cache

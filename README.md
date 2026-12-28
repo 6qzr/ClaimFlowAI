@@ -94,6 +94,29 @@ dotnet ef database update --project Backend/ClaimFlow.Api
 **To stop:** press Ctrl+C in terminals 2 to 4, then run `docker compose down`. Add `-v` to delete
 the database as well.
 
+## Run from the published images
+
+No .NET, Node or Python needed: only Docker. Every merge to main publishes three images
+(`ghcr.io/6qzr/claimflowai/api`, `ai` and `web`), tagged `latest` and with the commit SHA.
+
+```powershell
+Copy-Item .env.example .env      # set POSTGRES_PASSWORD and LITELLM_MASTER_KEY
+docker compose -f compose.release.yaml up -d
+```
+
+Open http://localhost:8080. The database is migrated on first start (the `migrate` service), and
+the web app forwards `/api` to the API, so only port 8080 is opened.
+
+| Task | Command |
+|---|---|
+| Customer sign-in code | `docker compose -f compose.release.yaml logs api` and look for "code is" |
+| Create the supervisor account | `docker compose -f compose.release.yaml run --rm -e CLAIMFLOW_DEMO_STAFF_PASSWORD=<choose one> api --ProvisionStaff=true` |
+| Run an exact version | set `CLAIMFLOW_TAG=<commit SHA>` in `.env` |
+| Stop (add `-v` to delete the data) | `docker compose -f compose.release.yaml down` |
+
+The stack runs in Development mode for the demo (`CLAIMFLOW_ENVIRONMENT`): there is no real SMS
+sender yet, and the data is synthetic.
+
 ## Try it
 
 **As a customer:** open http://localhost:4200 and tap **Report an incident**.
