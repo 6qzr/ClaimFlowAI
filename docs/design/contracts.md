@@ -10,7 +10,7 @@ frozen: teams build against them without waiting for each other, and nobody chan
 | Identity, session and policy lookup | T4 (T1's module) | T2, T3 | [t1-identity-contracts.md](t1-identity-contracts.md) | Ready |
 | Incident draft: facts, car, policy, components, warnings | T2 | T3, T4 | [t2-incident-contracts.md](t2-incident-contracts.md) | Ready |
 | Customer chat shell: how steps plug in | T2 | T3, T4 | [chat-shell.md](chat-shell.md) | Ready |
-| Documents, readiness and claim receipt | T3 | T4, T5 | [t3-document-upload.md](t3-document-upload.md), [t3-intake-readiness.md](t3-intake-readiness.md), [t3-claim-receipt.md](t3-claim-receipt.md) | 3 endpoints missing |
+| Documents, readiness and claim receipt | T3 | T4, T5 | [t3-document-upload.md](t3-document-upload.md), [t3-intake-readiness.md](t3-intake-readiness.md), [t3-claim-receipt.md](t3-claim-receipt.md) | Ready |
 | Personnel workflow: queues, transitions, department decisions | T4 | T2, T5 | [t4-personnel-contracts.md](t4-personnel-contracts.md), [t4-workflow-design.md](t4-workflow-design.md) | 4 endpoints missing |
 | Admin: rules, settings, events, metrics, staff | T5 | T2, T3, T4 | [t5-admin-contracts.md](t5-admin-contracts.md), [t5-data-models.md](t5-data-models.md) | 6 endpoints missing |
 | AI service: component suggestion | T2 | T4, T5 | [ai-service.md](ai-service.md) | Ready |
@@ -25,7 +25,6 @@ frozen: teams build against them without waiting for each other, and nobody chan
 
 | Owner | Endpoints |
 |---|---|
-| T3 | `GET /api/documents/claims/{claimId}/checklist`, `POST /api/documents/claims/{claimId}/documents`, `POST /api/documents/{documentId}/files` |
 | T4 | `POST /api/personnel/login`, `GET /api/personnel/claims/{reference}`, `POST /api/personnel/claims/{reference}/transitions`, `GET /api/personnel/department/claims/{reference}` |
 | T5 | `GET`, `POST /api/admin/users`, `PUT /api/admin/users/{id}`, `GET`, `POST /api/admin/departments`, `PUT /api/admin/departments/{code}` |
 
