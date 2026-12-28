@@ -278,51 +278,51 @@ public class DepartmentDecisionServiceTests : IDisposable
             () => Execute("CloseComponent"));
     }
 
-    // Test 8: Information requests persist with a deadline.
-    [Fact]
-    public async Task RequestInformationPersistsRequest()
-    {
-        var result = await Execute("RequestInformation");
+   // Test 8: Information requests persist with a deadline.
+[Fact]
+public async Task RequestInformationPersistsRequest()
+{
+    var result = await Execute("RequestInformation");
 
-        Assert.Equal(
-            "AwaitingInformation",
-            result.ComponentStatus);
+    Assert.Equal(
+        "AwaitingInformation",
+        result.ComponentStatus);
 
-        Assert.Equal(
-            "AwaitingInformation",
-            result.ClaimStatus);
+    Assert.Equal(
+        "DepartmentalProcessing",
+        result.ClaimStatus);
 
-        using var db = NewContext();
+    using var db = NewContext();
 
-        var request = await db.InformationRequests
-            .SingleAsync();
+    var request = await db.InformationRequests
+        .SingleAsync();
 
-        Assert.Equal(officerId, request.RequestedBy);
+    Assert.Equal(officerId, request.RequestedBy);
 
-        Assert.Equal(
-            InformationRequestStatus.Pending,
-            request.Status);
+    Assert.Equal(
+        InformationRequestStatus.Pending,
+        request.Status);
 
-        Assert.Equal(
-            ComponentStatus.InDepartment,
-            request.PreviousStatus);
+    Assert.Equal(
+        ComponentStatus.InDepartment,
+        request.PreviousStatus);
 
-        Assert.Equal(
-            ClaimStatus.DepartmentalProcessing,
-            request.PreviousClaimStatus);
+    Assert.Equal(
+        ClaimStatus.DepartmentalProcessing,
+        request.PreviousClaimStatus);
 
-        Assert.Equal(
-            TimeSpan.FromDays(14),
-            request.DueAt - request.RequestedAt);
+    Assert.Equal(
+        TimeSpan.FromDays(14),
+        request.DueAt - request.RequestedAt);
 
-        Assert.Contains(
-            await db.ClaimEvents.ToListAsync(),
-            e => e.Type == "claim.documents_requested");
+    Assert.Contains(
+        await db.ClaimEvents.ToListAsync(),
+        e => e.Type == "claim.documents_requested");
 
-        Assert.Contains(
-            await db.ClaimEvents.ToListAsync(),
-            e => e.Type == "claim.status_changed");
-    }
+    Assert.DoesNotContain(
+        await db.ClaimEvents.ToListAsync(),
+        e => e.Type == "claim.status_changed");
+}
 
     // Test 9: Duplicate information requests are rejected.
     [Fact]
@@ -726,5 +726,212 @@ public async Task DecisionApiAllowsRejection()
     Assert.Equal(
         ComponentStatus.Rejected,
         decision.Decision);
+}
+// Test 20: Other departments can continue processing.
+[Fact]
+public async Task InformationRequestDoesNotBlockOtherDepartments()
+{
+    var secondComponentId = Guid.NewGuid();
+
+    using (var db = NewContext())
+    {
+        db.ClaimComponents.Add(new ClaimComponent
+        {
+            Id = secondComponentId,
+            ClaimId = claimId,
+            CategoryCode = "third_party_damage",
+            Status = ComponentStatus.InDepartment,
+            CreatedAt = DateTimeOffset.UtcNow
+        });
+
+        db.ClaimAssignments.Add(new ClaimAssignment
+        {
+            Id = Guid.NewGuid(),
+            ClaimId = claimId,
+            ComponentId = secondComponentId,
+            DepartmentCode = "third_party_review",
+            AssignmentType = AssignmentType.Department,
+            Status = AssignmentStatus.Active,
+            AssignedAt = DateTimeOffset.UtcNow
+        });
+
+        await db.SaveChangesAsync();
+    }
+
+    // First department requests information.
+    var firstResult = await Execute("RequestInformation");
+
+    Assert.Equal(
+        "AwaitingInformation",
+        firstResult.ComponentStatus);
+
+    Assert.Equal(
+        "DepartmentalProcessing",
+        firstResult.ClaimStatus);
+
+    // Second department can still reject its component.
+    using (var db = NewContext())
+    {
+        var service = new DepartmentDecisionService(
+            db,
+            TimeProvider.System,
+            new EventService(db));
+
+        var secondResult = await service.ApplyAsync(
+            otherOfficerId,
+            secondComponentId,
+            "Reject",
+            "Third-party assessment rejected",
+            Guid.NewGuid());
+
+        Assert.Equal(
+            "Rejected",
+            secondResult.ComponentStatus);
+
+        Assert.Equal(
+            "DepartmentalProcessing",
+            secondResult.ClaimStatus);
+    }
+
+    // The first department receives the information.
+    var resumed = await Execute("InformationReceived");
+
+    Assert.Equal(
+        "InDepartment",
+        resumed.ComponentStatus);
+
+    // The first department can now approve.
+    var approved = await Execute("Approve");
+
+    Assert.Equal("Approved", approved.ComponentStatus);
+    Assert.Equal("Resolved", approved.ClaimStatus);
+}
+
+// Test 21: Receiving information resumes processing.
+[Fact]
+public async Task InformationReceivedResumesComponent()
+{
+    await Execute("RequestInformation");
+
+    var result = await Execute("InformationReceived");
+
+    Assert.Equal(
+        "InDepartment",
+        result.ComponentStatus);
+
+    Assert.Equal(
+        "DepartmentalProcessing",
+        result.ClaimStatus);
+
+    using var db = NewContext();
+
+    var request = await db.InformationRequests.SingleAsync();
+
+    Assert.Equal(
+        InformationRequestStatus.Responded,
+        request.Status);
+
+    Assert.NotNull(request.RespondedAt);
+
+    var audit = await db.ClaimAuditEntries.SingleAsync(a =>
+        a.Action == "InformationReceived");
+
+    Assert.Equal(officerId, audit.ActorStaffId);
+
+    Assert.Equal(
+        ComponentStatus.AwaitingInformation,
+        audit.PreviousComponentStatus);
+
+    Assert.Equal(
+        ComponentStatus.InDepartment,
+        audit.NewComponentStatus);
+}
+
+// Test 22: Prevent receiving information twice.
+[Fact]
+public async Task DuplicateInformationReceivedIsRejected()
+{
+    await Execute("RequestInformation");
+
+    await Execute("InformationReceived");
+
+    await Assert.ThrowsAsync<WorkflowConflictException>(
+        () => Execute("InformationReceived"));
+
+    using var db = NewContext();
+
+    Assert.Equal(
+        1,
+        await db.InformationRequests.CountAsync());
+
+    Assert.Equal(
+        2,
+        await db.ClaimAuditEntries.CountAsync());
+}
+
+// Test 23: Another department cannot resume a component.
+[Fact]
+public async Task OtherDepartmentCannotReceiveInformation()
+{
+    await Execute("RequestInformation");
+
+    await Assert.ThrowsAsync<KeyNotFoundException>(
+        () => Execute(
+            "InformationReceived",
+            otherOfficerId));
+
+    using var db = NewContext();
+
+    var request = await db.InformationRequests.SingleAsync();
+
+    Assert.Equal(
+        InformationRequestStatus.Pending,
+        request.Status);
+}
+
+// Test 24: InformationReceived is supported by the real API.
+[Fact]
+public async Task DecisionApiAllowsInformationReceived()
+{
+    await Execute("RequestInformation");
+
+    using var factory = CreateApiFactory();
+
+    using var client = factory.CreateClient(
+        new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+    await SignInAsync(client, officerId);
+
+    var response = await client.PostAsJsonAsync(
+        $"/api/personnel/components/{componentId}/transitions",
+        new
+        {
+            action = "InformationReceived",
+            reason = "Requested documents received"
+        });
+
+    Assert.Equal(
+        HttpStatusCode.OK,
+        response.StatusCode);
+
+    using var db = NewContext();
+
+    var request = await db.InformationRequests.SingleAsync();
+
+    Assert.Equal(
+        InformationRequestStatus.Responded,
+        request.Status);
+
+    var component =
+        await db.ClaimComponents.FindAsync(componentId);
+
+    Assert.NotNull(component);
+
+    Assert.Equal(
+        ComponentStatus.InDepartment,
+        component.Status);
 }
 }

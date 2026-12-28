@@ -346,6 +346,13 @@ POST /api/personnel/claims/{reference}/transitions
 - A claim can be closed only after all its components
   are closed and no pending information requests remain.
 - All workflow transitions are recorded in the audit trail.
+- Information requests pause only the affected component.
+- Other departments can continue processing their components.
+- The master claim remains in DepartmentalProcessing.
+- An authorized department officer can confirm receipt
+  of requested information using InformationReceived.
+- Receiving information marks the request as Responded
+  and returns the component to InDepartment.
 
 ### Database Migrations
 
@@ -357,5 +364,7 @@ POST /api/personnel/claims/{reference}/transitions
 The selected decision and closure permissions are
 provisional and subject to team approval.
 
-Information response, reminders, and expiry automation
-require further integration with T3 and T5.
+Staff-side confirmation of received information is supported.
+
+Automatic customer response handling, reminders, and expiry
+automation require further integration with T3 and T5.

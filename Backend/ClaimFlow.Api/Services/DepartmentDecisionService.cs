@@ -156,8 +156,8 @@ public class DepartmentDecisionService(
                     componentRecord.Status !=
                         ComponentStatus.InDepartment)
                 {
-                    throw new WorkflowConflictException(
-                        "The component cannot be approved in its current state.");
+                    throw new WorkflowConflictException("The component cannot be decided in its current state.");
+                        
                 }
 
                 var decisionStatus = action == "Approve"
@@ -277,13 +277,62 @@ public class DepartmentDecisionService(
                         DueAt = now.AddDays(maxDays)
                     });
 
-                componentRecord.Status =
-                    ComponentStatus.AwaitingInformation;
-
-                claimRecord.Status =
-                    ClaimStatus.AwaitingInformation;
+                 // Only pause the affected component.
+                // Other departments can continue processing the claim.
+                componentRecord.Status =ComponentStatus.AwaitingInformation;
+    
 
                 break;
+                // Confirm that the requested information was received.
+case "InformationReceived":
+
+    if (componentRecord.Status !=
+            ComponentStatus.AwaitingInformation ||
+        (
+            claimRecord.Status !=
+                ClaimStatus.DepartmentalProcessing &&
+            claimRecord.Status !=
+                ClaimStatus.AwaitingInformation
+        ))
+    {
+        throw new WorkflowConflictException(
+            "The component is not awaiting information.");
+    }
+
+    var pendingInformationRequest =
+        await db.InformationRequests
+            .SingleOrDefaultAsync(r =>
+                r.AssignmentId == assignmentRecord.Id &&
+                r.Status == InformationRequestStatus.Pending);
+
+    if (pendingInformationRequest == null)
+    {
+        throw new WorkflowConflictException(
+            "No pending information request exists.");
+    }
+
+    if (pendingInformationRequest.PreviousStatus !=
+            ComponentStatus.InDepartment ||
+        pendingInformationRequest.PreviousClaimStatus !=
+            ClaimStatus.DepartmentalProcessing)
+    {
+        throw new WorkflowConflictException(
+            "The previous workflow state is invalid.");
+    }
+
+    pendingInformationRequest.Status = InformationRequestStatus.Responded;
+
+       
+    pendingInformationRequest.RespondedAt = now;
+
+    componentRecord.Status =ComponentStatus.InDepartment;
+
+        
+    // Restore claims paused under the previous behaviour.
+    claimRecord.Status =  ClaimStatus.DepartmentalProcessing;
+      
+
+    break;
 
             default:
 

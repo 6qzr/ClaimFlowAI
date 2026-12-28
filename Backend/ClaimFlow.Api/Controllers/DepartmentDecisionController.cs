@@ -40,7 +40,8 @@ public class DepartmentDecisionController(
         if (request.Action != "Approve" &&
             request.Action != "Reject" &&
             request.Action != "CloseComponent" &&
-            request.Action != "RequestInformation")
+            request.Action != "RequestInformation" &&
+            request.Action != "InformationReceived")
         {
             return BadRequest(new
             {
