@@ -31,6 +31,8 @@ services:
     environment:
       ConnectionStrings__ClaimFlow: "Host=postgres;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       ASPNETCORE_ENVIRONMENT: ${CLAIMFLOW_ENVIRONMENT:-Development}
+      # The AI service inside the stack (BR-INC-08 suggestions).
+      Ai__BaseUrl: http://ai:8000
     depends_on:
       migrate:
         condition: service_completed_successfully
