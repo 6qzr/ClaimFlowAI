@@ -277,6 +277,81 @@ public class PersonnelWorkflowService(
 
                 break;
 
+                        // Close a fully resolved claim.
+            case "CloseClaim":
+
+                if (componentId.HasValue)
+                {
+                    throw new ArgumentException(
+                        "CloseClaim is a claim-level action.");
+                }
+
+                // Only the assigned supervisor or senior supervisor
+                // can close the master claim.
+                if (assignment.AssignedUserId != staffId)
+                {
+                    throw new UnauthorizedAccessException();
+                }
+
+                if (claim.Status != ClaimStatus.Resolved)
+                {
+                    throw new WorkflowConflictException(
+                        "Only resolved claims can be closed.");
+                }
+
+                // All components must be closed first.
+                if (claim.Components.Count == 0 ||
+                    claim.Components.Any(c =>
+                        c.Status != ComponentStatus.Closed))
+                {
+                    throw new WorkflowConflictException(
+                        "All claim components must be closed first.");
+                }
+
+                bool openDepartmentAssignments =
+                    await db.ClaimAssignments.AnyAsync(a =>
+                        a.ClaimId == claim.Id &&
+                        a.AssignmentType ==
+                            AssignmentType.Department &&
+                        (a.Status == AssignmentStatus.Active ||
+                         a.Status == AssignmentStatus.Pending));
+
+                if (openDepartmentAssignments)
+                {
+                    throw new WorkflowConflictException(
+                        "Department assignments are still open.");
+                }
+
+                // Do not close claims with pending information requests.
+                bool pendingInformation = await (
+                    from information in db.InformationRequests
+
+                    join departmentAssignment in db.ClaimAssignments
+                        on information.AssignmentId
+                        equals departmentAssignment.Id
+
+                    where departmentAssignment.ClaimId == claim.Id &&
+                          information.Status ==
+                              InformationRequestStatus.Pending
+
+                    select information.Id
+
+                ).AnyAsync();
+
+                if (pendingInformation)
+                {
+                    throw new WorkflowConflictException(
+                        "Pending information requests must be resolved first.");
+                }
+
+                claim.Status = ClaimStatus.Closed;
+
+                assignment.Status = AssignmentStatus.Completed;
+
+                assignment.CompletedAt = now;
+
+                break;
+
             // Reject unsupported actions.
             default:
 
@@ -318,6 +393,13 @@ public class PersonnelWorkflowService(
         {
             await PublishEventAsync(
                 "claim.documents_requested", claim.Id);
+        }
+                // Publish the claim closure event.
+        if (request.Action == "CloseClaim")
+        {
+            await PublishEventAsync(
+                "claim.closed",
+                claim.Id);
         }
 
         // Notify the customer when the claim status changes.
