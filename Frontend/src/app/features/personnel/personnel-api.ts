@@ -165,7 +165,16 @@ export class PersonnelApi {
       }
     );
   }
+// Get claim details scoped to the officer's department.
+getRealDepartmentClaimDetails(reference: string) {
 
+  return this.http.get<PersonnelClaimDetails>(
+    `${this.realUrl}/department/claims/${encodeURIComponent(reference)}`,
+    {
+      headers: this.staffHeaders()
+    }
+  );
+}
   // Attach the staff token to protected requests.
   private staffHeaders() {
     return {
