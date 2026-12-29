@@ -1,11 +1,9 @@
 <div class="container">
 
   <!-- Return to the correct dashboard -->
-  <a
-    [routerLink]="scenario === 'department'
+  <a [routerLink]="scenario === 'department'
       ? '/personnel/department'
-      : '/personnel/supervisor'"
-    [queryParams]="realMode
+      : '/personnel/supervisor'" [queryParams]="realMode
       ? { mode: 'real' }
       : scenario === 'senior'
         ? { scenario: 'senior' }
@@ -18,404 +16,383 @@
   <h1>Claim Details</h1>
 
   @if (loading()) {
-    <p>Loading claim details...</p>
+  <p>Loading claim details...</p>
   }
 
   @if (error()) {
-    <p class="error" role="alert">
-      {{ error() }}
-    </p>
+  <p class="error" role="alert">
+    {{ error() }}
+  </p>
   }
 
   @if (success()) {
-    <p class="success" role="status">
-      {{ success() }}
-    </p>
+  <p class="success" role="status">
+    {{ success() }}
+  </p>
   }
 
   @if (actionError()) {
-    <p class="error" role="alert">
-      {{ actionError() }}
-    </p>
+  <p class="error" role="alert">
+    {{ actionError() }}
+  </p>
   }
 
   @if (claim(); as item) {
 
-    <!-- Claim information -->
-    <div class="details">
+  <!-- Claim information -->
+  <div class="details">
 
-      <h2>Claim Information</h2>
+    <h2>Claim Information</h2>
 
-      <p>
-        <strong>Reference:</strong>
-        {{ item.claimReference }}
-      </p>
+    <p>
+      <strong>Reference:</strong>
+      {{ item.claimReference }}
+    </p>
 
-      <p>
-        <strong>Status:</strong>
+    <p>
+      <strong>Status:</strong>
+
+      <span class="status-badge" [attr.data-status]="item.status">
+
         {{ item.status }}
-      </p>
 
-      @if (item.isEscalated) {
-        <p>
-          <span class="escalated-status">
-            Escalated to Senior Supervisor
-          </span>
-        </p>
+      </span>
+    </p>
+
+    @if (item.isEscalated) {
+    <p>
+      <span class="escalated-status">
+        Escalated to Senior Supervisor
+      </span>
+    </p>
+    }
+
+    @if (!isRealDepartment()) {
+
+    <p>
+      <strong>Incident Date:</strong>
+      {{ item.incidentDate }}
+    </p>
+
+    <p>
+      <strong>Location:</strong>
+      {{ item.location }}
+    </p>
+
+    <p>
+      <strong>Description:</strong>
+      {{ item.description }}
+    </p>
+
+    }
+
+  </div>
+
+  <!-- Supervisor actions -->
+  @if (hasAvailableActions()) {
+
+  <section class="details">
+
+    <h2>Supervisor Actions</h2>
+
+    <label for="action-reason">
+      Reason
+    </label>
+
+    <textarea id="action-reason" #reasonInput [value]="reason()" (input)="reason.set(reasonInput.value)"
+      maxlength="1000" placeholder="Enter the reason for this action">
+        </textarea>
+
+    <div class="actions">
+
+      @if (item.status === 'Received') {
+
+      <button type="button" [disabled]="actionDisabled()" (click)="applyAction('StartReview')">
+
+        Start Review
+
+      </button>
+
       }
 
-      @if (!isRealDepartment()) {
+      @if (item.status === 'SupervisorReview') {
 
-        <p>
-          <strong>Incident Date:</strong>
-          {{ item.incidentDate }}
-        </p>
+      <button type="button" [disabled]="actionDisabled()" (click)="applyAction('Return')">
 
-        <p>
-          <strong>Location:</strong>
-          {{ item.location }}
-        </p>
+        Return for Information
 
-        <p>
-          <strong>Description:</strong>
-          {{ item.description }}
-        </p>
+      </button>
+
+      }
+
+      @if (!item.isEscalated &&
+      (item.status === 'Received' ||
+      item.status === 'SupervisorReview')) {
+
+      <button type="button" [disabled]="actionDisabled()" (click)="applyAction('Escalate')">
+
+        Escalate
+
+      </button>
+
+      }
+
+      <!-- Close a fully completed claim -->
+      @if (canCloseClaim()) {
+
+      <button type="button" class="close-action" [disabled]="actionDisabled()" (click)="applyAction('CloseClaim')">
+
+        Close Claim
+
+      </button>
 
       }
 
     </div>
 
-    <!-- Supervisor actions -->
-    @if (hasAvailableActions()) {
-
-      <section class="details">
-
-        <h2>Supervisor Actions</h2>
-
-        <label for="action-reason">
-          Reason
-        </label>
-
-        <textarea
-          id="action-reason"
-          #reasonInput
-          [value]="reason()"
-          (input)="reason.set(reasonInput.value)"
-          maxlength="1000"
-          placeholder="Enter the reason for this action">
-        </textarea>
-
-        <div class="actions">
-
-          @if (item.status === 'Received') {
-
-            <button
-              type="button"
-              [disabled]="actionDisabled()"
-              (click)="applyAction('StartReview')">
-
-              Start Review
-
-            </button>
-
-          }
-
-          @if (item.status === 'SupervisorReview') {
-
-            <button
-              type="button"
-              [disabled]="actionDisabled()"
-              (click)="applyAction('Return')">
-
-              Return for Information
-
-            </button>
-
-          }
-
-          @if (!item.isEscalated &&
-               (item.status === 'Received' ||
-                item.status === 'SupervisorReview')) {
-
-            <button
-              type="button"
-              [disabled]="actionDisabled()"
-              (click)="applyAction('Escalate')">
-
-              Escalate
-
-            </button>
-
-          }
-
-          <!-- Close a fully completed claim -->
-          @if (canCloseClaim()) {
-
-            <button
-              type="button"
-              class="close-action"
-              [disabled]="actionDisabled()"
-              (click)="applyAction('CloseClaim')">
-
-              Close Claim
-
-            </button>
-
-          }
-
-        </div>
-
-        @if (saving()) {
-          <p>Submitting action...</p>
-        }
-
-      </section>
-
+    @if (saving()) {
+    <p>Submitting action...</p>
     }
 
-    <!-- Department decision reason -->
-    @if (hasDepartmentActions()) {
+  </section>
 
-      <section class="details">
+  }
 
-        <h2>Department Decisions</h2>
+  <!-- Department decision reason -->
+  @if (hasDepartmentActions()) {
 
-        <label for="department-reason">
-          Decision Reason
-        </label>
+  <section class="details">
 
-        <textarea
-          id="department-reason"
-          #departmentReasonInput
-          [value]="departmentReason()"
-          (input)="departmentReason.set(
+    <h2>Department Decisions</h2>
+
+    <label for="department-reason">
+      Decision Reason
+    </label>
+
+    <textarea id="department-reason" #departmentReasonInput [value]="departmentReason()" (input)="departmentReason.set(
             departmentReasonInput.value
-          )"
-          maxlength="1000"
-          placeholder="Enter the reason for your decision">
+          )" maxlength="1000" placeholder="Enter the reason for your decision">
         </textarea>
 
-        @if (saving()) {
-          <p>Submitting decision...</p>
-        }
-
-      </section>
-
+    @if (saving()) {
+    <p>Submitting decision...</p>
     }
 
-    <!-- Claim components -->
-    <h2>Components</h2>
+  </section>
 
-    <table>
+  }
 
-      <thead>
+  <!-- Claim components -->
+  <h2>Components</h2>
 
-        <tr>
+  <table>
 
-          <th>Component</th>
-          <th>Status</th>
+    <thead>
 
-          @if (isSupervisor() || isDepartmentOfficer()) {
-            <th>Action</th>
-          }
+      <tr>
 
-        </tr>
+        <th>Component</th>
+        <th>Status</th>
 
-      </thead>
+        @if (isSupervisor() || isDepartmentOfficer()) {
+        <th>Action</th>
+        }
 
-      <tbody>
+      </tr>
 
-        @for (component of item.components;
-              track component.componentId) {
+    </thead>
 
-          <tr>
+    <tbody>
 
-            <td>{{ component.name }}</td>
+      @for (component of item.components;
+      track component.componentId) {
 
-            <td>{{ component.status }}</td>
+      <tr>
 
-            <!-- Supervisor forwarding -->
-            @if (isSupervisor()) {
+        <td>{{ component.name }}</td>
 
-              <td>
+        <td>
 
-                @if (
-                  (
-                    item.status === 'SupervisorReview' ||
-                    item.status === 'DepartmentalProcessing'
-                  ) &&
-                  isReadyToForward(component.status)
-                ) {
+          <span class="status-badge" [attr.data-status]="component.status">
 
-                  <button
-                    type="button"
-                    [disabled]="actionDisabled()"
-                    (click)="applyAction(
+            {{ component.status }}
+
+          </span>
+
+        </td>
+
+        <!-- Supervisor forwarding -->
+        @if (isSupervisor()) {
+
+        <td>
+
+          @if (
+          (
+          item.status === 'SupervisorReview' ||
+          item.status === 'DepartmentalProcessing'
+          ) &&
+          isReadyToForward(component.status)
+          ) {
+
+          <button type="button" [disabled]="actionDisabled()" (click)="applyAction(
                       'Forward',
                       component.componentId
                     )">
 
-                    Forward
+            Forward
 
-                  </button>
+          </button>
 
-                } @else {
+          } @else {
 
-                  —
+          —
 
-                }
+          }
 
-              </td>
+        </td>
 
-            }
+        }
 
-            <!-- Real department decisions -->
-            @if (isDepartmentOfficer()) {
+        <!-- Real department decisions -->
+        @if (isDepartmentOfficer()) {
 
-              <td>
+        <td>
 
-                <div class="department-actions">
+          <div class="department-actions">
 
-                  @for (
-                    action of departmentActions(component);
-                    track action
-                  ) {
+            @for (
+            action of departmentActions(component);
+            track action
+            ) {
 
-                    <button
-                      type="button"
-                      [class.approve-action]="action === 'Approve'"
-                      [class.reject-action]="action === 'Reject'"
-                      [class.information-action]="
+            <button type="button" [class.approve-action]="action === 'Approve'"
+              [class.reject-action]="action === 'Reject'" [class.information-action]="
                       action === 'RequestInformation' ||
                       action === 'InformationReceived'
-                      "
-                      [class.close-action]="
+                      " [class.close-action]="
                         action === 'CloseComponent'
-                      "
-                      [disabled]="departmentActionDisabled()"
-                      (click)="applyDepartmentAction(
+                      " [disabled]="departmentActionDisabled()" (click)="applyDepartmentAction(
                         action,
                         component.componentId
                       )">
 
-                      @switch (action) {
+              @switch (action) {
 
-                        @case ('Approve') {
-                          Approve
-                        }
+              @case ('Approve') {
+              Approve
+              }
 
-                        @case ('Reject') {
-                          Reject
-                        }
+              @case ('Reject') {
+              Reject
+              }
 
-                        @case ('RequestInformation') {
-                          Request Information
-                        }
-                        @case ('InformationReceived') {
-                        Information Received
-                        }
+              @case ('RequestInformation') {
+              Request Information
+              }
+              @case ('InformationReceived') {
+              Information Received
+              }
 
-                        @case ('CloseComponent') {
-                          Close Component
-                        }
+              @case ('CloseComponent') {
+              Close Component
+              }
 
-                      }
+              }
 
-                    </button>
+            </button>
 
-                  } @empty {
+            } @empty {
 
-                    —
-
-                  }
-
-                </div>
-
-              </td>
+            —
 
             }
 
-          </tr>
+          </div>
 
-        } @empty {
+        </td>
 
-          <tr>
+        }
 
-            <td
-              [attr.colspan]="
+      </tr>
+
+      } @empty {
+
+      <tr>
+
+        <td [attr.colspan]="
                 isSupervisor() || isDepartmentOfficer()
                   ? 3 : 2
               ">
 
-              No components available.
+          No components available.
 
-            </td>
+        </td>
 
-          </tr>
+      </tr>
 
-        }
+      }
 
-      </tbody>
+    </tbody>
 
-    </table>
+  </table>
 
-    <!-- Claim documents -->
-    @if (!isRealDepartment()) {
+  <!-- Claim documents -->
+  @if (!isRealDepartment()) {
 
-      <h2>Documents</h2>
+  <h2>Documents</h2>
 
-      <table>
+  <table>
 
-        <thead>
+    <thead>
 
-          <tr>
+      <tr>
 
-            <th>Document</th>
-            <th>File Name</th>
-            <th>Status</th>
-            <th>Reason</th>
+        <th>Document</th>
+        <th>File Name</th>
+        <th>Status</th>
+        <th>Reason</th>
 
-          </tr>
+      </tr>
 
-        </thead>
+    </thead>
 
-        <tbody>
+    <tbody>
 
-          @for (document of item.documents; track $index) {
+      @for (document of item.documents; track $index) {
 
-            <tr>
+      <tr>
 
-              <td>{{ document.name }}</td>
-              <td>{{ document.fileName }}</td>
-              <td>{{ document.status }}</td>
-              <td>{{ document.reason }}</td>
+        <td>{{ document.name }}</td>
+        <td>{{ document.fileName }}</td>
+        <td>{{ document.status }}</td>
+        <td>{{ document.reason }}</td>
 
-            </tr>
+      </tr>
 
-          } @empty {
+      } @empty {
 
-            <tr>
+      <tr>
 
-              <td colspan="4">
-                No documents available.
-              </td>
+        <td colspan="4">
+          No documents available.
+        </td>
 
-            </tr>
+      </tr>
 
-          }
+      }
 
-        </tbody>
+    </tbody>
 
-      </table>
+  </table>
 
-    } @else {
+  } @else {
 
-      <p>
-        Claim-wide documents are not available
-        in department mode.
-      </p>
+  <p>
+    Claim-wide documents are not available
+    in department mode.
+  </p>
 
-    }
+  }
 
   }
 

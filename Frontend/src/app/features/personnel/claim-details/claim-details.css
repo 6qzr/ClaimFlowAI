@@ -183,6 +183,7 @@ tbody tr:hover {
     padding: 16px;
   }
 }
+
 /* Department decision actions */
 .department-actions {
   display: flex;
@@ -199,25 +200,25 @@ tbody tr:hover {
 
 /* Approve component */
 .approve-action {
-  background: #15803d;
+  background: var(--color-success);
   color: white;
 }
 
 /* Reject component */
 .reject-action {
-  background: #b91c1c;
+  background: var(--color-danger);
   color: white;
 }
 
-/* Request additional information */
+/* Information request and receipt */
 .information-action {
-  background: #b45309;
+  background: var(--color-warning);
   color: white;
 }
 
 /* Close component or claim */
 .close-action {
-  background: #334155;
+  background: var(--gradient-primary);
   color: white;
 }
 
@@ -232,4 +233,15 @@ tbody tr:hover {
     width: 100%;
   }
 
+}
+.container {
+  max-width: 1200px;
+}
+
+.details .status-badge {
+  margin-left: var(--space-2);
+}
+
+.department-actions button {
+  box-shadow: none;
 }
