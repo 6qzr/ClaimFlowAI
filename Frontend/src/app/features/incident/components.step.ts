@@ -11,11 +11,14 @@ const OTHER = 'other_uncertain';
 // a time; each tap is saved to the draft (BR-INC-01), then "That's all" moves on. Every category
 // is offered, so the customer can say what really happened. After "That's all" they are warned
 // once about anything the policy may not cover, and can still send it (BR-COV-06).
+// BR-INC-08: before the first choice, the AI may suggest categories from the description. They
+// are listed first and named in a message, but nothing is added until the customer taps it.
 export class ComponentsStep implements ChatStep {
   readonly id = 'components';
 
   private categories: Category[] = [];
   private chosen: string[] = [];
+  private suggested: string[] = [];
 
   constructor(
     private readonly api: IncidentApi = inject(IncidentApi),
@@ -26,8 +29,13 @@ export class ComponentsStep implements ChatStep {
     this.categories = await this.api.listCategories();
     // A resumed report shows what was already chosen.
     this.chosen = this.current.components.filter((code) => this.categories.some((c) => c.code === code));
+    // Only for a fresh choice: a resumed report already says what the customer chose.
+    this.suggested = this.chosen.length ? [] : await this.suggestions();
     return {
       messages: [
+        ...(this.suggested.length
+          ? [`From what you told me, it may be: ${this.names(this.suggested)}. Tap each one that applies.`]
+          : []),
         'What was damaged? Choose everything that applies, one at a time.',
         ...(this.chosen.length ? [`So far: ${this.names(this.chosen)}.`] : []),
       ],
@@ -74,6 +82,19 @@ export class ComponentsStep implements ChatStep {
     return { messages: [`Added: ${category.name}. Anything else?`], quickReplies: this.choices(), equalReplies: true };
   }
 
+  // Advice only, so the AI being down, slow or wrong must not stop the report: no suggestions.
+  // Only categories still offered are kept, in the AI's order.
+  private async suggestions(): Promise<string[]> {
+    try {
+      const answer = await this.api.suggestComponents(this.current.id);
+      return answer.suggestions
+        .map((s) => s.code)
+        .filter((code) => code !== OTHER && this.categories.some((c) => c.code === code));
+    } catch {
+      return [];
+    }
+  }
+
   // Only a warning, so a failed check must not stop the report: it is skipped.
   private async coverage(): Promise<Coverage | null> {
     try {
@@ -94,9 +115,14 @@ export class ComponentsStep implements ChatStep {
     ];
   }
 
-  // The categories not chosen yet, then the ways to finish.
+  // The categories not chosen yet (the AI's suggestions first), then the ways to finish.
   private choices(): string[] {
-    const left = this.categories.filter((c) => !this.chosen.includes(c.code)).map((c) => c.name);
+    const rank = (code: string) => (this.suggested.includes(code) ? this.suggested.indexOf(code) : this.suggested.length);
+    const left = this.categories
+      .filter((c) => !this.chosen.includes(c.code))
+      .map((c, i) => ({ c, i }))
+      .sort((a, b) => rank(a.c.code) - rank(b.c.code) || a.i - b.i)
+      .map(({ c }) => c.name);
     return this.chosen.length ? [...left, DONE, START_OVER] : left;
   }
 

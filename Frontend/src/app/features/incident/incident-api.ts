@@ -55,6 +55,12 @@ export interface Coverage {
   notCovered: string[];
 }
 
+// BR-INC-08: the AI's advice. available is false when the AI couldn't answer.
+export interface ComponentSuggestions {
+  available: boolean;
+  suggestions: { code: string; name: string; confidence: number }[];
+}
+
 // The facts BR-INC-06 needs before the customer can leave the draft.
 export type FactName = 'incident_date' | 'location' | 'description';
 
@@ -97,6 +103,11 @@ export class IncidentApi {
   // The customer's own open claims on the same car within 2 days of this draft's date (BR-INC-05).
   possibleDuplicates(draftId: string): Promise<PossibleDuplicate[]> {
     return firstValueFrom(this.http.get<PossibleDuplicate[]>(`${this.drafts}/${draftId}/possible-duplicates`));
+  }
+
+  // Which categories the AI thinks fit the description (BR-INC-08). Advice only.
+  suggestComponents(draftId: string): Promise<ComponentSuggestions> {
+    return firstValueFrom(this.http.post<ComponentSuggestions>(`${this.drafts}/${draftId}/component-suggestions`, {}));
   }
 
   // The chosen components the policy on the incident date may not cover (BR-COV-06).

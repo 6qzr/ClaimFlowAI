@@ -18,6 +18,8 @@ slice end to end: Angular screens, C# endpoints and persistence, and Python AI.
 
 Each contract is published by **Day 5 (Thu 10 Dec 2026)** with a mock and sample payloads. A
 working real endpoint is due by **Day 20 (Thu 31 Dec 2026)**.
+The current list, the sign-off and the rules for changing a contract after the freeze are in
+[docs/design/contracts.md](../design/contracts.md).
 
 | Interface owner | Consumers | Contract |
 |---|---|---|

@@ -40,6 +40,14 @@ builder.Services.AddCors(options =>
         .AllowAnyMethod()));
 builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
 builder.Services.AddScoped<IncidentService>();
+// T2 AI suggestion (BR-INC-08): the AI service's address comes from configuration (Ai:BaseUrl).
+// 8 seconds, then the customer gets the normal list (docs/design/t2-incident-contracts.md).
+builder.Services.AddScoped<ComponentSuggestionService>();
+builder.Services.AddHttpClient<IComponentAdvisor, AiServiceAdvisor>(http =>
+{
+    http.BaseAddress = new Uri(builder.Configuration["Ai:BaseUrl"] ?? "http://localhost:8000");
+    http.Timeout = TimeSpan.FromSeconds(8);
+});
 // T2 policy assistant (#191): the AI service answers from the clause index, 15 seconds at most.
 builder.Services.AddScoped<PolicyAssistantService>();
 builder.Services.AddHttpClient<IPolicyAdvisor, AiServicePolicyAdvisor>(http =>

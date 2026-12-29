@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ClaimFlow.Api.Migrations
 {
     [DbContext(typeof(ClaimFlowContext))]
-    [Migration("20261228115727_AddPolicyQuestions")]
-    partial class AddPolicyQuestions
+    [Migration("20261228111137_AddComponentSuggestions")]
+    partial class AddComponentSuggestions
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -709,6 +709,51 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ComponentSuggestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<List<string>>("Accepted")
+                        .HasColumnType("text[]")
+                        .HasColumnName("accepted");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model");
+
+                    b.Property<decimal>("Threshold")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("numeric(3,2)")
+                        .HasColumnName("threshold");
+
+                    b.HasKey("Id")
+                        .HasName("pk_component_suggestions");
+
+                    b.HasIndex("ClaimId", "CreatedAt")
+                        .HasDatabaseName("ix_component_suggestions_claim_id_created_at");
+
+                    b.ToTable("component_suggestions", (string)null);
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.Customer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1244,67 +1289,6 @@ namespace ClaimFlow.Api.Migrations
                             PolicyNumber = "AMN-POL-0005",
                             PolicyholderCustomerId = new Guid("10000000-0000-0000-0000-000000000001")
                         });
-                });
-
-            modelBuilder.Entity("ClaimFlow.Api.Models.PolicyQuestion", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Answer")
-                        .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("character varying(4000)")
-                        .HasColumnName("answer");
-
-                    b.Property<DateTimeOffset>("AskedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("asked_at");
-
-                    b.PrimitiveCollection<List<string>>("CitedChunkIds")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("cited_chunk_ids");
-
-                    b.Property<string>("Model")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("model");
-
-                    b.Property<Guid>("PolicyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("policy_id");
-
-                    b.Property<string>("Question")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("question");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("status");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("subject");
-
-                    b.HasKey("Id")
-                        .HasName("pk_policy_questions");
-
-                    b.HasIndex("PolicyId")
-                        .HasDatabaseName("ix_policy_questions_policy_id");
-
-                    b.HasIndex("Subject", "AskedAt")
-                        .HasDatabaseName("ix_policy_questions_subject_asked_at");
-
-                    b.ToTable("policy_questions", (string)null);
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.PolicyVersion", b =>
@@ -2094,6 +2078,46 @@ namespace ClaimFlow.Api.Migrations
                         .HasConstraintName("fk_component_decisions_claim_components_component_id");
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.ComponentSuggestion", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Claim", "Claim")
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_component_suggestions_claims_claim_id");
+
+                    b.OwnsMany("ClaimFlow.Api.Models.SuggestedCode", "Scores", b1 =>
+                        {
+                            b1.Property<Guid>("ComponentSuggestionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Code")
+                                .IsRequired();
+
+                            b1.Property<decimal>("Confidence")
+                                .HasPrecision(3, 2);
+
+                            b1.HasKey("ComponentSuggestionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("component_suggestions");
+
+                            b1
+                                .ToJson("scores")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ComponentSuggestionId")
+                                .HasConstraintName("fk_component_suggestions_component_suggestions_component_sugges");
+                        });
+
+                    b.Navigation("Claim");
+
+                    b.Navigation("Scores");
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.DocumentFile", b =>
                 {
                     b.HasOne("ClaimFlow.Api.Models.ClaimDocument", "Document")
@@ -2178,16 +2202,6 @@ namespace ClaimFlow.Api.Migrations
                         .HasForeignKey("PolicyholderCustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_policies_customers_policyholder_customer_id");
-                });
-
-            modelBuilder.Entity("ClaimFlow.Api.Models.PolicyQuestion", b =>
-                {
-                    b.HasOne("ClaimFlow.Api.Models.Policy", null)
-                        .WithMany()
-                        .HasForeignKey("PolicyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_policy_questions_policies_policy_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.PolicyVersion", b =>

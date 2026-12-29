@@ -6,7 +6,7 @@ Submitting turns a draft into a received claim and gives the customer a referenc
 ## Endpoints
 
 `POST /api/documents/claims/{claimId}/submission` submits the claim.
-`GET` on the same address returns the receipt again.
+`GET /api/documents/claims/{claimId}/submission` returns the receipt again.
 
 | Answer | When |
 |---|---|
