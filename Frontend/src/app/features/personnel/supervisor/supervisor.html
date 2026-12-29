@@ -1,12 +1,31 @@
 <div class="container">
 
-  <h1>
-    {{ scenario === 'senior'
-        ? 'Senior Supervisor Dashboard'
-        : 'Supervisor Dashboard' }}
-  </h1>
-
   @if (realMode && !isSignedIn()) {
+
+  <!-- Staff login -->
+  <section class="login-shell">
+
+    <aside class="login-brand">
+
+      <div class="brand-name">
+        Aman Insurance
+      </div>
+
+      <div class="brand-content">
+
+        <div class="brand-orb" aria-hidden="true"></div>
+
+        <h1>Personnel Portal</h1>
+
+        <p>Manage insurance claims securely.</p>
+
+      </div>
+
+      <span class="brand-footer">
+        ClaimFlow AI
+      </span>
+
+    </aside>
 
     <form class="login-card" (ngSubmit)="login()">
 
@@ -14,88 +33,188 @@
 
       <label for="username">Username</label>
 
-      <input
-        id="username"
-        name="username"
-        [(ngModel)]="username"
-        autocomplete="username"
-        required
-      />
+      <input id="username" name="username" [(ngModel)]="username" autocomplete="username"
+        placeholder="Enter your username" required />
 
       <label for="password">Password</label>
 
-      <input
-        id="password"
-        type="password"
-        name="password"
-        [(ngModel)]="password"
-        autocomplete="current-password"
-        required
-      />
+      <input id="password" type="password" name="password" [(ngModel)]="password" autocomplete="current-password"
+        placeholder="Enter your password" required />
 
       <button type="submit" [disabled]="loggingIn()">
-        {{ loggingIn() ? 'Signing in...' : 'Sign In' }}
+
+        {{ loggingIn()
+        ? 'Signing in...'
+        : 'Sign In' }}
+
       </button>
 
       @if (error()) {
-        <p class="error">{{ error() }}</p>
+
+      <p class="error" role="alert">
+        {{ error() }}
+      </p>
+
       }
 
     </form>
 
+  </section>
+
   } @else {
 
-    <p>Total Claims: {{ claims().length }}</p>
+  <!-- Dashboard header -->
+  <header class="dashboard-header">
+
+    <div>
+      <h1>
+        {{ scenario === 'senior'
+        ? 'Senior Supervisor Dashboard'
+        : 'Supervisor Dashboard' }}
+      </h1>
+
+      <p class="subtitle">
+        Manage and review your assigned claims.
+      </p>
+    </div>
+
+    <button type="button" class="refresh-button" [disabled]="loading()" (click)="loadQueue()">
+
+      {{ loading() ? 'Refreshing...' : 'Refresh' }}
+
+    </button>
+
+  </header>
+
+  <!-- Summary statistics -->
+  @if (!loading() && !error()) {
+
+  <section class="summary-grid" aria-label="Claim statistics">
+
+    <div class="summary-card">
+
+      <p class="summary-label">
+        Total Claims
+      </p>
+
+      <strong class="summary-value">
+        {{ claims().length }}
+      </strong>
+
+    </div>
+
+    <div class="summary-card">
+
+      <p class="summary-label">
+        Received
+      </p>
+
+      <strong class="summary-value">
+        {{ receivedCount() }}
+      </strong>
+
+    </div>
+
+    <div class="summary-card">
+
+      <p class="summary-label">
+        Under Review
+      </p>
+
+      <strong class="summary-value">
+        {{ reviewCount() }}
+      </strong>
+
+    </div>
+
+  </section>
+
+  }
+
+  <!-- Supervisor work queue -->
+  <section class="queue-card">
 
     <h2>Claims Queue</h2>
 
     @if (loading()) {
 
-      <p>Loading claims...</p>
+    <p class="loading-state" role="status">
+      Loading claims...
+    </p>
 
     } @else if (error()) {
 
-      <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">
+      {{ error() }}
+    </p>
 
     } @else {
+
+    <div class="table-scroll">
 
       <table>
 
         <thead>
+
           <tr>
-            <th>Claim Reference</th>
-            <th>Status</th>
-            <th>Action</th>
+            <th scope="col">Claim Reference</th>
+            <th scope="col">Status</th>
+            <th scope="col">Action</th>
           </tr>
+
         </thead>
 
         <tbody>
 
-          @for (claim of claims(); track claim.claimId) {
+          @for (
+          claim of claims();
+          track claim.claimId
+          ) {
 
-            <tr>
+          <tr>
 
-              <td>{{ claim.claimReference }}</td>
+            <td class="claim-reference">
+              {{ claim.claimReference }}
+            </td>
 
-              <td>{{ claim.status }}</td>
+            <td>
 
-              <td>
-                <a
-                  [routerLink]="['/personnel/claims', claim.claimReference]"
-                  [queryParams]="realMode
-                    ? { mode: 'real' }
-                    : { scenario: scenario }">
-                  Open
-                </a>
-              </td>
+              <span class="status-badge" [attr.data-status]="claim.status">
 
-            </tr>
+                {{ claim.status }}
+
+              </span>
+
+            </td>
+
+            <td>
+
+              <a class="open-button" [routerLink]="[
+                        '/personnel/claims',
+                        claim.claimReference
+                      ]" [queryParams]="realMode
+                        ? { mode: 'real' }
+                        : { scenario: scenario }">
+
+                Open
+
+              </a>
+
+            </td>
+
+          </tr>
 
           } @empty {
 
-            <tr>
-              <td colspan="3">No assigned claims.</td>
-            </tr>
+          <tr>
+
+            <td colspan="3" class="empty-state">
+
+              No assigned claims.
+
+            </td>
+
+          </tr>
 
           }
 
@@ -103,7 +222,11 @@
 
       </table>
 
+    </div>
+
     }
+
+  </section>
 
   }
 
