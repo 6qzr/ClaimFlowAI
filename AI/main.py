@@ -2,11 +2,12 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from llm import LlmBadOutput, LlmUnavailable
-from routers import components
+from routers import components, policy_assistant
 
 # Each trainee adds an APIRouter in routers/ and includes it here.
 app = FastAPI(title="ClaimFlow AI")
 app.include_router(components.router)
+app.include_router(policy_assistant.router)
 
 
 @app.get("/health")
