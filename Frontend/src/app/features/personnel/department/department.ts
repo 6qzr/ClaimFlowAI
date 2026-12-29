@@ -1,4 +1,5 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -19,19 +20,19 @@ export class Department implements OnInit {
 
   realMode =
     this.route.snapshot.queryParamMap.get('mode') === 'real';
-
   components = signal<PersonnelQueueItem[]>([]);
-  readonly inDepartmentCount = computed(() =>
-  this.components().filter(
-    component => component.status === 'InDepartment'
-  ).length
-);
 
-readonly awaitingInformationCount = computed(() =>
-  this.components().filter(
-    component => component.status === 'AwaitingInformation'
-  ).length
-);
+  readonly inDepartmentCount = computed(() =>
+    this.components().filter(
+      component => component.status === 'InDepartment'
+    ).length
+  );
+
+  readonly awaitingInformationCount = computed(() =>
+    this.components().filter(
+      component => component.status === 'AwaitingInformation'
+    ).length
+  );
 
   loading = signal(false);
   loggingIn = signal(false);
@@ -50,7 +51,7 @@ readonly awaitingInformationCount = computed(() =>
     const staff = this.api.staffSession();
 
     return staff?.role === 'department-officer' &&
-           !!staff.departmentCode;
+      !!staff.departmentCode;
   }
 
   ngOnInit(): void {
@@ -64,8 +65,8 @@ readonly awaitingInformationCount = computed(() =>
   login(): void {
 
     if (!this.username ||
-        !this.password ||
-        this.loggingIn()) {
+      !this.password ||
+      this.loggingIn()) {
       return;
     }
 
@@ -82,7 +83,7 @@ readonly awaitingInformationCount = computed(() =>
         this.loggingIn.set(false);
 
         if (staff.role !== 'department-officer' ||
-            !staff.departmentCode) {
+          !staff.departmentCode) {
 
           this.api.clearSession();
 
