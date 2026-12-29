@@ -1,5 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -11,7 +10,7 @@ import {
   selector: 'app-department',
   imports: [RouterLink, FormsModule],
   templateUrl: './department.html',
-  styleUrl: './department.css'
+  styleUrl: '../personnel-dashboard.css'
 })
 export class Department implements OnInit {
 
@@ -22,6 +21,17 @@ export class Department implements OnInit {
     this.route.snapshot.queryParamMap.get('mode') === 'real';
 
   components = signal<PersonnelQueueItem[]>([]);
+  readonly inDepartmentCount = computed(() =>
+  this.components().filter(
+    component => component.status === 'InDepartment'
+  ).length
+);
+
+readonly awaitingInformationCount = computed(() =>
+  this.components().filter(
+    component => component.status === 'AwaitingInformation'
+  ).length
+);
 
   loading = signal(false);
   loggingIn = signal(false);
