@@ -1,4 +1,5 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { PersonnelApi, PersonnelQueueItem } from '../personnel-api';
 
@@ -20,16 +21,16 @@ export class Supervisor implements OnInit {
 
   claims = signal<PersonnelQueueItem[]>([]);
   readonly receivedCount = computed(() =>
-  this.claims().filter(
-    claim => claim.status === 'Received'
-  ).length
-);
+    this.claims().filter(
+      claim => claim.status === 'Received'
+    ).length
+  );
 
-readonly reviewCount = computed(() =>
-  this.claims().filter(
-    claim => claim.status === 'SupervisorReview'
-  ).length
-);
+  readonly reviewCount = computed(() =>
+    this.claims().filter(
+      claim => claim.status === 'SupervisorReview'
+    ).length
+  );
   loading = signal(false);
   loggingIn = signal(false);
   error = signal('');
