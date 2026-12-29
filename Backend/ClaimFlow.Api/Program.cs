@@ -85,6 +85,7 @@ builder.Services.AddScoped<PersonnelTransitionService>();
 builder.Services.AddScoped<PersonnelWorkflowService>();
 builder.Services.AddScoped<ISubmissionRepository, SubmissionRepository>();
 builder.Services.AddScoped<SubmissionService>();
+builder.Services.AddScoped<CustomerClaimStatusService>();
 builder.Services.AddScoped<IPersonnelRepository, PersonnelRepository>();
 builder.Services.AddScoped<PersonnelClaimDetailsRepository>();
 builder.Services.AddScoped<DepartmentClaimDetailsRepository>();
