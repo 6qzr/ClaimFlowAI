@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -11,7 +11,7 @@ import {
   selector: 'app-department',
   imports: [RouterLink, FormsModule],
   templateUrl: './department.html',
-  styleUrl: './department.css'
+  styleUrl: '../personnel-dashboard.css'
 })
 export class Department implements OnInit {
 
@@ -20,8 +20,19 @@ export class Department implements OnInit {
 
   realMode =
     this.route.snapshot.queryParamMap.get('mode') === 'real';
-
   components = signal<PersonnelQueueItem[]>([]);
+
+  readonly inDepartmentCount = computed(() =>
+    this.components().filter(
+      component => component.status === 'InDepartment'
+    ).length
+  );
+
+  readonly awaitingInformationCount = computed(() =>
+    this.components().filter(
+      component => component.status === 'AwaitingInformation'
+    ).length
+  );
 
   loading = signal(false);
   loggingIn = signal(false);
@@ -40,7 +51,7 @@ export class Department implements OnInit {
     const staff = this.api.staffSession();
 
     return staff?.role === 'department-officer' &&
-           !!staff.departmentCode;
+      !!staff.departmentCode;
   }
 
   ngOnInit(): void {
@@ -54,8 +65,8 @@ export class Department implements OnInit {
   login(): void {
 
     if (!this.username ||
-        !this.password ||
-        this.loggingIn()) {
+      !this.password ||
+      this.loggingIn()) {
       return;
     }
 
@@ -72,7 +83,7 @@ export class Department implements OnInit {
         this.loggingIn.set(false);
 
         if (staff.role !== 'department-officer' ||
-            !staff.departmentCode) {
+          !staff.departmentCode) {
 
           this.api.clearSession();
 

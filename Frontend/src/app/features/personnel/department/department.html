@@ -1,113 +1,258 @@
 <div class="container">
 
-  <h1>Department Dashboard</h1>
-
   @if (realMode && !isSignedIn()) {
 
-    <form class="login-card" (ngSubmit)="login()">
+    <!-- Department staff login -->
+    <section class="login-shell">
 
-      <h2>Department Staff Sign In</h2>
+      <aside class="login-brand">
 
-      <label for="username">Username</label>
+        <div class="brand-name">
+          Aman Insurance
+        </div>
 
-      <input
-        id="username"
-        name="username"
-        [(ngModel)]="username"
-        autocomplete="username"
-        required
-      />
+        <div class="brand-content">
 
-      <label for="password">Password</label>
+          <div class="brand-orb" aria-hidden="true"></div>
 
-      <input
-        id="password"
-        type="password"
-        name="password"
-        [(ngModel)]="password"
-        autocomplete="current-password"
-        required
-      />
+          <h1>Personnel Portal</h1>
 
-      <button type="submit" [disabled]="loggingIn()">
-        {{ loggingIn() ? 'Signing in...' : 'Sign In' }}
-      </button>
+          <p>Review and process department claims securely.</p>
 
-      @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
-      }
+        </div>
 
-    </form>
+        <span class="brand-footer">
+          ClaimFlow AI
+        </span>
+
+      </aside>
+
+      <form class="login-card" (ngSubmit)="login()">
+
+        <h2>Department Staff Sign In</h2>
+
+        <label for="username">Username</label>
+
+        <input
+          id="username"
+          name="username"
+          [(ngModel)]="username"
+          autocomplete="username"
+          placeholder="Enter your username"
+          required
+        />
+
+        <label for="password">Password</label>
+
+        <input
+          id="password"
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          autocomplete="current-password"
+          placeholder="Enter your password"
+          required
+        />
+
+        <button
+          type="submit"
+          [disabled]="loggingIn()">
+
+          {{ loggingIn()
+            ? 'Signing in...'
+            : 'Sign In' }}
+
+        </button>
+
+        @if (error()) {
+
+          <p class="error" role="alert">
+            {{ error() }}
+          </p>
+
+        }
+
+      </form>
+
+    </section>
 
   } @else {
 
-    <p>Total Components: {{ components().length }}</p>
+    <!-- Dashboard header -->
+    <header class="dashboard-header">
 
-    <h2>Department Worklist</h2>
+      <div>
 
-    @if (loading()) {
+        <h1>Department Dashboard</h1>
 
-      <p>Loading components...</p>
+        <p class="subtitle">
+          Review and process components assigned to your department.
+        </p>
 
-    } @else if (error()) {
+      </div>
 
-      <p class="error" role="alert">{{ error() }}</p>
+    </header>
 
-    } @else {
+    <!-- Department statistics -->
+    @if (!loading() && !error()) {
 
-      <table>
+      <section
+        class="summary-grid"
+        aria-label="Department component statistics">
 
-        <thead>
-          <tr>
-            <th>Claim Reference</th>
-            <th>Component</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
+        <div class="summary-card">
 
-        <tbody>
+          <p class="summary-label">
+            Total Components
+          </p>
 
-          @for (item of components(); track item.componentId) {
+          <strong class="summary-value">
+            {{ components().length }}
+          </strong>
 
-            <tr>
+        </div>
 
-              <td>{{ item.claimReference }}</td>
+        <div class="summary-card">
 
-              <td>{{ item.componentName }}</td>
+          <p class="summary-label">
+            In Department
+          </p>
 
-              <td>{{ item.status }}</td>
+          <strong class="summary-value">
+            {{ inDepartmentCount() }}
+          </strong>
 
-              <td>
-                <a
-                  [routerLink]="[
-                    '/personnel/claims',
-                    item.claimReference
-                  ]"
-                  [queryParams]="realMode
-                    ? { mode: 'real', scenario: 'department' }
-                    : { scenario: 'department' }">
-                  Open
-                </a>
-              </td>
+        </div>
 
-            </tr>
+        <div class="summary-card">
 
-          } @empty {
+          <p class="summary-label">
+            Awaiting Information
+          </p>
 
-            <tr>
-              <td colspan="4">
-                No components available.
-              </td>
-            </tr>
+          <strong class="summary-value">
+            {{ awaitingInformationCount() }}
+          </strong>
 
-          }
+        </div>
 
-        </tbody>
-
-      </table>
+      </section>
 
     }
+
+    <!-- Department worklist -->
+    <section class="queue-card">
+
+      <h2>Department Worklist</h2>
+
+      @if (loading()) {
+
+        <p class="loading-state" role="status">
+          Loading components...
+        </p>
+
+      } @else if (error()) {
+
+        <p class="error" role="alert">
+          {{ error() }}
+        </p>
+
+      } @else {
+
+        <div class="table-scroll">
+
+          <table>
+
+            <thead>
+
+              <tr>
+                <th scope="col">Claim Reference</th>
+                <th scope="col">Component</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                item of components();
+                track item.componentId
+              ) {
+
+                <tr>
+
+                  <td class="claim-reference">
+                    {{ item.claimReference }}
+                  </td>
+
+                  <td>
+                    {{ item.componentName }}
+                  </td>
+
+                  <td>
+
+                    <span
+                      class="status-badge"
+                      [attr.data-status]="item.status">
+
+                      {{ item.status }}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <a
+                      class="open-button"
+                      [routerLink]="[
+                        '/personnel/claims',
+                        item.claimReference
+                      ]"
+                      [queryParams]="realMode
+                        ? {
+                            mode: 'real',
+                            scenario: 'department'
+                          }
+                        : {
+                            scenario: 'department'
+                          }">
+
+                      Open
+
+                    </a>
+
+                  </td>
+
+                </tr>
+
+              } @empty {
+
+                <tr>
+
+                  <td
+                    colspan="4"
+                    class="empty-state">
+
+                    No components available.
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+    </section>
 
   }
 

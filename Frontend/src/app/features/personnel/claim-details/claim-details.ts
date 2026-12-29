@@ -13,7 +13,7 @@ import {
   selector: 'app-claim-details',
   imports: [RouterLink],
   templateUrl: './claim-details.html',
-  styleUrl: './claim-details.css'
+  styleUrls: ['../personnel-dashboard.css','./claim-details.css']
 })
 export class ClaimDetails implements OnInit {
 
