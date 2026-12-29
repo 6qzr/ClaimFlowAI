@@ -44,17 +44,31 @@ services:
       LITELLM_MODEL: ${LITELLM_MODEL:?copy .env.example to .env}
       LITELLM_PROVIDER_KEY: ${LITELLM_PROVIDER_KEY:?copy .env.example to .env}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?copy .env.example to .env}
+      LITELLM_EMBEDDING_MODEL: ${LITELLM_EMBEDDING_MODEL:-replace-me}
     volumes:
       - ./litellm/config.yaml:/app/config.yaml:ro
 
   ai:
     image: ghcr.io/6qzr/claimflowai/ai:${CLAIMFLOW_TAG:-latest}
-    environment:
+    environment: &ai-env
       LITELLM_BASE_URL: http://litellm:4000
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       AI_MODEL: ${AI_MODEL:-claimflow}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-claimflow-embed}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     depends_on:
       - litellm
+
+  # Loads the policy documents into the clause index after the migrations, then exits.
+  ingest:
+    image: ghcr.io/6qzr/claimflowai/ai:${CLAIMFLOW_TAG:-latest}
+    command: ["/app/.venv/bin/python", "-m", "ingest"]
+    environment: *ai-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      litellm:
+        condition: service_started
 
   # The only port opened on the machine: the web app, which forwards /api to the API.
   web:

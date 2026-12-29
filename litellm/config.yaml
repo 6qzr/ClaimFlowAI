@@ -9,6 +9,13 @@ model_list:
       model: os.environ/LITELLM_MODEL
       api_key: os.environ/LITELLM_PROVIDER_KEY
 
+  # Embeddings for the policy assistant's search. LITELLM_EMBEDDING_MODEL is "provider/model-id"
+  # of a model that accepts 256 dimensions, e.g. "openai/text-embedding-3-small".
+  - model_name: claimflow-embed
+    litellm_params:
+      model: os.environ/LITELLM_EMBEDDING_MODEL
+      api_key: os.environ/LITELLM_PROVIDER_KEY
+
   # No key needed: always answers with no suggestions. Set AI_MODEL=claimflow-fake to run
   # the whole stack before the team has a key, or in a demo without internet.
   - model_name: claimflow-fake

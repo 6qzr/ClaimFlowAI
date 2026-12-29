@@ -20,6 +20,7 @@ synthetic data.
 | BR-INC-03 | A new draft starts with `incident_date`, `location` and `description` in state `Unknown` with no value. |
 | BR-INC-05 | A possible duplicate is one of the customer's **own** open claims (a draft that hasn't expired, or a sent claim not yet Resolved or Closed) on the same car with an incident date within 2 days. A claim with no policy yet counts as the same car. Claims by anyone else are never listed. The web app shows an alert and lets the customer carry on. The "semantically similar description" part waits for the AI work. |
 | BR-COV-02, BR-COV-06 | Every category is offered. Once components are chosen, the API says which ones the product in force on the incident date may not cover; the web app warns once and the customer can still send them. "Other / uncertain" is never listed (BR-COV-03). With no policy, no date or no version that day, nothing is listed. The table lives in `Services/CoverageTable.cs` until a shared coverage table exists. |
+| BR-INC-08 | After the customer describes what happened, the AI may suggest categories. The API reads the description from the draft (never from the request), sends it with T5's switched-on categories to the AI service, keeps only codes it offered, and drops anything below T5's `classification.min_confidence` setting (0.6), read on every call. At most 3 come back, strongest first. "Other / uncertain" is never suggested: it stays at the end of the normal list. Nothing is added to the draft until the customer taps it. If the AI is down, slow or gives an unusable answer, the customer gets the normal list and no error. |
 | BR-INC-06 | Those three facts are the ones the customer needs before leaving the draft (components come in Sprint 2). |
 
 ## 2. Endpoints
@@ -37,6 +38,7 @@ enum values are strings. Errors use the standard problem details format (`applic
 | `PUT /drafts/{id}/vehicle` | Which car it was, body `{ "vehicleId": "..." }`; after Option A also sets the policy and recomputes `policyFlag` | `200` with the draft | `401`, `404` draft or car not the customer's |
 | `PUT /drafts/{id}/policy` | Choose the draft's policy, body `{ "policyId": "..." }` | `200` with the draft | `401`, `404` draft or policy not the customer's |
 | `PUT /drafts/{id}/components` | What was damaged, body `{ "categoryCodes": ["windscreen", "theft"] }`; replaces the previous list | `200` with the draft | `400` empty list or unknown category, `401`, `404` |
+| `POST /drafts/{id}/component-suggestions` | Ask the AI which categories fit the description (BR-INC-08); saves what it suggested | `200` with `{ "available", "suggestions": [{ "code", "name", "confidence" }] }`; `available` is `false` when the AI couldn't answer | `401`, `404`, `409` no description yet |
 | `GET /drafts/{id}/possible-duplicates` | The customer's own open claims that may be the same incident (BR-INC-05) | `200` with a list (empty if none, or while the date is unknown) | `401`, `404` |
 | `GET /drafts/{id}/coverage` | The chosen components the policy on the incident date may not cover | `200` with `{ "productCode", "notCovered": [codes] }`; `productCode` is `null` when unknown | `401`, `404` |
 | `GET /api/incidents/categories` | The categories a customer can choose: T5's switched-on ones, "Other / uncertain" last | `200` with `[{ "code", "name" }]` | `401` |
@@ -147,6 +149,42 @@ A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the 
 { "productCode": "basic", "notCovered": ["theft"] }
 ```
 
+### Component suggestions (BR-INC-08)
+
+`POST /api/incidents/drafts/{id}/component-suggestions` with no body, after the description
+"Someone reversed into me in a car park and cracked the windscreen".
+
+```json
+{
+  "available": true,
+  "suggestions": [
+    { "code": "windscreen", "name": "Windscreen", "confidence": 0.92 },
+    { "code": "own_vehicle_damage", "name": "Own vehicle damage", "confidence": 0.71 }
+  ]
+}
+```
+
+| Situation | Response | What the chat does |
+|---|---|---|
+| Suggestions at or above the setting | `200`, `available: true`, up to 3 suggestions | "It sounds like: Windscreen, Own vehicle damage. Is that right?" One tap adds each one; the full list stays below. |
+| Nothing reaches the setting | `200`, `available: true`, `suggestions: []` | The normal list, with "Other / uncertain" at the end. |
+| AI down, slower than 8 seconds, or an unusable answer | `200`, `available: false`, `suggestions: []` | The normal list, with no error and no mention of the AI. |
+| The description is still unknown | `409` | Not called: the chat asks for the description first. |
+
+The suggestion is advice. The components are only set by `PUT /drafts/{id}/components`, after the
+customer taps them.
+
+**What is saved.** Each answer is stored with the draft: the model alias, every allowed code with
+its confidence (including those below the setting, to tune the threshold later), the threshold used
+and the time. When the customer then sets the components, the API records which suggestions they
+kept. Supervisors can later see the suggestion next to what the customer chose.
+
+**What is sent to the AI.** Only the description and the category codes and names. No name,
+mobile, licence, policy or car is sent.
+
+**Asking again.** If the description hasn't changed since the last suggestion, the saved answer is
+returned without asking the AI again. A new description asks again.
+
 ### Someone else's draft
 
 `GET /api/incidents/drafts/{id of another customer's draft}`
@@ -163,6 +201,8 @@ A value the customer typed is `Confirmed`. Sending `{ "value": null }` sets the 
 | Which policies a session may see (`PolicyService`) | T1 | Real since #151 |
 | The version in force on a date (`PolicyService.GetVersionOnDateAsync`) | T1 | Real since #153 |
 | Which cars a session may see (`VehicleService`, `GET /api/identity/vehicles`) | T1 | Real |
+| `POST /suggest-components` on the AI service (`docs/design/ai-service.md`) | T2 | Built in #210; the .NET call comes in #190 |
+| The `classification.min_confidence` setting and the switched-on categories | T5 | Real |
 
 ### The policy on the incident date (BR-POL-02, BR-POL-03, BR-POL-05)
 
