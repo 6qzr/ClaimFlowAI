@@ -74,3 +74,10 @@ Response `200`:
 
 Errors: `422` invalid request (empty description, no categories), `502` unusable model answer,
 `503` model unavailable.
+
+### `POST /policy-assistant/answer` (T2, #191)
+
+Answers a question about one product's policy from the clause index, with citations. Called only
+by the .NET API, which decides whose policy it is. Full contract:
+[t2-policy-assistant.md](t2-policy-assistant.md).
+
