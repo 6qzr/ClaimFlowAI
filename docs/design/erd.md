@@ -28,6 +28,7 @@ erDiagram
     Claim ||--o{ IncidentMessage : "conversation"
     Claim ||--o{ ComponentSuggestion : "AI suggests"
     Claim ||--o{ ClaimComponent : "contains"
+    Claim ||--o{ ComponentSuggestion : "AI advice"
     Claim ||--o{ ClaimAuditEntry : "status history"
 
     %% T1 identity, vehicle and policy
@@ -96,6 +97,7 @@ FK = foreign key; UK = unique.
 | **`IncidentMessage`** | **Id**, **ClaimId** FK, **Seq**, **Author**, **Text**, **CreatedAt**; UK (ClaimId, Seq) | |
 | `ComponentSuggestion` | Id, ClaimId FK, CategoryCode FK, Confidence, Reason, Status | T2, Day 9; under 0.6 not offered (BR-INC-08) |
 | `ClaimComponent` | Id, ClaimId FK, CategoryCode FK, Status, CreatedAt, UpdatedAt | Created when the customer confirms components. Owner: open question 1 |
+| `ComponentSuggestion` | Id, ClaimId FK, Description, Model, Threshold, Scores (JSON: code, confidence), Accepted (codes), CreatedAt | What the AI suggested for a description and which suggestions the customer kept (BR-INC-08). Owner: T2 |
 | `ClaimAuditEntry` | Id, ClaimId FK, ComponentId (nullable), FromStatus, ToStatus, ActorId, ActorRole, Reason, CreatedAt | Every lifecycle change. Owner: open question 2 |
 
 ### T1: identity, vehicle and policy

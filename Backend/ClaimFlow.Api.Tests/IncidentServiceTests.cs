@@ -534,4 +534,144 @@ public class IncidentServiceTests : IDisposable
 
         Assert.Empty((await service.FindPossibleDuplicatesAsync(camry.Id))!);
     }
+
+    // BR-INC-08: the AI component suggestion. The advisor is faked; CI never calls a real model.
+    private class FakeAdvisor(params AdvisorScore[] scores) : IComponentAdvisor
+    {
+        public bool Down { get; init; }
+        public int Calls { get; private set; }
+        public string? LastDescription { get; private set; }
+        public List<string> LastCodes { get; private set; } = [];
+
+        public Task<AdvisorAnswer?> SuggestAsync(string description, IReadOnlyList<(string Code, string Name)> categories)
+        {
+            Calls++;
+            LastDescription = description;
+            LastCodes = categories.Select(c => c.Code).ToList();
+            return Task.FromResult(Down ? null : new AdvisorAnswer(scores, "fake"));
+        }
+    }
+
+    private ComponentSuggestionService Suggestions(string customerId, IComponentAdvisor advisor) =>
+        new(new IncidentRepository(NewContext()), new FixedCustomer(customerId), advisor);
+
+    private async Task<Guid> DraftDescribed(string customerId, string? description = "Someone cracked my windscreen")
+    {
+        var draft = await ServiceFor(customerId).CreateDraftAsync();
+        if (description != null)
+        {
+            await ServiceFor(customerId).SetFactAsync(draft.Id, "description", description);
+        }
+        return draft.Id;
+    }
+
+    private void SetThreshold(string value)
+    {
+        using var db = NewContext();
+        db.Settings.Single(s => s.Key == ComponentSuggestionService.ThresholdSetting).Value = value;
+        db.SaveChanges();
+    }
+
+    [Fact]
+    public async Task Suggestions_keep_offered_codes_above_the_threshold_strongest_first()
+    {
+        var id = await DraftDescribed("customer-a");
+        var advisor = new FakeAdvisor(
+            new AdvisorScore("own_vehicle_damage", 0.7m), new AdvisorScore("windscreen", 0.95m),
+            new AdvisorScore("flood", 0.59m),                 // below 0.6: not shown
+            new AdvisorScore("approve_claim", 1m),            // not a category: dropped
+            new AdvisorScore("other_uncertain", 0.9m),        // never suggested
+            new AdvisorScore("windscreen", 0.2m));            // repeated: highest kept
+
+        var (outcome, response) = await Suggestions("customer-a", advisor).SuggestAsync(id);
+
+        Assert.Equal(ComponentSuggestionService.Outcome.Ok, outcome);
+        Assert.True(response!.Available);
+        Assert.Equal(["windscreen", "own_vehicle_damage"], response.Suggestions.Select(s => s.Code));
+        Assert.Equal("Windscreen", response.Suggestions[0].Name);
+        Assert.Equal("Someone cracked my windscreen", advisor.LastDescription);
+        Assert.DoesNotContain("other_uncertain", advisor.LastCodes);
+    }
+
+    [Fact]
+    public async Task At_most_three_suggestions_are_shown()
+    {
+        var id = await DraftDescribed("customer-a");
+        var advisor = new FakeAdvisor(new AdvisorScore("windscreen", 0.9m), new AdvisorScore("theft", 0.8m), new AdvisorScore("fire", 0.7m), new AdvisorScore("flood", 0.65m));
+
+        var (_, response) = await Suggestions("customer-a", advisor).SuggestAsync(id);
+
+        Assert.Equal(["windscreen", "theft", "fire"], response!.Suggestions.Select(s => s.Code));
+    }
+
+    [Fact]
+    public async Task The_threshold_setting_is_read_on_every_call()
+    {
+        var id = await DraftDescribed("customer-a");
+        var advisor = new FakeAdvisor(new AdvisorScore("windscreen", 0.9m), new AdvisorScore("own_vehicle_damage", 0.7m));
+        SetThreshold("0.8");
+
+        var (_, response) = await Suggestions("customer-a", advisor).SuggestAsync(id);
+
+        Assert.Equal(["windscreen"], response!.Suggestions.Select(s => s.Code));
+    }
+
+    [Fact]
+    public async Task AI_down_gives_no_suggestions_and_no_error()
+    {
+        var id = await DraftDescribed("customer-a");
+
+        var (outcome, response) = await Suggestions("customer-a", new FakeAdvisor { Down = true }).SuggestAsync(id);
+
+        Assert.Equal(ComponentSuggestionService.Outcome.Ok, outcome);
+        Assert.False(response!.Available);
+        Assert.Empty(response.Suggestions);
+    }
+
+    [Fact]
+    public async Task The_same_description_reuses_the_saved_answer_and_a_new_one_asks_again()
+    {
+        var id = await DraftDescribed("customer-a");
+        var advisor = new FakeAdvisor(new AdvisorScore("windscreen", 0.9m));
+
+        await Suggestions("customer-a", advisor).SuggestAsync(id);
+        var (_, again) = await Suggestions("customer-a", advisor).SuggestAsync(id);
+        Assert.Equal(1, advisor.Calls);
+        Assert.Equal(["windscreen"], again!.Suggestions.Select(s => s.Code));
+
+        await ServiceFor("customer-a").SetFactAsync(id, "description", "My car was stolen");
+        await Suggestions("customer-a", advisor).SuggestAsync(id);
+        Assert.Equal(2, advisor.Calls);
+    }
+
+    [Fact]
+    public async Task No_description_is_a_conflict_and_someone_elses_draft_is_not_found()
+    {
+        var empty = await DraftDescribed("customer-a", description: null);
+        var advisor = new FakeAdvisor(new AdvisorScore("windscreen", 0.9m));
+
+        Assert.Equal(ComponentSuggestionService.Outcome.NoDescription, (await Suggestions("customer-a", advisor).SuggestAsync(empty)).Item1);
+        var described = await DraftDescribed("customer-a");
+        Assert.Equal(ComponentSuggestionService.Outcome.NotFound, (await Suggestions("customer-b", advisor).SuggestAsync(described)).Item1);
+        Assert.Equal(0, advisor.Calls);
+    }
+
+    [Fact]
+    public async Task Nothing_is_added_until_the_customer_chooses_then_kept_suggestions_are_recorded()
+    {
+        var id = await DraftDescribed("customer-a");
+        var advisor = new FakeAdvisor(new AdvisorScore("windscreen", 0.9m), new AdvisorScore("own_vehicle_damage", 0.7m), new AdvisorScore("flood", 0.3m));
+        await Suggestions("customer-a", advisor).SuggestAsync(id);
+
+        Assert.Empty((await ServiceFor("customer-a").GetDraftAsync(id))!.Components);
+
+        await ServiceFor("customer-a").SetComponentsAsync(id, ["windscreen", "flood", "theft"]);
+
+        using var db = NewContext();
+        var saved = db.ComponentSuggestions.Single(s => s.ClaimId == id);
+        Assert.Equal(["windscreen"], saved.Accepted);
+        Assert.Equal(3, saved.Scores.Count);
+        Assert.Equal("fake", saved.Model);
+        Assert.Equal(0.6m, saved.Threshold);
+    }
 }

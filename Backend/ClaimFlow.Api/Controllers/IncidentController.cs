@@ -12,7 +12,7 @@ namespace ClaimFlow.Api.Controllers;
 [SignedIn]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [Route("api/incidents/drafts")]
-public class IncidentController(IncidentService incidents) : ControllerBase
+public class IncidentController(IncidentService incidents, ComponentSuggestionService suggestions) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<DraftResponse>(StatusCodes.Status201Created)]
@@ -99,6 +99,24 @@ public class IncidentController(IncidentService incidents) : ControllerBase
     [HttpGet("/api/incidents/categories")]
     [ProducesResponseType<List<CategoryResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<CategoryResponse>>> ListCategories() => await incidents.ListCategoriesAsync();
+
+    // BR-INC-08: which categories the AI thinks fit the description. Advice only: the customer
+    // still taps each one. When the AI can't answer, 200 with available: false (never an error).
+    [HttpPost("{id:guid}/component-suggestions")]
+    [ProducesResponseType<ComponentSuggestionsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ComponentSuggestionsResponse>> SuggestComponents(Guid id)
+    {
+        var (outcome, response) = await suggestions.SuggestAsync(id);
+        return outcome switch
+        {
+            ComponentSuggestionService.Outcome.NotFound => NotFound(),
+            ComponentSuggestionService.Outcome.NoDescription =>
+                Problem("Describe what happened first.", statusCode: StatusCodes.Status409Conflict),
+            _ => Ok(response),
+        };
+    }
 
     // What was damaged (BR-INC-04). The list replaces the previous one.
     [HttpPut("{id:guid}/components")]
