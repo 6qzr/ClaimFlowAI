@@ -100,6 +100,14 @@ FK = foreign key; UK = unique.
 | `ComponentSuggestion` | Id, ClaimId FK, Description, Model, Threshold, Scores (JSON: code, confidence), Accepted (codes), CreatedAt | What the AI suggested for a description and which suggestions the customer kept (BR-INC-08). Owner: T2 |
 | `ClaimAuditEntry` | Id, ClaimId FK, ComponentId (nullable), FromStatus, ToStatus, ActorId, ActorRole, Reason, CreatedAt | Every lifecycle change. Owner: open question 2 |
 
+### T2: policy assistant (#191, docs/design/t2-policy-assistant.md)
+
+| Table | Columns | Notes |
+|---|---|---|
+| **`PolicyQuestion`** | **Id**, **Subject**, **PolicyId** FK, **Question**, **Status**, **Answer**, **CitedChunkIds**, **Model**, **AskedAt** | Every question and answer, for audit |
+| **`policy_documents`** | **id**, **product_code** (null = general conditions), **title**, **version**, **source_file** UK, **loaded_at** | SQL only, written by the AI service's `ingest`; not in the EF model |
+| **`policy_chunks`** | **id**, **document_id** FK, **product_code**, **clause**, **heading**, **text**, **embedding** vector(256) | One row per clause; HNSW index for the search |
+
 ### T1: identity, vehicle and policy
 
 | Table | Columns | Notes |

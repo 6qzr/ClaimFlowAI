@@ -47,6 +47,7 @@ public class ClaimFlowContext(DbContextOptions<ClaimFlowContext> options) : DbCo
     // T2: the parts of a claim the customer confirmed
     public DbSet<ClaimComponent> ClaimComponents => Set<ClaimComponent>();
     public DbSet<ComponentSuggestion> ComponentSuggestions => Set<ComponentSuggestion>();
+    public DbSet<PolicyQuestion> PolicyQuestions => Set<PolicyQuestion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

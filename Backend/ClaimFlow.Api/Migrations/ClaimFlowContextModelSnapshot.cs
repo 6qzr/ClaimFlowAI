@@ -1288,6 +1288,67 @@ namespace ClaimFlow.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClaimFlow.Api.Models.PolicyQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("answer");
+
+                    b.Property<DateTimeOffset>("AskedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("asked_at");
+
+                    b.PrimitiveCollection<List<string>>("CitedChunkIds")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("cited_chunk_ids");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("model");
+
+                    b.Property<Guid>("PolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("policy_id");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("question");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("subject");
+
+                    b.HasKey("Id")
+                        .HasName("pk_policy_questions");
+
+                    b.HasIndex("PolicyId")
+                        .HasDatabaseName("ix_policy_questions_policy_id");
+
+                    b.HasIndex("Subject", "AskedAt")
+                        .HasDatabaseName("ix_policy_questions_subject_asked_at");
+
+                    b.ToTable("policy_questions", (string)null);
+                });
+
             modelBuilder.Entity("ClaimFlow.Api.Models.PolicyVersion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2199,6 +2260,16 @@ namespace ClaimFlow.Api.Migrations
                         .HasForeignKey("PolicyholderCustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_policies_customers_policyholder_customer_id");
+                });
+
+            modelBuilder.Entity("ClaimFlow.Api.Models.PolicyQuestion", b =>
+                {
+                    b.HasOne("ClaimFlow.Api.Models.Policy", null)
+                        .WithMany()
+                        .HasForeignKey("PolicyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_policy_questions_policies_policy_id");
                 });
 
             modelBuilder.Entity("ClaimFlow.Api.Models.PolicyVersion", b =>

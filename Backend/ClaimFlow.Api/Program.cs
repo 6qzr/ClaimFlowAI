@@ -48,6 +48,13 @@ builder.Services.AddHttpClient<IComponentAdvisor, AiServiceAdvisor>(http =>
     http.BaseAddress = new Uri(builder.Configuration["Ai:BaseUrl"] ?? "http://localhost:8000");
     http.Timeout = TimeSpan.FromSeconds(8);
 });
+// T2 policy assistant (#191): the AI service answers from the clause index, 15 seconds at most.
+builder.Services.AddScoped<PolicyAssistantService>();
+builder.Services.AddHttpClient<IPolicyAdvisor, AiServicePolicyAdvisor>(http =>
+{
+    http.BaseAddress = new Uri(builder.Configuration["Ai:BaseUrl"] ?? "http://localhost:8000");
+    http.Timeout = TimeSpan.FromSeconds(15);
+});
 // T1 sign-in: the clock (tests replace it), the development SMS and the OTP logic.
 builder.Services.AddSingleton(TimeProvider.System);
 // The development sender writes the code to the log, so it is only used in Development.
@@ -95,6 +102,18 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode =
         StatusCodes.Status429TooManyRequests;
+
+    // Policy questions cost a model call each: 10 a minute per session (the bearer token).
+    options.AddPolicy("policy-questions", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Request.Headers.Authorization.ToString(),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
 
     options.AddPolicy("staff-login", context =>
         RateLimitPartition.GetFixedWindowLimiter(
