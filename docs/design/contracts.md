@@ -14,8 +14,8 @@ frozen: teams build against them without waiting for each other, and nobody chan
 | Personnel workflow: queues, transitions, department decisions | T4 | T2, T5 | [t4-personnel-contracts.md](t4-personnel-contracts.md), [t4-workflow-design.md](t4-workflow-design.md) | 4 endpoints missing |
 | Admin: rules, settings, events, metrics, staff | T5 | T2, T3, T4 | [t5-admin-contracts.md](t5-admin-contracts.md), [t5-data-models.md](t5-data-models.md) | 6 endpoints missing |
 | AI service: component suggestion | T2 | T4, T5 | [ai-service.md](ai-service.md) | Ready |
-| AI component suggestion in the .NET API (#189) | T2 | T3 (chat), T5 (threshold setting) | To add to [t2-incident-contracts.md](t2-incident-contracts.md) | Due Day 20 |
-| Policy assistant with citations (#191) | T2 | T4 (status screen), T3 | To add to [ai-service.md](ai-service.md) | Due Day 20 |
+| AI component suggestion in the .NET API (#189) | T2 | T4 (supervisor view), T5 (threshold setting) | [t2-incident-contracts.md](t2-incident-contracts.md) | Ready (code in #190) |
+| Policy assistant with citations (#191) | T2 | T4 (status screen, staff copilot) | [t2-policy-assistant.md](t2-policy-assistant.md) | Ready (code in Sprint 3) |
 | Database schema | Each table's owner | Everyone | [erd.md](erd.md) | Ready |
 
 ### Endpoints still without a contract
@@ -46,6 +46,7 @@ or names what is wrong, so the owner fixes it before Day 20. The lead ticks it h
 | Personnel workflow | ☐ | | owner | ☐ |
 | Admin: rules, settings, events, staff | ☐ | ☐ | ☐ | owner |
 | AI service | owner | | ☐ | ☐ |
+| Policy assistant | owner | | ☐ | |
 
 ## Changing a contract after the freeze
 
