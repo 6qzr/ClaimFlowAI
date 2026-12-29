@@ -2,7 +2,7 @@
 
 Issue: #101
 Owner: T5
-Status: Draft
+Status: Ready for the Day 20 freeze
 
 This document describes the settings API and the event endpoint.
 Both work today. The event endpoint saves events and fills the customer inbox.
@@ -127,9 +127,9 @@ T3's checklist still reads its list from code. Moving it to these rules is a fol
 
 ## 4. Open questions
 
-- T4's example event uses `eventType` and `claimReference`. We use `type` and `claimId`. We need to agree one set of field names with T4.
+- T4's doc still shows `eventType` and `claimReference`. The code, T4's included, uses `eventId`, `type` and `claimId`.
 - Departments, categories and routing rules are in `docs/product/assumed-business-rules.md`. They are not repeated here.
-- Only administrators may call these endpoints. There is no sign-in yet.
+- Only `/api/admin/users` asks for an administrator token today. The other admin endpoints are open until the admin pages can sign in (#204).
 
 ## 5. Metrics
 
@@ -148,8 +148,8 @@ All four filters are optional. Dates are Oman dates of submission. `from` after 
 }
 ```
 
-Drafts are not counted. Nothing closes a claim yet, so every submitted claim is open.
-Awaiting information and escalations wait for T4's claim statuses.
+Drafts, Resolved and Closed claims are not counted.
+Separate awaiting-information and escalation counts are not built yet.
 A claim with several categories counts once in each, and once per department.
 
 Acceptance criteria:
@@ -171,3 +171,31 @@ Sample output:
   "bySupervisor": [{ "id": "aaaaaaaa-0000-0000-0000-000000000002", "name": "Sara", "openClaims": 1 }]
 }
 ```
+
+## 6. Departments and staff users
+
+| Method and path | What it does | Success | Errors |
+|---|---|---|---|
+| GET /api/admin/departments | List departments by name | 200 | |
+| POST /api/admin/departments | Add a department | 201 | 400 bad code or empty name, 409 code already used |
+| PUT /api/admin/departments/{code} | Rename or switch off | 200 | 400 empty name, 404 |
+| GET /api/admin/users | List staff users by username | 200 | 401, 403 |
+| POST /api/admin/users | Add a staff user | 201 | 400, 401, 403, 409 username taken |
+| PUT /api/admin/users/{id} | Change a staff user | 200 | 400, 401, 403, 404, 409 username taken |
+
+The `users` endpoints need `Authorization: Bearer <token>` of an administrator (from the staff login, which is T4's).
+
+A department (request and response):
+
+```json
+{ "code": "vehicle_assessment", "name": "Vehicle assessment", "isActive": true }
+```
+
+A staff user (the response also has `id`):
+
+```json
+{ "username": "sara", "displayName": "Sara", "role": "department-officer", "departmentCode": "vehicle_assessment", "isActive": true }
+```
+
+Roles: `supervisor`, `senior-supervisor`, `department-officer`, `administrator`, `management-viewer`.
+Only a department officer has a `departmentCode`, and must have one. It must be an active department.

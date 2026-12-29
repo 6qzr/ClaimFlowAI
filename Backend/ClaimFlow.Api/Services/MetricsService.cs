@@ -15,6 +15,7 @@ public class MetricsService(ClaimFlowContext db)
         var submitted = await (
             from s in db.ClaimSubmissions
             join c in db.Claims on s.ClaimId equals c.Id
+            where c.Status != ClaimStatus.Resolved && c.Status != ClaimStatus.Closed
             select new { s.ClaimId, s.SubmittedAt, c.PolicyFlag, Categories = c.Components.Select(x => x.CategoryCode).ToList() }
         ).ToListAsync();
 
@@ -73,7 +74,7 @@ public class MetricsService(ClaimFlowContext db)
     }
 }
 
-// Nothing closes a claim yet, so every submitted claim is still open
+// Open means submitted and not yet Resolved or Closed
 public record Metrics(
     int OpenClaims,
     Dictionary<string, int> ByCategory,
