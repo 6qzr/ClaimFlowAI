@@ -12,9 +12,11 @@ import { ComponentsStep } from './features/incident/components.step';
 import { DocumentsStep } from './features/documents/documents.step';
 import { PoliciesStep } from './features/identity/policies.step';
 import { SignInStep } from './features/identity/sign-in.step';
+import { CustomerClaimsStep } from './features/customer-claims/customer-claims.step';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideChatStep(() => new CustomerClaimsStep()),
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     // HttpClient for every feature's service; the API address is in src/environments.

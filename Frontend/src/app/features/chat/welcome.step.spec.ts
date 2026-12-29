@@ -18,6 +18,7 @@ describe('WelcomeStep', () => {
       'Report an incident',
       'Continue my report',
       'Ask about my policy',
+      'Track my claims'
     ]);
   });
 
@@ -38,7 +39,7 @@ describe('WelcomeStep', () => {
     const reply = await step.handle('my car was hit');
 
     expect(reply.messages[0]).toContain('choose one of the options');
-    expect(reply.quickReplies).toHaveLength(3);
+    expect(reply.quickReplies).toHaveLength(4);
   });
 
   it('hands a signed-in customer over to the incident step', async () => {
