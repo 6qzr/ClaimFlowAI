@@ -1,5 +1,7 @@
 # T5 design notes: rule, notification and metric data models
 
+> This is the Day 2 proposal. What is built is in [t5-admin-contracts.md](t5-admin-contracts.md); where they differ, that file wins.
+
 Issue [#12](https://github.com/6qzr/ClaimFlowAI/issues/12). Input for the
 `add-admin-rules-and-events` OpenSpec change. Everything here is a proposal until that change
 is approved. Business values come from `docs/product/assumed-business-rules.md` (ASSUMED v0.1).

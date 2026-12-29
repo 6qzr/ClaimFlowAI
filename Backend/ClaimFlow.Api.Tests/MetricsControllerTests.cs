@@ -56,6 +56,16 @@ public class MetricsControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Leaves_out_closed_claims()
+    {
+        var claim = db.Claims.First(c => c.Status == ClaimStatus.Received);
+        claim.Status = ClaimStatus.Closed;
+        db.SaveChanges();
+
+        Assert.Equal(1, (await Get()).OpenClaims);
+    }
+
+    [Fact]
     public async Task Filters_by_date_and_department()
     {
         Assert.Equal(1, (await Get(from: new DateOnly(2026, 12, 5))).OpenClaims);
