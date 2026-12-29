@@ -14,9 +14,6 @@ DOCS = pathlib.Path("docs/design")
 # Endpoints that existed before the freeze without a contract. Each owner removes their
 # lines when the contract is written; nothing new may be added here (see docs/design/contracts.md).
 KNOWN_GAPS = {
-    "GET /api/documents/claims/{}/checklist",          # T3
-    "POST /api/documents/claims/{}/documents",         # T3
-    "POST /api/documents/{}/files",                    # T3
     "POST /api/personnel/login",                       # T4
     "GET /api/personnel/claims/{}",                    # T4
     "POST /api/personnel/claims/{}/transitions",       # T4
