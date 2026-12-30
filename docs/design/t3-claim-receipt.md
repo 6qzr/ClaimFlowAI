@@ -21,6 +21,9 @@ Submitting turns a draft into a received claim and gives the customer a referenc
 - **Reference.** The number comes from the PostgreSQL sequence `claim_reference_seq`, so two
   claims never share one. Numbers can be skipped, and they don't restart each year. The year is
   the year in Oman at submission.
+- **Event.** Submitting sends one `claim.received` event, saved together with the claim, which puts
+  "Claim received" in the customer's inbox. The event's id is the claim's id, so a repeat adds
+  nothing. It carries only the claim's id; the reference and status are read from the claim.
 - **Facts.** The incident date, location and description must be confirmed, with at least one
   component (BR-INC-06). `facts_missing` lists what isn't there yet, for example `components`.
 - **Categories.** They are the claim's confirmed components, read from the database, never from
