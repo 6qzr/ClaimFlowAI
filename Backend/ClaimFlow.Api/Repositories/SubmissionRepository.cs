@@ -1,9 +1,11 @@
+using ClaimFlow.Api.DTOs;
 using ClaimFlow.Api.Models;
+using ClaimFlow.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClaimFlow.Api.Repositories;
 
-public class SubmissionRepository(ClaimFlowContext db) : ISubmissionRepository
+public class SubmissionRepository(ClaimFlowContext db, EventService events) : ISubmissionRepository
 {
     public Task<Claim?> FindOwnClaimAsync(Guid claimId, string reporterId) =>
         db.Claims
@@ -55,6 +57,9 @@ public class SubmissionRepository(ClaimFlowContext db) : ISubmissionRepository
 
         // Save submission, reference and assignment together.
         await db.SaveChangesAsync();
+
+        // The claim's id is also the event's id, so a claim is never announced twice.
+        await events.ReceiveAsync(new EventRequest(claimId, "claim.received", claimId));
 
         await transaction.CommitAsync();
 

@@ -253,7 +253,7 @@ public async Task RepeatedSubmissionDoesNotDuplicateAssignment()
     // before the save, such as a second click that gets there first.
     private class NumberedRepository(ClaimFlowContext db, Func<long> next, Func<Task>? beforeSave) : ISubmissionRepository
     {
-        private readonly SubmissionRepository inner = new(db);
+        private readonly SubmissionRepository inner = new(db, new EventService(db));
 
         public Task<Claim?> FindOwnClaimAsync(Guid claimId, string reporterId) => inner.FindOwnClaimAsync(claimId, reporterId);
 
@@ -328,6 +328,19 @@ public async Task RepeatedSubmissionDoesNotDuplicateAssignment()
     }
 
     [Fact]
+    public async Task Submitting_twice_sends_one_claim_received_event()
+    {
+        AddDocuments("police_report", "vehicle_registration");
+
+        await ServiceFor("customer-a").SubmitAsync(claimId, NoException);
+        await ServiceFor("customer-a").SubmitAsync(claimId, NoException);
+
+        using var db = NewContext();
+        Assert.Equal("claim.received", db.ClaimEvents.Single().Type);
+        Assert.Equal("customer-a", db.Notifications.Single().RecipientId);
+    }
+
+    [Fact]
     public async Task Two_clicks_at_the_same_moment_get_the_same_receipt()
     {
         AddDocuments("police_report", "vehicle_registration");
@@ -340,6 +353,7 @@ public async Task RepeatedSubmissionDoesNotDuplicateAssignment()
         Assert.Equal(faster.Receipt, slower!.Receipt);
         using var db = NewContext();
         Assert.Single(db.ClaimSubmissions);
+        Assert.Single(db.ClaimEvents);
     }
 
     [Fact]
